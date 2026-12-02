@@ -61,39 +61,78 @@ card header says `region not recorded — IPS assumed`.
 
 | node kind | goes to | carries |
 |---|---|---|
-| `condition` | problems | label, `code` (ICD-10 in the demo), `status` (active/resolved), `when.from` |
-| `medication` | medications | label (dose inside it today), `when.from`, who started it |
-| `observation` | results, and `vitals` when the marker is a vital | `value`+`unit`, `ref_low`/`ref_high`, `flag`, `when` |
-| `procedure` | procedures | label, `when`, the encounter it happened in |
+| `allergy` | allergies | label, `status`, `when.from`, `text` (the reaction, in prose) |
+| `medication` | medications | label (dose inside it today), `when.from`/`when.to`, `status`, who started it |
+| `condition` | problems | label, `code` (ICD-10 in the demo), `status` (active/resolved), `when.from`/`when.to` |
+| `immunization` | immunizations | label, `when`, `clinic` |
+| `procedure` | procedures | label, `code`, `when`, the encounter it happened in |
+| `observation` | results, and `vitals` when the marker is a vital | `value`+`unit` (or a panel's `values`), `ref_low`/`ref_high`, `flag`, `when` |
+| `device` | devices | label, `when.from` (the day its limits began), `link` (the datasheet), `text` (the limits) |
 | `encounter` | procedures' context, not its own section | who, where, when |
 | `document` | the evidence behind every row; never a section of its own | `publisher`, `address`, `link` |
-| — | allergies, immunizations, devices, social | **nothing maps today**: the document has no node kind for them |
+| `meta.profile` | social history | `smoking`, `alcohol`, `occupation` — none of them recorded today |
 
-## What the demo document cannot fill
+A marker is a **vital sign** when its observation's `panel` is one of `haemodynamics`,
+`vital-signs`, `vitals`, `anthropometry`, `temperature`, `respiratory`, `pulse`. Every other
+observation is a diagnostic result. The document has no `vital` flag and this table does not invent
+one: the panel is the only place the distinction can be read from, and `body/lib/card-view.js`
+carries that list in one place.
 
-Read from `kg_demo.json` today (62 nodes): conditions 3 with ICD-10 codes, observations 27 with
-ranges, encounters 10, medications 5, procedures 2, documents 15. **No allergies, no immunizations,
-no devices, no social-history node** — smoking appears only inside the prose of the 2006 check-up
-document. So a card built now shows four sections saying `not recorded`, and that is the correct
-output: the missing information is the finding.
+Two readings the page makes rather than the document:
+
+- a **dose** is read out of the medication's label (`Amlodipine 5 mg, once daily` → `5 mg`); a label
+  with no dose prints `dose: not recorded` and the gap is named in the missing list;
+- a **conventional unit** is printed beside the recorded one only when the pack carries a factor for
+  that pair (`card-profiles/us.json` converts mmol/L → mg/dL at 38.67). The recorded value is never
+  replaced.
+
+## What this record cannot fill
+
+Read from `kg_demo.json` today (72 nodes after SCRUM-79 gave allergies, immunizations and devices
+their own kinds): allergies 1, medications 5, conditions 5, immunizations 3, procedures 2, devices 1,
+observations 27 with ranges, encounters 10, documents 18. **No social-history data at all** — smoking,
+alcohol and occupation exist nowhere in it, not even in a note's prose. So the card prints eight
+sections with rows and one — Social history — saying `not recorded`. That is the correct output: the
+missing information is the finding.
+
+## Where the card lives
+
+The notepad control in the page header opens it **in the centre column**, in the same shell as the
+record and the profile: the left list and the right panel keep their columns, and only the middle
+changes. The card's own two controls sit in that column's header — `← back` (the record the reader
+was standing on) and the download. Clicking a row that is a record makes it the current record
+everywhere else, which also closes the card. Nothing in the card is an input.
 
 ## Missing data is drawn, not hidden
 
 - a required section with no rows prints its title and `not recorded` — never disappears;
 - a row that lacks a field prints the field's name and `not recorded` (a medication with no dose, a
-  condition with no code);
-- the footer lists every gap in one line, and the exported text ends with the same list under
+  condition with no code, a reaction nobody wrote down);
+- the footer lists every gap in one place, and the exported text ends with the same list under
   `MISSING`;
+- a region the document names but no pack ships renders IPS and says `no pack for it, IPS assumed` —
+  never a silent fallback;
 - a value the reader typed nowhere: the page has no inputs (SCRUM-77), so nothing here can be
   "corrected" in the browser.
+
+## The download
+
+The button in the centre header produces the card that is on screen as flat text: Markdown, named as
+such in its own third line, links written as their addresses, no controls and nothing that needs a
+viewer. The missing list is the last block, under `MISSING`.
 
 ## Scenarios
 
 | # | do | expect |
 |---|---|---|
-| 1 | open the card for the demo document | sections in IPS order, four of them saying `not recorded` |
-| 2 | check the medication rows | each with dose and since-date, `not recorded` where the label carries no dose |
-| 3 | remove `meta.profile.region` and reopen | the header says `region not recorded — IPS assumed` |
-| 4 | set `region: "us"` | the same facts in the US pack's order, units beside the recorded ones |
-| 5 | click a linked item inside the card | it becomes the current record everywhere else |
-| 6 | download | plain text, links flattened, `MISSING` block last |
+| 1 | click the notepad in the header | the card opens in the centre column; the left list and the right panel stay |
+| 2 | read the sections | IPS order, all eight populated except Social history, which says `not recorded` |
+| 3 | check the medication rows | each with dose and since-date, `not recorded` where the label carries no dose |
+| 4 | check the header | `region not recorded — IPS assumed` (the case document names no region) |
+| 5 | set `meta.profile.region: "us"` and rebuild | the US pack's order and required list, dates as `MM/DD/YYYY`, mg/dL beside mmol/L |
+| 6 | click a linked item inside the card | it becomes the current record everywhere else, and the card closes |
+| 7 | download | Markdown, links flattened, every section title present, `MISSING` block last, no `prognos`/`forecast` |
+| 8 | count the inputs in the card | zero — reading it is the whole interaction |
+
+Screenshots of the built page: `card-ips.png` (this document, IPS assumed) and `card-us.png` (the same
+document with `region: "us"`).
