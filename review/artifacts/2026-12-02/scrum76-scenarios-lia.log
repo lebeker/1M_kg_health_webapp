@@ -1,0 +1,133 @@
+# SCRUM-76 + SCRUM-77 — the reviewer's walk, PR #68, branch feat/SCRUM-76_relative-left-panel
+reviewer: lia · host: macOS · isolated Hermes browser (never the owner's Chrome) · viewport 1280 x 577
+branch head reviewed: d9a31cdb2856a8b61c886251178a5461d63f4a4b
+("docs(E2E-GATE): the reviewer is the other side, and the gate says so")
+worktree: /Users/denistatarenko/Work/other/review-SCRUM-76-12-02 (git worktree add --detach d9a31cd)
+
+## what was built
+
+  bun install                    80 packages, bun 1.4.5
+  bun run build:demo             dist/demo.html <- kg_demo.json (307097 bytes)
+  bun run build:case             index.html, case.html <- kg_demo.json + <base href="body/"> (307116 bytes)
+  shasum -a 256 dist/demo.html  1e4c66d1955e8d5c214524af5bf32a5029a41569ce26dcfc117e8e2388d92cc4
+
+page opened over file:// in the Hermes-managed browser. Console after the whole walk:
+0 messages, 0 js_errors.
+
+Counting rule, as docs/components/record-list.md demands: a row is counted only when it is
+PAINTED — getComputedStyle(el).display !== "none" and getClientRects().length > 0. Never
+el.hidden (a row is display:grid, so the attribute lies) and never the absence of it.
+
+  const rows = [...document.querySelectorAll('#stateRows .srow')];
+  const painted = rows.filter(r => getComputedStyle(r).display !== 'none' && r.getClientRects().length > 0);
+
+All clicks below are real pointer clicks through the browser (browser_click on a snapshot ref).
+An element has to be scrolled into view first — a ref whose row sits below the fold reports
+"clicked" without dispatching at the row, which is a tool fact, not a page defect; the row was
+scrolled to the middle of the viewport before every click below.
+
+## scenario 1 — open the page, click `today summary`
+
+  totalRows 66 · painted 66 · rows with [hidden] 0 · #listScope display:none, text ""
+  current row "today" · centre h2 "today summary"
+
+PASS. 66 rows, no scope note, the centre is the summary.
+
+## scenario 2 — click `Colonoscopy with polypectomy` (2023-05-16)
+
+  painted 3 · ids [proc-colonoscopy-2023, obs-cbc-2023, enc-gastro-2023]
+  dates ["2023-05-16","2023-05-16","2023-05-16"]
+  current "proc-colonoscopy-2023" · centre h2 "Colonoscopy with polypectomy"
+  #listScope display:block, text:
+    "related to Colonoscopy with polypectomy · 3 of 66 records
+     connected without passing a summary · show everything"
+
+PASS, exactly 3 of 66: the procedure, the blood count taken before it, the endoscopy visit — all
+2023. The year row for 2023 (`annual:2023`) is filtered out with the rest, so no year header is
+left standing above an empty group.
+
+## scenario 3 — click `Hypertension, stage 1` (2012-03-14)
+
+  painted 37 · hasColonoscopy false
+  ids: enc-cardiology-2026, obs-hba1c-2026, obs-egfr-2026, obs-lipids-2026, obs-alt-2026,
+       obs-bp-2025, obs-hba1c-2024, obs-egfr-2024, enc-diabetes-review-2024, med-empagliflozin,
+       imm-pneumococcal-2021, med-metformin, cond-t2dm, enc-gp-2021, obs-hba1c-2021,
+       obs-glucose-2021, obs-creatinine-2021, obs-egfr-2021, proc-coronary-angiography-2019,
+       obs-lipids-2019, obs-creatinine-2019, enc-cardiology-2019, obs-troponin-2019, obs-bp-2019,
+       enc-er-2019, med-atorvastatin, med-ramipril, cond-hyperlipidaemia, enc-gp-2016,
+       obs-lipids-2016, obs-alt-2016, med-amlodipine, obs-bp-2012, obs-creatinine-2012,
+       obs-egfr-2012, cond-hypertension, enc-gp-2012
+  note: "related to Hypertension, stage 1 · 37 of 66 records ... show everything"
+
+PASS. 37 of 66 — the cardiometabolic cluster (lipids, creatinine, HbA1c, the four medications, the
+cardiology and emergency visits) and the colonoscopy is not in it.
+
+## scenario 4 — click *show everything* in the note
+
+  painted 66 · #listScope display:none, text "" · current "today" · centre h2 "today summary"
+
+PASS. The full list returns, the note goes, the centre is today's summary.
+
+## scenario 5 — click a record from a narrowed list, then a year row
+
+  from the narrowed 37: click `Pneumococcal conjugate vaccine (single dose)` (2021-04-20)
+    current "imm-pneumococcal-2021" · note re-reads
+    "related to Pneumococcal conjugate vaccine (single dose) · 37 of 66 records"
+    painted stays 37 — same connected component, so the same set; the note and the marked row
+    both follow the new record, which is what the scenario asks for.
+  a year row: `annual:2019` ("2019: 9 records")
+    painted 66 · note display:none · current "annual:2019" · centre h2 "annual summary",
+    header "2020-01-01 · summary"
+
+PASS with one documentation caveat, reported below and not counted against the page.
+
+## scenario 6 — click *collapse the records list*
+
+  before: aside 235 px at x=0, centre 585 px at x=248
+  after:  aside 43 px (still on screen, flex, one rail child 43 px wide), centre 696 px,
+          body class "left-collapsed", centre still shows the record, rows painted 0
+  the rail's first child is the control that brings the column back:
+    click it -> aside 235 px, body class "", rows painted 66
+
+PASS. The column keeps its plate and shrinks to a rail; the centre widens; collapsing is not
+closing, and the same control puts it back.
+
+## SCRUM-77 — the profile is a print, not a form
+
+  document.querySelectorAll('input').length              0
+  document.querySelectorAll('select').length             0
+  document.querySelectorAll('textarea').length           0
+  document.querySelectorAll('[contenteditable]').length  0
+  (55 <button> elements on the page — controls, but not things you type into)
+
+  kg_demo.json meta.profile: {"sex":"male","year_of_birth":1961,"name":"Andrei"}, no smoking field.
+
+  profile header:   "Andrei" · "MALE · BORN 1961 · 65 TODAY"
+  WHAT THE DOCUMENT SAYS:
+    sex         male          — the forecast's baseline in this document's table: male 74 / female 80
+    birth year  1961          — every age on this page is read from it, the file is not written
+    smoker      not recorded  — Lee scores current tobacco at 2 of 26 points and SCORE2 carries a
+                                smoking term; neither estimate can be evaluated, so no years printed
+
+PASS. Zero controls, and the three identity facts are printed from the document with "not
+recorded" where the document is silent (smoking), each with the reason it matters.
+
+## the numbers behind the verdict
+
+  bun run test            967 pass, 0 fail, 6475 expect() calls, 48 files (39.10 s)
+  bun run check:case      "the published case page is current at both addresses (307116 bytes)"
+  bun run review:gate     red before this verdict: "surface 5aebcfa06d6153c1; verdict covers
+                          47c62a889438c593 — the page changed since it was reviewed"
+  bun scripts/check-branch-name.ts feat/SCRUM-76_relative-left-panel
+                          valid: feat/SCRUM-76 (relative-left-panel)
+
+## the one thing reported, not failed
+
+docs/components/record-list.md scenario 5 reads "click a record from a narrowed list, then a year
+row". The second half is not reachable as written: while a stored record is current, a year row is
+a `summary` node and `applyListScope()` hides it with everything else that is not in the related
+set (body/index.html — `isSummary` skips summaries on the walk, and `el.style.display` is set for
+every row). So a year row can only be clicked from the general view, and it does widen the list —
+verified above: 66 painted, note gone, the year's summary in the centre. The behaviour the
+scenario is asserting holds; the step order in the doc describes a state the page never shows.
+A doc edit, not a defect in the page, and not a fail.
