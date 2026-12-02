@@ -401,7 +401,8 @@ describe('the container the page draws (widget 9)', () => {
     expect(page).toContain('function currentRow() {')
     // the list and the centre resolve the selection through the same function: a marked row can
     // never sit beside an empty centre
-    expect(page.match(/currentRow\(\)/g)?.length).toBe(3)   // the rule, markStateRow, renderMain
+    // the rule, markStateRow, renderMain, and the list's relatedness scope (SCRUM-76)
+    expect(page.match(/currentRow\(\)/g)?.length).toBe(4)
   })
 
   test('the four marks are one glyph each, with the meaning in the title', () => {

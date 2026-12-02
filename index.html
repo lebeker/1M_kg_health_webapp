@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-02T07:48:34Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T09:02:11Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -244,7 +244,15 @@
   #main .mrow { display:flex; gap:8px; align-items:baseline; padding:4px 0; border-bottom:1px solid #171e26; }
   #main .mrow:last-child { border-bottom:0; }
   #main .mrow .mrl { color:#93a4b5; font-size:11px; min-width:74px; }
-  #main .mrow .mrv { color:#dbe6f1; font-size:12.5px; }
+  #main .mrow .mrval { color:#dbe6f1; font-size:12.5px; }
+  /* SCRUM-76: why the list is short, and the way back to the whole story */
+  #stateRows .scope { position:sticky; top:0; z-index:2; margin:2px 0 6px; padding:7px 9px;
+    background:rgba(18,22,28,.96); border:1px solid #2a333d; border-radius:7px; font-size:11.5px;
+    line-height:1.45; color:#cbd6e2; }
+  #stateRows .scope .scopewhat { display:block; color:#e7eef6; }
+  #stateRows .scope .scopewhy { color:#8ba0b4; }
+  #stateRows .scope .scopeback { margin-top:5px; font:inherit; color:#8fc0ff; background:none;
+    border:0; padding:0; cursor:pointer; text-decoration:underline; }
   #main .mrow .mrv .mdetail { display:block; color:#93a4b5; font-size:11.5px; margin-top:1px; }
   #main .mgroup { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:#a9b6c3;
     margin:10px 0 2px; }
@@ -520,7 +528,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-02T07:48:34Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T09:02:11Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -3706,6 +3714,7 @@ function refreshPick() {
   markStateRow();         // the left list marks the record standing on the chosen date
   renderMain();           // the centre shows that record, in the layout its event type owns
   renderRightPanel();     // widgets 19–25 follow the same date: then solid, now paled
+  applyListScope();       // and the left list narrows to what that record is connected to
 }
 
 /* ---- the left list: what was known then, one row per record (widget 7)
@@ -3713,11 +3722,81 @@ function refreshPick() {
    only decides what a row looks like and what a click does. */
 let STATE_ROWS = [];
 
+/* SCRUM-76: what is related to the record the reader is standing on.
+   Everything reachable from it over the document's own edges, without crossing a `summary` node:
+   a summary is a connector that touches every thread, so a path through one says nothing about two
+   records. A `document` is not a wildcard — a cardiologist's conclusion about blood pressure is
+   evidence in the hypertension story and stays. Measured on the case document: 24 components once
+   summaries are removed, so the rule gives small honest sets instead of the whole file. */
+function relatedSet(selId) {
+  const isSummary = id => { const n = docById(id); return !!n && n.kind === "summary"; };
+  const seen = new Set([selId]);
+  const queue = [selId];
+  while (queue.length) {
+    const id = queue.shift();
+    (DOC_EDGES || []).forEach(e => {
+      const other = e.from === id ? e.to : (e.to === id ? e.from : null);
+      if (!other || seen.has(other) || isSummary(other)) return;
+      seen.add(other);
+      queue.push(other);
+    });
+  }
+  return seen;
+}
+
+/* The list narrows to that set while a stored record is current, and shows everything when the
+   current row is a generated summary — selecting a summary *is* the general view, which is how one
+   control serves both intentions without a second one. Visibility is toggled on the rows already
+   built, so nothing is re-attached and the scroll position survives. */
+function applyListScope() {
+  const box = document.getElementById("stateRows");
+  if (!box) return;
+  const note = document.getElementById("listScope");
+  const row = currentRow();
+  const node = row && row.stored !== false ? docById(row.id) : null;
+  const filter = !!node && node.kind !== "summary";
+  const set = filter ? relatedSet(row.id) : null;
+  let shown = 0;
+  [...box.children].forEach(el => {
+    const id = el.dataset.record;
+    if (!id) return;                                  // the scope note itself
+    const on = !filter || set.has(id);
+    // the row is a grid, and `display:grid` beats the [hidden] attribute — the filter has to win
+    // inline or every row stays painted while the attribute says otherwise
+    el.style.display = on ? "" : "none";
+    if (on) shown++;
+  });
+  if (!note) return;
+  if (!filter) { note.hidden = true; note.textContent = ""; return; }
+  const total = [...box.children].filter(el => el.dataset.record).length;
+  note.hidden = false;
+  note.style.display = "";
+  note.innerHTML = "";
+  const what = document.createElement("span");
+  what.className = "scopewhat";
+  what.textContent = "related to " + String(node.label || node.id) + " · " + shown + " of " + total +
+    " records";
+  const why = document.createElement("span");
+  why.className = "scopewhy";
+  why.textContent = "connected without passing a summary · ";
+  const back = document.createElement("button");
+  back.className = "scopeback";
+  back.type = "button";
+  back.textContent = "show everything";
+  back.onclick = () => { const first = STATE_ROWS[0]; if (first) selectDate(dayOf(first.date), first.id); };
+  note.appendChild(what); note.appendChild(why); note.appendChild(back);
+}
+
 function buildStateList() {
   const box = document.getElementById("stateRows");
   if (!box) return;
   STATE_ROWS = StateList.rows(DOC_NODES, iso(new Date()), DOC_EDGES);
   box.innerHTML = "";
+  const scope = document.createElement("div");
+  scope.className = "scope";
+  scope.id = "listScope";
+  scope.hidden = true;
+  box.appendChild(scope);
   STATE_ROWS.forEach(row => {
     const el = document.createElement("div");
     el.className = "srow";
