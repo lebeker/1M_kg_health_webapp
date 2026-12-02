@@ -302,6 +302,41 @@
   #main .mlink-list .nolink { color:#8b98a6; font-style:italic; }
   .srow.hl { background:#1b2532; }
 
+  /* SCRUM-78: the Medical Card, drawn in this column. It is read-only — no input, no knob, no
+     second copy of the record — so nothing here is a text field. A row that opens a record is a
+     button (the one control the card carries besides its download); everything else is text. */
+  #main .ccard { padding:14px 16px 18px; overflow:auto; }
+  #main .ccard .cmeta { color:var(--mut); font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+    margin:0 0 3px; }
+  #main .ccard .cregion { color:#c9a86a; font-size:11.5px; margin:6px 0 0; }
+  #main .ccard .cregion[data-recorded="yes"] { color:#93a4b5; }
+  #main .csec { margin:16px 0 0; }
+  #main .csec > h3 { display:flex; align-items:baseline; gap:8px; margin:0 0 4px; font-size:10px;
+    letter-spacing:.09em; text-transform:uppercase; color:#8b98a6; font-weight:600; }
+  #main .csec > h3 .creq { border:1px solid #3d4b5a; border-radius:9px; padding:0 6px; font-size:9px;
+    letter-spacing:.05em; color:#cfdae5; }
+  #main .crow { padding:5px 0; border-bottom:1px solid #171e26; }
+  #main .crow:last-child { border-bottom:0; }
+  #main .crow .clabel { color:#dbe6f1; font-size:12.5px; }
+  #main .crow button.clabel { background:transparent; border:0; padding:0; font:inherit; color:#8fc2f0;
+    cursor:pointer; text-align:left; }
+  #main .crow button.clabel:hover, #main .crow button.clabel:focus-visible { text-decoration:underline; }
+  #main .crow .ccode { color:#6f7c8a; font-size:10px; margin-left:6px; letter-spacing:.03em; }
+  #main .crow .cfields { display:flex; flex-wrap:wrap; gap:2px 16px; margin-top:2px; }
+  #main .crow .cf { color:#93a4b5; font-size:11.5px; }
+  #main .crow .cf b { color:#7f8b98; font-weight:600; margin-right:4px; }
+  #main .crow .cf.gap { color:#8a7a4a; }
+  #main .crow .cdetail { color:#a9b6c3; font-size:11.5px; line-height:1.5; margin:3px 0 0; }
+  #main .cnotrec { color:#8a7a4a; font-style:italic; font-size:12px; }
+  #main .cgaps { margin:18px 0 0; padding-top:10px; border-top:1px solid var(--line); color:#8a7a4a;
+    font-size:11.5px; line-height:1.5; }
+  #main .cgaps b { display:block; margin-bottom:3px; color:#a9925a; font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; }
+  body.card-open #summaryBtn { background:#2a3a4c; color:#fff; border-color:#4a6480; }
+  /* the global `button { display:inline-flex }` beats the user agent's `[hidden]`, so the card's two
+     header controls say it themselves, as #profileBack already does */
+  #cardBack[hidden], #cardDownload[hidden] { display:none; }
+
   /* widgets 19–25 (SCRUM-47): forecast and recommendations on the selected date. A past record
      shows the two states together — solid `then`, paled `now` — as the left and right half of
      every block, on one scale, so a value in 20 stands in the same column as the same factor's
@@ -513,9 +548,11 @@
 </div>
 
 <div class="bar">
-  <!-- SCRUM-66: the page is a story about one person, not a body viewer, and the leftmost control
-       asks the document for a summary of itself - the file the reader can take away. -->
-  <button id="summaryBtn" class="only-main" title="download a summary of this document" aria-label="summary of the whole document">
+  <!-- SCRUM-66/SCRUM-78: the page is a story about one person, not a body viewer, and the leftmost
+       control opens the Medical Card — a doctor's page built from this document and the regional
+       pack it names — in the centre column. It used to be a download-only button; the card is the
+       product now, and the file is the same card as flat text, taken from the card's own header. -->
+  <button id="summaryBtn" class="only-main" title="open the medical card — the record as a doctor reads it" aria-label="open the medical card" aria-pressed="false">
     <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true">
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
@@ -592,6 +629,11 @@
       <!-- widget 2's view lives in this shell, so it gets the same back control the graph has:
            closing it rebuilds the record from state.date, which the profile never writes -->
       <button class="btn" id="profileBack" title="back — returns to the selected date" hidden>← back</button>
+      <!-- SCRUM-78: the medical card's two controls live in this column's own header, and only
+           while the card is open. The download is not in the page bar: a doctor's card is taken
+           from the card. -->
+      <button class="btn" id="cardBack" title="back — returns to the selected date" hidden>← back</button>
+      <button class="btn" id="cardDownload" title="download this card as flat text" aria-label="download the medical card" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 1.6v5.6M3.5 5 6 7.5 8.5 5M2 9.6h8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <span class="tl-date" id="tlDate" title="the date the timeline points at"></span>
       <div class="player" id="tlPlayer" role="group" aria-label="timeline player">
         <button data-step="start" title="start — first event" aria-label="start"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="1" y="2" width="1.7" height="8" fill="currentColor"/><path d="M10.5 2.4 L4.2 6 L10.5 9.6 Z" fill="currentColor"/></svg></button>
@@ -671,6 +713,13 @@
     <p class="mtext">one file on one device — whoever holds the file sees all of it. no accounts, no share
       link, no per-panel permission: there is no service behind this page to hold one.</p>
   </div>
+
+  <!-- SCRUM-78: the Medical Card (docs/components/card.md). The same shell as the record and the
+       profile — same header, same ruler, same left list, same right panel; only the centre column
+       changes. The sections, their order and which of them are required come from the regional pack
+       the document names (`card-profiles/<region>.json`), built by lib/card-view.js. The card is
+       read-only: there is no input in it, and nothing on it can be corrected in the browser. -->
+  <div class="mbody ccard" id="cardBody" aria-label="medical card" hidden></div>
 </section>
 
 <!-- widgets 19–25: forecast and recommendations on the selected date. A past record shows the two
@@ -696,6 +745,10 @@
      replaces the text of this element and touches nothing else. The template keeps the placeholder
      and reads nothing else — no fetch, no sidecar, no launch path that could put a document in. -->
 <script id="kg-graph" type="application/json">__KG_GRAPH__</script>
+<!-- SCRUM-78: the regional packs (card-profiles/*.json), inlined by the same build and for the same
+     reason as the document — a page opened from file:// cannot fetch a sibling file, and the card's
+     order, required list and date format are data the template must not carry itself. -->
+<script id="kg-card-packs" type="application/json">__KG_CARD_PACKS__</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/OrbitControls.js"></script>
@@ -709,6 +762,7 @@
 <script src="lib/main-view.js"></script>
 <script src="lib/right-panel.js"></script>
 <script src="lib/profile-view.js"></script>
+<script src="lib/card-view.js"></script>
 <script>
 const LAYERS = [
   { id:"skin",     name:"skin · teeth · nails", color:0xe8c9a0, filesBySex:true,
@@ -767,6 +821,7 @@ const state = {
   mainHidden:false,         // ✕ on the main view: closing it is not a deselection
   graph:false,              // the graph view (widget 1): a view of its own, never the main flow
   profile:false,            // the profile view (widget 2), in the centre column of the same shell
+  card:false,               // the medical card (SCRUM-78), in the same column, read-only
   born:null,                // widget 30's birth-year knob: the year the page reads, null = the document's
   smoker:null,              // widget 30's smoking reading: true/false, null = the document says nothing
   anatomy3d:false           // the 3D layer inside that view (T28): off until the reader asks for it
@@ -1444,194 +1499,169 @@ document.querySelectorAll(".rail[data-expand]").forEach(rail => {
 layoutColumns();
 window.addEventListener("resize", layoutColumns);
 
-/* the notepad: the person's story, not a dump of the file.
-   Every sentence is built from the document — it says what is recorded, what moved, what is still out
-   of range and what was never recorded. It never invents a diagnosis, a cause or a number. */
-function whenDate(w) {
-  if (!w) return "";
-  if (typeof w === "string") return w;
-  return String(w.from || w.at || w.date || w.since || "");
-}
-function storyMarkers(n) {
-  /* the reference range is written three different ways in this document: a pair of numbers on the
-     node, a pair on the value, or ref:[low,high]. Read all three, or every marker looks like it has
-     no range and nothing can be called out of range. */
-  const refOf = (v, node) => {
-    let lo = v.ref_low != null ? v.ref_low : node.ref_low;
-    let hi = v.ref_high != null ? v.ref_high : node.ref_high;
-    if (Array.isArray(v.ref)) { lo = v.ref[0]; hi = v.ref[1]; }
-    else if (Array.isArray(node.ref)) { lo = node.ref[0]; hi = node.ref[1]; }
-    return [typeof lo === "number" ? lo : null, typeof hi === "number" ? hi : null];
-  };
-  if (Array.isArray(n.values) && n.values.length) {
-    return n.values.map(v => {
-      const rr = refOf(v, n);
-      return { name: String(v.name || n.label || n.id), value: v.value,
-               unit: v.unit || n.unit || "", low: rr[0], high: rr[1] };
-    });
+/* ---- the Medical Card (SCRUM-78, docs/components/card.md)
+   The notepad in the header opens it in the centre column — not a modal, not a download-only
+   action — and the third column never disappears: the card is one more thing the same shell draws.
+   Every row comes from the loaded document through `CardView` (lib/card-view.js), in the order and
+   with the required list of the regional pack the document names; a required section the document
+   cannot fill prints "not recorded", because the absence is the finding. Nothing in here is an
+   input: the card is read-only, and the one thing it can do besides be read is be downloaded as
+   flat text — the same card, with its links flattened, no controls and its missing list last. */
+function cardPacks() {
+  const slot = document.getElementById("kg-card-packs");
+  const raw = slot ? slot.textContent : "";
+  if (!raw.trim() || raw.indexOf("__KG_CARD_PACKS__") !== -1) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error("the card packs are not readable", error);
+    return [];
   }
-  const rr = refOf(n, n);
-  return [{ name: String(n.label || n.id), value: n.value, unit: n.unit || "",
-            low: rr[0], high: rr[1] }];
 }
-function buildStory() {
-  const meta = TL_META || {};
-  const p = meta.profile || {};
-  const today = iso(new Date());
-  const nodes = DOC_NODES || [];
-  const kindOf = n => n.kind || n.type || "";
-  const num = v => (typeof v === "number" ? v : null);
-  const unitOf = u => (u ? " " + u : "");
-  const round = v => (Math.abs(v) >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100);
-  const age = BIRTH ? Math.floor(ageAt(dayOf(today))) : null;
 
-  /* one series per marker, oldest first: this is the spine of the story */
-  const series = {};
-  nodes.filter(n => kindOf(n) === "observation").forEach(n => {
-    const d = whenDate(n.when);
-    if (!d) return;
-    storyMarkers(n).forEach(m => {
-      if (num(m.value) === null) return;
-      (series[m.name] = series[m.name] || []).push({
-        date: d, value: num(m.value), unit: m.unit, low: num(m.low), high: num(m.high)
+let CARD_MODEL = null;     // the card as it was drawn, so the download is that card and not a new one
+
+function cardModel() {
+  return CardView.build({ meta: TL_META, nodes: DOC_NODES, packs: cardPacks(), today: iso(new Date()) });
+}
+
+function cardField(field) {
+  const el = mk("span", "cf" + (field.value ? "" : " gap"));
+  el.appendChild(mk("b", "", field.label));
+  el.appendChild(document.createTextNode(field.value || "not recorded"));
+  el.dataset.field = field.label;
+  el.dataset.state = field.value ? "recorded" : "gap";
+  return el;
+}
+
+/* a row that is a record opens it the way every other link on this page does: the ruler moves to
+   its day and it becomes the record in the middle */
+function openCardRecord(id) {
+  const node = docById(id);
+  const at = (node && whenOf(node)) || "";
+  if (!at) return;
+  state.mainHidden = false;
+  selectDate(dayOf(at), id);
+}
+
+function renderCard() {
+  const box = document.getElementById("cardBody");
+  if (!box) return null;
+  const card = cardModel();
+  CARD_MODEL = card;
+  box.innerHTML = "";
+  box.dataset.pack = card.pack.id;
+  box.dataset.region = card.region;
+  box.dataset.regionsource = card.regionKnown ? "document" : "assumed";
+
+  box.appendChild(mk("h2", "mtitle", "Medical card"));
+  box.appendChild(mk("div", "cmeta", "as of " + card.asOf + " · " + card.who));
+  const pack = mk("div", "cmeta", card.pack.name + " · " + card.pack.basis + " · read-only");
+  pack.id = "cardPack";
+  box.appendChild(pack);
+  const region = mk("div", "cregion", card.regionLine);
+  region.id = "cardRegion";
+  region.dataset.recorded = card.region ? "yes" : "no";
+  box.appendChild(region);
+
+  card.sections.forEach(section => {
+    const sec = mk("section", "csec");
+    sec.dataset.section = section.id;
+    sec.dataset.empty = section.empty ? "yes" : "no";
+    sec.dataset.required = section.required ? "yes" : "no";
+    const head = mk("h3");
+    head.appendChild(mk("span", "ctitle", section.title));
+    if (section.required) head.appendChild(mk("span", "creq", "required"));
+    sec.appendChild(head);
+
+    if (section.empty) {
+      const none = mk("div", "cnotrec", "not recorded");
+      none.dataset.state = "gap";
+      sec.appendChild(none);
+    }
+    section.rows.forEach(r => {
+      const row = mk("div", "crow");
+      row.dataset.record = r.id;
+      const line = mk("div", "cline");
+      if (r.linkId) {
+        const b = mk("button", "clabel", r.label);
+        b.type = "button";
+        b.dataset.cardLink = r.linkId;
+        b.title = "open this record in the centre";
+        b.addEventListener("click", () => openCardRecord(r.linkId));
+        line.appendChild(b);
+      } else {
+        line.appendChild(mk("span", "clabel", r.label));
+      }
+      if (r.code) line.appendChild(mk("span", "ccode", r.code));
+      row.appendChild(line);
+      const fields = mk("div", "cfields");
+      r.fields.forEach(f => {
+        /* the pack's conventional unit is a display addition: when the pack cannot convert the
+           pair there is no field to draw, which is not the same as a gap in the document */
+        if (f.label === "conventional" && !f.value) return;
+        fields.appendChild(cardField(f));
       });
+      row.appendChild(fields);
+      if (r.href) row.appendChild(linkEl("the datasheet", r.href));
+      if (r.detail) row.appendChild(mk("p", "cdetail", r.detail));
+      sec.appendChild(row);
     });
-  });
-  Object.keys(series).forEach(k => series[k].sort((a, b) => a.date.localeCompare(b.date)));
-  const inRange = pt => (pt.low === null || pt.high === null ? null : pt.value >= pt.low && pt.value <= pt.high);
-  const range = pt => (pt.low === null || pt.high === null ? "" :
-    round(pt.low) + "\u2013" + round(pt.high) + unitOf(pt.unit));
-
-  const conditions = nodes.filter(n => kindOf(n) === "condition");
-  const meds = nodes.filter(n => kindOf(n) === "medication");
-  const procs = nodes.filter(n => kindOf(n) === "procedure");
-  const dates = nodes.map(n => whenDate(n.when)).filter(Boolean).sort();
-  const first = dates[0] || "\u2014";
-  const last = dates[dates.length - 1] || "\u2014";
-
-  const out = [];
-  const who = [p.name || "This record", age !== null && age >= 0 ? age : null].filter(Boolean).join(", ");
-  out.push("# " + who + " \u2014 my health story");
-  out.push("");
-  out.push("**As of " + today + ".** " + nodes.length + " entries between " + first + " and " + last + ".");
-  out.push("");
-
-  /* 1. where things stand */
-  out.push("## Where things stand");
-  out.push("");
-  if (conditions.length) {
-    out.push("- **Diagnosed:** " + conditions
-      .map(c => String(c.label) + " (since " + whenDate(c.when) + (c.status ? ", " + c.status : "") + ")")
-      .join("; ") + ".");
-  } else {
-    out.push("- **Diagnosed:** nothing on this record.");
-  }
-  if (meds.length) {
-    out.push("- **On:** " + meds
-      .map(m => String(m.label) + (whenDate(m.when) ? " (since " + whenDate(m.when) + ")" : ""))
-      .join("; ") + ".");
-  }
-  const latestLine = Object.keys(series).map(name => {
-    const s = series[name];
-    const pt = s[s.length - 1];
-    const ir = inRange(pt);
-    return name + " " + round(pt.value) + unitOf(pt.unit) +
-      (ir === null ? "" : ir ? " (in range)" : " (outside " + range(pt) + ")");
-  });
-  if (latestLine.length) out.push("- **Latest numbers:** " + latestLine.join("; ") + ".");
-  out.push("");
-
-  /* 2. the risks and how they moved: only markers with at least two readings have a story */
-  const moved = Object.keys(series).filter(n => series[n].length > 1).map(name => {
-    const s = series[name];
-    const a = s[0], b = s[s.length - 1];
-    return { name: name, first: a, last: b, change: b.value - a.value, points: s.length };
-  }).sort((x, y) => {
-    /* what is out of range now leads; inside that, the fastest relative mover */
-    const ox = inRange(x.last) === false ? 0 : 1, oy = inRange(y.last) === false ? 0 : 1;
-    if (ox !== oy) return ox - oy;
-    return Math.abs(y.change / (Math.abs(y.first.value) || 1)) - Math.abs(x.change / (Math.abs(x.first.value) || 1));
+    box.appendChild(sec);
   });
 
-  out.push("## The risks, and how they moved");
-  out.push("");
-  if (!moved.length) {
-    out.push("No marker in this record was measured twice, so nothing here has a trend. One reading is a");
-    out.push("point, not a story.");
-  }
-  moved.forEach(m => {
-    const dir = m.change > 0 ? "up" : m.change < 0 ? "down" : "unchanged";
-    const ir = inRange(m.last);
-    const tail = ir === null ? "" : ir
-      ? " Inside the reference range today."
-      : " Still outside the reference range, which is " + range(m.last) + ".";
-    out.push("- **" + m.name + "** \u2014 " + round(m.first.value) + unitOf(m.first.unit) + " in " +
-      m.first.date + " \u2192 " + round(m.last.value) + unitOf(m.last.unit) + " in " + m.last.date +
-      " (" + dir + (m.change ? " " + round(Math.abs(m.change)) + unitOf(m.last.unit) : "") +
-      ", " + m.points + " readings)." + tail);
-  });
-  out.push("");
-
-  /* 3. what went well / what went badly, both read straight off the same series */
-  const cameIntoRange = moved.filter(m => inRange(m.first) === false && inRange(m.last) === true);
-  const wentOutOfRange = moved.filter(m => inRange(m.first) === true && inRange(m.last) === false);
-  const stillOut = Object.keys(series).map(n => ({ name: n, pt: series[n][series[n].length - 1] }))
-    .filter(x => inRange(x.pt) === false);
-
-  out.push("## What went well");
-  out.push("");
-  if (cameIntoRange.length) {
-    cameIntoRange.forEach(m => out.push("- **" + m.name + "** came into range: " +
-      round(m.first.value) + " in " + m.first.date + " \u2192 " + round(m.last.value) + " in " + m.last.date + "."));
-  }
-  if (procs.length) {
-    out.push("- **Procedures on the record:** " + procs.map(x => String(x.label) + " (" + whenDate(x.when) + ")").join("; ") + ".");
-  }
-  if (!cameIntoRange.length && !procs.length) out.push("- Nothing in this record can be called a win: no marker came into range, no procedure is recorded.");
-  out.push("");
-
-  out.push("## What went badly");
-  out.push("");
-  if (stillOut.length) {
-    out.push("- **Still out of range:** " + stillOut.map(x => x.name + " " + round(x.pt.value) + unitOf(x.pt.unit) + " (normal " + range(x.pt) + ")").join("; ") + ".");
-  }
-  if (wentOutOfRange.length) {
-    out.push("- **Slipped out of range:** " + wentOutOfRange.map(m => m.name + " (" + round(m.first.value) + " \u2192 " + round(m.last.value) + ")").join("; ") + ".");
-  }
-  const lateConditions = conditions.filter(c => whenDate(c.when) && whenDate(c.when) > first);
-  if (lateConditions.length) {
-    out.push("- **Added after the story started:** " + lateConditions.map(c => String(c.label) + " (" + whenDate(c.when) + ")").join("; ") + ".");
-  }
-  const stale = Object.keys(series).filter(n => {
-    const s = series[n], d = s[s.length - 1].date;
-    return d && (+dayOf(today) - +dayOf(d)) / 31557600000 >= 2;
-  });
-  if (stale.length) out.push("- **Not measured in two years or more:** " + stale.join("; ") + ".");
-  if (!stillOut.length && !wentOutOfRange.length && !lateConditions.length && !stale.length) {
-    out.push("- Nothing in this record went badly by its own numbers.");
-  }
-  out.push("");
-
-  out.push("## What this record does not say");
-  out.push("");
-  out.push("- Family history, sleep, alcohol, weight over time, vaccinations and mood are not recorded here.");
-  out.push("- It carries no cause and no advice: what to do about the numbers above is written in the");
-  out.push("  records themselves, by the people who wrote them.");
-  out.push("");
-  out.push("Built from the document at " + today + ": nothing in this text is inferred beyond comparing a");
-  out.push("marker with its own reference range and with its own earlier readings.");
-  return out.join("\n") + "\n";
+  /* the missing list, last — the same list the download ends with */
+  const gaps = mk("div", "cgaps");
+  gaps.id = "cardGaps";
+  gaps.appendChild(mk("b", "", "missing"));
+  if (!card.gaps.length) gaps.appendChild(mk("div", "", "nothing: every field this pack reads is recorded"));
+  card.gaps.forEach(gap => gaps.appendChild(mk("div", "", gap)));
+  box.appendChild(gaps);
+  return card;
 }
-document.getElementById("summaryBtn").onclick = () => {
-  const blob = new Blob([buildStory()], { type: "text/markdown" });
+
+/* the card as flat text: links are their addresses, there are no controls, and the format is named
+   in the file. Built from the card that was drawn, so the file and the screen cannot disagree. */
+function cardText() {
+  return CardView.toText(CARD_MODEL || cardModel());
+}
+
+function downloadCard() {
+  const blob = new Blob([cardText()], { type: "text/markdown" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "health-story-" + iso(new Date()) + ".md";
+  a.download = "medical-card-" + iso(new Date()) + ".md";
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-};
+}
+
+/* One view at a time in the centre: the card closes the profile and the profile closes the card, and
+   neither of them touches the date or the record the reader was standing on. */
+function setCardView(open) {
+  state.card = !!open;
+  document.body.classList.toggle("card-open", state.card);
+  const btn = document.getElementById("summaryBtn");
+  if (btn) btn.setAttribute("aria-pressed", state.card ? "true" : "false");
+  const back = document.getElementById("cardBack");
+  if (back) back.hidden = !state.card;
+  const download = document.getElementById("cardDownload");
+  if (download) download.hidden = !state.card;
+  if (state.card) {
+    state.mainHidden = false;   // opening the card is an open centre
+    state.profile = false;
+    document.body.classList.remove("profile-open");
+    const pb = document.getElementById("profileBack");
+    if (pb) pb.hidden = true;
+    renderCard();
+  }
+  renderMain();
+}
+document.getElementById("summaryBtn").onclick = () => setCardView(!state.card);
+document.getElementById("cardBack").onclick = () => setCardView(false);
+document.getElementById("cardDownload").onclick = () => downloadCard();
 
 /* double-click any node to fly to it: the same framing a selection gets, no second camera path */
 renderer.domElement.addEventListener("dblclick", e => {
@@ -3441,6 +3471,10 @@ function selectDate(d, id) {
   document.body.classList.remove("profile-open");
   const profileBack = document.getElementById("profileBack");
   if (profileBack) profileBack.hidden = true;
+  /* SCRUM-78: a record chosen from anywhere — the list, the ruler, a link inside the medical card —
+     puts the record in the centre, so the card closes with it. The card never writes the date; it
+     only hands the reader back to the record they asked to see. */
+  if (state.card) setCardView(false);
   paintFade();
   buildTimeline();          // ends in refreshPick: the marker and the readout follow the date
 }
@@ -4271,6 +4305,8 @@ function renderMain() {
     box.classList.remove("bare");
     body.hidden = false;
     if (pbody) pbody.hidden = true;
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = true;
     return;
   }
   if (state.profile) {
@@ -4280,11 +4316,33 @@ function renderMain() {
     delete box.dataset.record;
     body.hidden = true;
     if (pbody) pbody.hidden = false;
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = true;
     const kicker = document.getElementById("mainKicker");
     if (kicker) kicker.textContent = "profile";
     return;
   }
+  /* SCRUM-78: the medical card is a third thing this column draws, in the same shell. It carries no
+     record in `dataset.record` — it is not one record, it is the whole document as a doctor reads
+     it — and the right panel beside it keeps its column. */
+  if (state.card) {
+    box.hidden = false;
+    box.classList.remove("bare");
+    box.dataset.view = "card";
+    delete box.dataset.record;
+    body.hidden = true;
+    if (pbody) pbody.hidden = true;
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = false;
+    const kicker = document.getElementById("mainKicker");
+    if (kicker) kicker.textContent = "medical card";
+    return;
+  }
   if (pbody) pbody.hidden = true;
+  {
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = true;
+  }
   body.hidden = false;
   box.hidden = false;
   const row = currentRow();
@@ -4883,6 +4941,7 @@ function setProfileView(open) {
   const back = document.getElementById("profileBack");
   if (back) back.hidden = !state.profile;
   if (state.profile) { state.mainHidden = false; buildProfile(); }
+  if (state.profile && state.card) setCardView(false);   // one view at a time in this column
   renderMain();
 }
 document.getElementById("profileBtn").onclick = () => setProfileView(!state.profile);
@@ -4974,6 +5033,49 @@ window.__setSmoker = value => {
 };
 window.__openProfile = () => { setProfileView(true); return state.profile; };
 window.__closeProfile = () => { setProfileView(false); return state.profile; };
+/* SCRUM-78, the medical card as data, for the acceptance run: what the column actually drew. The
+   header control is the only way in — `__cardOpen` clicks it, so the run measures the product's
+   path and not a second one written for the test. `inputs` and `controls` are the read-only check:
+   a card that grew a text field would fail here before a reviewer had to look. */
+window.__card = () => {
+  const box = document.getElementById("cardBody");
+  const main = document.getElementById("main");
+  if (!box || box.hidden || !main || main.hidden) return null;
+  return {
+    open: !!state.card,
+    view: main.dataset.view || "",
+    pack: box.dataset.pack || "",
+    region: box.dataset.region || "",
+    regionSource: box.dataset.regionsource || "",
+    regionLine: (document.getElementById("cardRegion") || {}).textContent || "",
+    title: (box.querySelector(".mtitle") || {}).textContent || "",
+    sections: [...box.querySelectorAll(".csec")].map(s => ({
+      id: s.dataset.section,
+      title: (s.querySelector(".ctitle") || {}).textContent || "",
+      required: s.dataset.required === "yes",
+      empty: s.dataset.empty === "yes",
+      state: s.dataset.empty === "yes" ? "not recorded" : "drawn",
+      rows: s.querySelectorAll(".crow").length
+    })),
+    gaps: [...box.querySelectorAll("#cardGaps div")].map(d => d.textContent),
+    links: [...box.querySelectorAll("[data-card-link]")].map(b => b.dataset.cardLink),
+    inputs: box.querySelectorAll("input, textarea, select").length,
+    controls: box.querySelectorAll("button, a, input, select, textarea").length,
+    text: box.innerText
+  };
+};
+window.__cardOpen = () => { document.getElementById("summaryBtn").click(); return !!state.card; };
+window.__cardClose = () => { document.getElementById("cardBack").click(); return !!state.card; };
+window.__cardText = () => cardText();
+window.__cardDownload = () => { document.getElementById("cardDownload").click(); return true; };
+window.__cardClick = id => {
+  const b = [...document.querySelectorAll("#cardBody [data-card-link]")].find(x => x.dataset.cardLink === id);
+  if (!b) return null;
+  b.click();
+  const main = document.getElementById("main");
+  return { card: !!state.card, view: (main && main.dataset.view) || "",
+           record: (main && main.dataset.record) || "", date: state.date };
+};
 window.__ask3d = () => { askLayer3d(true); return { shown: !document.getElementById("layerAsk").hidden,
                                                    text: document.getElementById("layerAsk").innerText }; };
 window.__load3d = () => { document.getElementById("layerYes").click(); return viewerStarted; };

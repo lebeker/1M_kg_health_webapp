@@ -20,7 +20,7 @@
  * nobody can trust. The serialization is exported so the tests can prove the artifact is exactly
  * this function's output — a hand-edited page in `dist/` fails CI instead of drifting.
  */
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { validateKg } from './lib/kg-contract'
 
@@ -38,6 +38,17 @@ export const ASSETS: Array<{ from: string; to: string; link?: string }> = [
   { from: join(ROOT, 'body', 'models'), to: join(OUT, 'models'), link: join('..', 'body', 'models') },
 ]
 export const PLACEHOLDER = '__KG_GRAPH__'
+/**
+ * SCRUM-78 — the regional card packs (`card-profiles/*.json`) travel with the page for the same
+ * reason the document does: a page opened from `file://` cannot fetch a sibling, and the Medical
+ * Card's section order, required list and date format are data (docs/components/card.md), not
+ * something the template may carry itself. They are inlined as one JSON array, sorted by file name;
+ * `CardView.packFor()` picks the pack `meta.profile.region` names.
+ */
+export const CARD_PACKS = join(ROOT, 'card-profiles')
+export const PACKS_PLACEHOLDER = '__KG_CARD_PACKS__'
+const PACKS_SCRIPT_OPEN = '<script id="kg-card-packs" type="application/json">'
+const packsMarker = `${PACKS_SCRIPT_OPEN}${PACKS_PLACEHOLDER}</script>`
 /**
  * The page is UTF-8 and full of `·` and `—`: a string's `length` is not its size on disk, and the
  * number this build prints should be the one `ls -l` prints.
@@ -61,18 +72,34 @@ export function serialize(doc: unknown): string {
 
 /** The artifact: the template with the placeholder replaced by the document. Throws on a template
  *  that lost its slot — a page with two payloads would silently render the wrong one. */
-export function buildDemo(template: string, doc: unknown): string {
+export function buildDemo(template: string, doc: unknown, packs: unknown[] = loadCardPacks()): string {
   const count = template.split(marker).length - 1
   if (count !== 1) {
     throw new Error(`body/index.html must carry exactly one ${marker}, found ${count}`)
   }
+  const packCount = template.split(packsMarker).length - 1
+  if (packCount !== 1) {
+    throw new Error(`body/index.html must carry exactly one ${packsMarker}, found ${packCount}`)
+  }
   const stamp = buildStamp()
   return template
+    .replace(packsMarker, `${PACKS_SCRIPT_OPEN}${serialize(packs)}</script>`)
     .replace(marker, `${SCRIPT_OPEN}${serialize(doc)}${SCRIPT_CLOSE}`)
     .replace('<title>My health story</title>',
       `<title>My health story</title><meta name="kg-build" content="${stamp}">`)
     .replace('<b class="only-main">My health story</b>',
       `<b class="only-main" title="built ${stamp}">My health story</b>`)
+}
+
+/**
+ * The packs, sorted by file name, as one array: `card-profiles/eu.json`, `ips.json`, `us.json`.
+ * A directory with no pack is refused rather than rendered: a card with no section order would print
+ * an empty page and call it a document with nothing in it.
+ */
+export function loadCardPacks(dir = CARD_PACKS): unknown[] {
+  const files = readdirSync(dir).filter((name) => name.endsWith('.json')).sort()
+  if (!files.length) throw new Error(`${dir} carries no card pack (*.json)`)
+  return files.map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8')) as unknown)
 }
 
 /** The build's own clock, to the second: the one value in the output that two builds disagree on. */

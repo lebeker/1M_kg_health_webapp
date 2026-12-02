@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-02T07:48:34Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T09:09:53Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -302,6 +302,41 @@
   #main .mlink-list .nolink { color:#8b98a6; font-style:italic; }
   .srow.hl { background:#1b2532; }
 
+  /* SCRUM-78: the Medical Card, drawn in this column. It is read-only — no input, no knob, no
+     second copy of the record — so nothing here is a text field. A row that opens a record is a
+     button (the one control the card carries besides its download); everything else is text. */
+  #main .ccard { padding:14px 16px 18px; overflow:auto; }
+  #main .ccard .cmeta { color:var(--mut); font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+    margin:0 0 3px; }
+  #main .ccard .cregion { color:#c9a86a; font-size:11.5px; margin:6px 0 0; }
+  #main .ccard .cregion[data-recorded="yes"] { color:#93a4b5; }
+  #main .csec { margin:16px 0 0; }
+  #main .csec > h3 { display:flex; align-items:baseline; gap:8px; margin:0 0 4px; font-size:10px;
+    letter-spacing:.09em; text-transform:uppercase; color:#8b98a6; font-weight:600; }
+  #main .csec > h3 .creq { border:1px solid #3d4b5a; border-radius:9px; padding:0 6px; font-size:9px;
+    letter-spacing:.05em; color:#cfdae5; }
+  #main .crow { padding:5px 0; border-bottom:1px solid #171e26; }
+  #main .crow:last-child { border-bottom:0; }
+  #main .crow .clabel { color:#dbe6f1; font-size:12.5px; }
+  #main .crow button.clabel { background:transparent; border:0; padding:0; font:inherit; color:#8fc2f0;
+    cursor:pointer; text-align:left; }
+  #main .crow button.clabel:hover, #main .crow button.clabel:focus-visible { text-decoration:underline; }
+  #main .crow .ccode { color:#6f7c8a; font-size:10px; margin-left:6px; letter-spacing:.03em; }
+  #main .crow .cfields { display:flex; flex-wrap:wrap; gap:2px 16px; margin-top:2px; }
+  #main .crow .cf { color:#93a4b5; font-size:11.5px; }
+  #main .crow .cf b { color:#7f8b98; font-weight:600; margin-right:4px; }
+  #main .crow .cf.gap { color:#8a7a4a; }
+  #main .crow .cdetail { color:#a9b6c3; font-size:11.5px; line-height:1.5; margin:3px 0 0; }
+  #main .cnotrec { color:#8a7a4a; font-style:italic; font-size:12px; }
+  #main .cgaps { margin:18px 0 0; padding-top:10px; border-top:1px solid var(--line); color:#8a7a4a;
+    font-size:11.5px; line-height:1.5; }
+  #main .cgaps b { display:block; margin-bottom:3px; color:#a9925a; font-size:10px; letter-spacing:.08em;
+    text-transform:uppercase; }
+  body.card-open #summaryBtn { background:#2a3a4c; color:#fff; border-color:#4a6480; }
+  /* the global `button { display:inline-flex }` beats the user agent's `[hidden]`, so the card's two
+     header controls say it themselves, as #profileBack already does */
+  #cardBack[hidden], #cardDownload[hidden] { display:none; }
+
   /* widgets 19–25 (SCRUM-47): forecast and recommendations on the selected date. A past record
      shows the two states together — solid `then`, paled `now` — as the left and right half of
      every block, on one scale, so a value in 20 stands in the same column as the same factor's
@@ -513,14 +548,16 @@
 </div>
 
 <div class="bar">
-  <!-- SCRUM-66: the page is a story about one person, not a body viewer, and the leftmost control
-       asks the document for a summary of itself - the file the reader can take away. -->
-  <button id="summaryBtn" class="only-main" title="download a summary of this document" aria-label="summary of the whole document">
+  <!-- SCRUM-66/SCRUM-78: the page is a story about one person, not a body viewer, and the leftmost
+       control opens the Medical Card — a doctor's page built from this document and the regional
+       pack it names — in the centre column. It used to be a download-only button; the card is the
+       product now, and the file is the same card as flat text, taken from the card's own header. -->
+  <button id="summaryBtn" class="only-main" title="open the medical card — the record as a doctor reads it" aria-label="open the medical card" aria-pressed="false">
     <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.1" aria-hidden="true">
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-02T07:48:34Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T09:09:53Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -592,6 +629,11 @@
       <!-- widget 2's view lives in this shell, so it gets the same back control the graph has:
            closing it rebuilds the record from state.date, which the profile never writes -->
       <button class="btn" id="profileBack" title="back — returns to the selected date" hidden>← back</button>
+      <!-- SCRUM-78: the medical card's two controls live in this column's own header, and only
+           while the card is open. The download is not in the page bar: a doctor's card is taken
+           from the card. -->
+      <button class="btn" id="cardBack" title="back — returns to the selected date" hidden>← back</button>
+      <button class="btn" id="cardDownload" title="download this card as flat text" aria-label="download the medical card" hidden><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 1.6v5.6M3.5 5 6 7.5 8.5 5M2 9.6h8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <span class="tl-date" id="tlDate" title="the date the timeline points at"></span>
       <div class="player" id="tlPlayer" role="group" aria-label="timeline player">
         <button data-step="start" title="start — first event" aria-label="start"><svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><rect x="1" y="2" width="1.7" height="8" fill="currentColor"/><path d="M10.5 2.4 L4.2 6 L10.5 9.6 Z" fill="currentColor"/></svg></button>
@@ -671,6 +713,13 @@
     <p class="mtext">one file on one device — whoever holds the file sees all of it. no accounts, no share
       link, no per-panel permission: there is no service behind this page to hold one.</p>
   </div>
+
+  <!-- SCRUM-78: the Medical Card (docs/components/card.md). The same shell as the record and the
+       profile — same header, same ruler, same left list, same right panel; only the centre column
+       changes. The sections, their order and which of them are required come from the regional pack
+       the document names (`card-profiles/<region>.json`), built by lib/card-view.js. The card is
+       read-only: there is no input in it, and nothing on it can be corrected in the browser. -->
+  <div class="mbody ccard" id="cardBody" aria-label="medical card" hidden></div>
 </section>
 
 <!-- widgets 19–25: forecast and recommendations on the selected date. A past record shows the two
@@ -696,6 +745,10 @@
      replaces the text of this element and touches nothing else. The template keeps the placeholder
      and reads nothing else — no fetch, no sidecar, no launch path that could put a document in. -->
 <script id="kg-graph" type="application/json">{"meta":{"title":"Andrei, 65 — twenty years of an invented record","schema":"kg/1","app":"health-viewer","requires":{"skills":["kg"],"plugins":[],"tools":[]},"colors":{"condition":"#c0504d","observation":"#4f81bd","medication":"#93c47d","procedure":"#e69138","encounter":"#8e7cc3","document":"#9a9a9a"},"profile":{"sex":"male","year_of_birth":1961,"name":"Andrei"},"timezone":"Europe/Kyiv"},"nodes":[{"id":"doc-2006-04-18-checkup","kind":"document","label":"Annual check-up — City Lab, 18 Apr 2006","when":"2006-04-18","confirmed":true,"link":"sources/checkup-2006-04-18.pdf","lab":"City Lab","publisher":"Family Practice","address":"3 Lypska St, Kyiv"},{"id":"obs-lipids-2006","kind":"observation","label":"Lipid panel","when":"2006-04-18","value":5.3,"unit":"mmol/L","ref_low":0,"ref_high":5,"flag":"high","code":"2093-3","confidence":0.9,"confirmed":true,"source":"doc-2006-04-18-checkup","organ":"cardio-vascular","panel":"lipid","track":"lipids","values":[{"name":"Total cholesterol","value":5.3,"unit":"mmol/L","ref":[0,5],"flag":"high","code":"2093-3"},{"name":"LDL cholesterol","value":3.3,"unit":"mmol/L","ref":[0,3],"flag":"high","code":"13457-7"},{"name":"HDL cholesterol","value":1.25,"unit":"mmol/L","ref":[1,1.5],"flag":"normal","code":"2085-9"},{"name":"Triglycerides","value":1.6,"unit":"mmol/L","ref":[0.4,1.7],"flag":"normal","code":"2571-8"}],"summary":"Four numbers from one draw. Total and LDL are just over the limit, the HDL is doing its job and the triglycerides are normal. At forty-five, with nothing else on the risk sheet, this is a number to watch at the next check rather than a prescription today.","affects":[{"organ":"heart","how":"it is LDL over decades, not one panel, that builds plaque"}]},{"id":"obs-glucose-2006","kind":"observation","label":"Fasting glucose","when":"2006-04-18","value":5,"unit":"mmol/L","ref_low":4.11,"ref_high":5.89,"flag":"normal","code":"1558-6","confidence":0.9,"confirmed":true,"source":"doc-2006-04-18-checkup","organ":"pancreas","panel":"carbohydrate","track":"glucose","summary":"Fasting glucose 5.0 mmol/L, mid-range. The pancreas is keeping up today; one number says nothing about the years to come, which is why the check repeats it rather than commenting on it.","affects":[{"organ":"pancreas","how":"a normal fasting glucose is the beta cells meeting demand — no strain visible"}]},{"id":"enc-checkup-2006","kind":"encounter","label":"Annual check-up, 18 Apr 2006","when":"2006-04-18","confirmed":true,"source":"doc-2006-04-18-checkup","clinic":"Family Practice","text":"Routine check before the summer: bloods, blood pressure, a conversation about smoking. Nothing was found that day."},{"id":"doc-2009-05-20-lab","kind":"document","label":"Lipid panel — City Lab, 20 May 2009","when":"2009-05-20","confirmed":true,"link":"sources/lab-2009-05-20.pdf","lab":"City Lab","address":"12 Shevchenka St, Kyiv"},{"id":"obs-lipids-2009","kind":"observation","label":"Lipid panel","when":"2009-05-20","value":5.9,"unit":"mmol/L","ref_low":0,"ref_high":5,"flag":"high","code":"2093-3","confidence":0.9,"confirmed":true,"source":"doc-2009-05-20-lab","organ":"cardio-vascular","panel":"lipid","track":"lipids","values":[{"name":"Total cholesterol","value":5.9,"unit":"mmol/L","ref":[0,5],"flag":"high","code":"2093-3"},{"name":"LDL cholesterol","value":3.9,"unit":"mmol/L","ref":[0,3],"flag":"high","code":"13457-7"},{"name":"HDL cholesterol","value":1.1,"unit":"mmol/L","ref":[1,1.5],"flag":"normal","code":"2085-9"},{"name":"Triglycerides","value":2.2,"unit":"mmol/L","ref":[0.4,1.7],"flag":"high","code":"2571-8"}],"summary":"Three years on, the same four markers: LDL up from 3.3 to 3.9, triglycerides up, HDL down a little. The direction is the message. Nothing here is treatable on its own, and the ordinary answer is a repeat in a year and a look at the waistline, not a drug.","affects":[{"organ":"heart","how":"the trend, not the value, is what shifts ten-year risk"},{"organ":"liver","how":"raised triglycerides usually mean the liver is making more fat than it burns"}]},{"id":"obs-alt-2009","kind":"observation","label":"ALT","when":"2009-05-20","value":38,"unit":"U/L","ref_low":0,"ref_high":41,"flag":"normal","code":"1742-6","confidence":0.9,"confirmed":true,"source":"doc-2009-05-20-lab","organ":"liver","panel":"liver","track":"liver","summary":"Alanine aminotransferase 38 U/L, inside the range. A normal ALT does not rule out fat in the liver, but it does say the liver is not being injured right now.","affects":[{"organ":"liver","how":"no injury visible on this marker today"}]},{"id":"doc-2011-02-15-diary","kind":"document","label":"Home blood-pressure diary, January–February 2011","when":"2011-02-15","confirmed":true,"link":"sources/bp-diary-2011-02.pdf","publisher":"Home diary","address":"twice daily, seven days a month"},{"id":"obs-bp-2011","kind":"observation","label":"Blood pressure, home average","when":"2011-02-15","value":146,"unit":"mm[Hg]","ref_low":90,"ref_high":120,"flag":"high","code":"8480-6","confidence":0.8,"confirmed":true,"source":"doc-2011-02-15-diary","organ":"heart","panel":"haemodynamics","track":"blood-pressure","values":[{"name":"Systolic","value":146,"unit":"mm[Hg]","ref":[90,120],"flag":"high","code":"8480-6"},{"name":"Diastolic","value":93,"unit":"mm[Hg]","ref":[60,80],"flag":"high","code":"8462-4"},{"name":"Pulse","value":78,"unit":"/min","ref":[60,100],"flag":"normal","code":"8867-4"}],"summary":"A fortnight of twice-daily home readings averaged 146/93. That is stage 1 hypertension by the ordinary definition, and the average is the diagnosis — one nervous morning in a clinic is not. A second diary decides whether it is treated.","affects":[{"organ":"heart","how":"higher afterload: the left ventricle thickens, then stiffens"},{"organ":"kidneys","how":"raised pressure filters harder; the damage is silent for years"}]},{"id":"enc-gp-2011","kind":"encounter","label":"Family practice visit, 15 Feb 2011","when":"2011-02-15","confirmed":true,"source":"doc-2011-02-15-diary","clinic":"Family Practice","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"text":"The diary was brought in and read in the room. Repeat it for two weeks in the autumn before any decision."},{"id":"doc-2012-03-14-gp","kind":"document","label":"GP note — Family Practice, 14 Mar 2012","when":"2012-03-14","confirmed":true,"link":"sources/gp-note-2012-03-14.pdf","publisher":"Family Practice","address":"3 Lypska St, Kyiv"},{"id":"obs-bp-2012","kind":"observation","label":"Blood pressure, home average","when":"2012-03-14","value":158,"unit":"mm[Hg]","ref_low":90,"ref_high":120,"flag":"high","code":"8480-6","confidence":0.95,"confirmed":true,"source":"doc-2012-03-14-gp","organ":"heart","panel":"haemodynamics","track":"blood-pressure","values":[{"name":"Systolic","value":158,"unit":"mm[Hg]","ref":[90,120],"flag":"high","code":"8480-6"},{"name":"Diastolic","value":99,"unit":"mm[Hg]","ref":[60,80],"flag":"high","code":"8462-4"},{"name":"Pulse","value":80,"unit":"/min","ref":[60,100],"flag":"normal","code":"8867-4"}],"summary":"158/99 on the second averaged fortnight, a year after the first. Two separate home series above 140/90 is the ordinary threshold for treatment, and the note treats it.","affects":[{"organ":"heart","how":"the second series confirms the first: this is blood pressure, not a bad day"}]},{"id":"obs-creatinine-2012","kind":"observation","label":"Creatinine","when":"2012-03-14","value":88,"unit":"umol/L","ref_low":62,"ref_high":106,"flag":"normal","code":"2160-0","confidence":0.95,"confirmed":true,"source":"doc-2012-03-14-gp","organ":"kidney","panel":"renal","track":"kidney-function","summary":"Creatinine 88 µmol/L — normal, and drawn before any blood-pressure drug so there is a baseline to compare the next decade against.","affects":[{"organ":"kidney","how":"a baseline is what makes a later change readable"}]},{"id":"obs-egfr-2012","kind":"observation","label":"eGFR","when":"2012-03-14","value":88,"unit":"mL/min/1.73m2","ref_low":90,"ref_high":120,"flag":"low","code":"48642-3","confidence":0.95,"confirmed":true,"source":"doc-2012-03-14-gp","organ":"kidney","panel":"renal","track":"kidney-function","summary":"eGFR 88, just under the 90 the lab prints as the lower edge of normal. At fifty this is a number to keep, not a diagnosis: one value near a cut-off is noise until it is repeated.","affects":[{"organ":"kidney","how":"the slope over years is the signal; a single point near a cut-off is not"}]},{"id":"cond-hypertension","kind":"condition","label":"Hypertension, stage 1","when":{"from":"2012-03-14"},"status":"active","origin":"doctor","code":"I10","confirmed":true,"source":"doc-2012-03-14-gp","organ":"cardio-vascular","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"clinic":{"name":"Family Practice","address":"3 Lypska St, Kyiv"},"link":"sources/gp-note-2012-03-14.pdf","text":"Repeated home averages 155/97 and 158/99, a year apart. Stage 1 hypertension. Start amlodipine 5 mg once daily; repeat the chemistry in three months; keep the home diary going one week a month.","summary":"A diagnosis made from two averaged home series, not one clinic reading. The note decides three things — a drug, a repeat blood test, and keeping the diary — and none of them is a number the template has to invent."},{"id":"enc-gp-2012","kind":"encounter","label":"Family practice visit, 14 Mar 2012","when":"2012-03-14","confirmed":true,"source":"doc-2012-03-14-gp","clinic":"Family Practice","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"text":"The appointment where the second diary was read and the first drug was written."},{"id":"med-amlodipine","kind":"medication","label":"Amlodipine 5 mg, once daily","when":{"from":"2012-04-02"},"status":"active","confirmed":true,"source":"doc-2012-03-14-gp","text":"Started two weeks after the March note, when the numbers stayed above 150/95 on a third series. Still on it fourteen years later, unchanged."},{"id":"doc-2014-06-03-lab","kind":"document","label":"HbA1c — City Lab, 3 Jun 2014","when":"2014-06-03","confirmed":true,"link":"sources/lab-2014-06-03.pdf","lab":"City Lab","address":"12 Shevchenka St, Kyiv"},{"id":"obs-hba1c-2014","kind":"observation","label":"HbA1c","when":"2014-06-03","value":5.8,"unit":"%","ref_low":4,"ref_high":5.6,"flag":"high","code":"4548-4","confidence":0.9,"confirmed":true,"source":"doc-2014-06-03-lab","organ":"pancreas","panel":"carbohydrate","track":"hba1c","summary":"HbA1c 5.8%: the three-month average of blood glucose, just above the 5.6% the lab prints as normal. This is the prediabetic band — the year to change something, not yet the year for a drug.","affects":[{"organ":"pancreas","how":"the beta cells are working harder than they should be"},{"organ":"eye","how":"years of slightly high glucose show in the retina before anything is felt"}]},{"id":"doc-2016-09-14-lab","kind":"document","label":"Lipid panel and liver — City Lab, 14 Sep 2016","when":"2016-09-14","confirmed":true,"link":"sources/lab-2016-09-14.pdf","lab":"City Lab","address":"12 Shevchenka St, Kyiv"},{"id":"obs-lipids-2016","kind":"observation","label":"Lipid panel","when":"2016-09-14","value":6.3,"unit":"mmol/L","ref_low":0,"ref_high":5,"flag":"high","code":"2093-3","confidence":0.9,"confirmed":true,"source":"doc-2016-09-14-lab","organ":"cardio-vascular","panel":"lipid","track":"lipids","values":[{"name":"Total cholesterol","value":6.3,"unit":"mmol/L","ref":[0,5],"flag":"high","code":"2093-3"},{"name":"LDL cholesterol","value":4.2,"unit":"mmol/L","ref":[0,3],"flag":"high","code":"13457-7"},{"name":"HDL cholesterol","value":1,"unit":"mmol/L","ref":[1,1.5],"flag":"normal","code":"2085-9"},{"name":"Triglycerides","value":2.6,"unit":"mmol/L","ref":[0.4,1.7],"flag":"high","code":"2571-8"}],"summary":"LDL 4.2 mmol/L, up again, with triglycerides at 2.6. Seven years of watching have not moved the numbers in the right direction, and this is the panel where a statin is usually offered.","affects":[{"organ":"heart","how":"LDL 4.2 is the number that deposits in the arterial wall"},{"organ":"liver","how":"triglycerides at 2.6 travel with fat in the liver"}]},{"id":"obs-alt-2016","kind":"observation","label":"ALT","when":"2016-09-14","value":51,"unit":"U/L","ref_low":0,"ref_high":41,"flag":"high","code":"1742-6","confidence":0.9,"confirmed":true,"source":"doc-2016-09-14-lab","organ":"liver","panel":"liver","track":"liver","summary":"ALT 51, above the range for the first time. Fat in the liver is the usual cause in this picture; alcohol and drugs are the other two, and the note asks for a repeat in three months.","affects":[{"organ":"liver","how":"a mildly raised ALT is an injury signal, not a diagnosis"}]},{"id":"doc-2016-09-20-gp","kind":"document","label":"GP note — Family Practice, 20 Sep 2016","when":"2016-09-20","confirmed":true,"link":"sources/gp-note-2016-09-20.pdf","publisher":"Family Practice","address":"3 Lypska St, Kyiv"},{"id":"cond-hyperlipidaemia","kind":"condition","label":"Hyperlipidaemia","when":{"from":"2016-09-20"},"status":"active","origin":"doctor","code":"E78.5","confirmed":true,"source":"doc-2016-09-20-gp","organ":"cardio-vascular","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"clinic":{"name":"Family Practice","address":"3 Lypska St, Kyiv"},"link":"sources/gp-note-2016-09-20.pdf","text":"LDL 4.2 with triglycerides 2.6, and the blood pressure has been treated for four years. Ten-year risk is above the threshold where a statin is worth it. Start atorvastatin 20 mg in the evening; repeat the panel in twelve weeks; alcohol down to two units a week.","summary":"A threshold, not a lab flag: the panel alone would say watch, the risk calculation says treat. The note carries the number that decided it and the non-drug half of the plan in the same paragraph."},{"id":"enc-gp-2016","kind":"encounter","label":"Family practice visit, 20 Sep 2016","when":"2016-09-20","confirmed":true,"source":"doc-2016-09-20-gp","clinic":"Family Practice","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"text":"The visit where the lipid panel was read against the blood-pressure history and the statin was prescribed."},{"id":"med-atorvastatin","kind":"medication","label":"Atorvastatin 20 mg, in the evening","when":{"from":"2016-10-11"},"status":"active","confirmed":true,"source":"doc-2016-09-20-gp","text":"Started three weeks after the note, after the liver repeat came back clean enough to proceed."},{"id":"med-ramipril","kind":"medication","label":"Ramipril 5 mg, once daily","when":{"from":"2016-10-11","to":"2019-08-20"},"status":"stopped","confirmed":true,"source":"doc-2019-08-20-cardio","text":"Added in 2016 when amlodipine alone did not hold the pressure. Stopped on 20 Aug 2019 for a dry cough — the ordinary reason this drug is abandoned."},{"id":"doc-2019-08-12-er","kind":"document","label":"Emergency discharge — City Hospital, 12 Aug 2019","when":"2019-08-12","confirmed":true,"link":"sources/er-2019-08-12.pdf","publisher":"City Hospital","address":"9 Hospitalna St, Kyiv"},{"id":"obs-troponin-2019","kind":"observation","label":"Troponin T","when":"2019-08-12","value":9,"unit":"ng/L","ref_low":0,"ref_high":14,"flag":"normal","code":"10839-9","confidence":0.9,"confirmed":true,"source":"doc-2019-08-12-er","organ":"heart","panel":"cardiac","track":"troponin","summary":"Troponin T 9 ng/L, inside the range. On the night of the chest pain this is the number that separates a heart attack from everything else, and it says this was not one.","affects":[{"organ":"heart","how":"a normal troponin on the night rules out the injury an attack leaves"}]},{"id":"obs-bp-2019","kind":"observation","label":"Blood pressure, emergency department","when":"2019-08-12","value":152,"unit":"mm[Hg]","ref_low":90,"ref_high":120,"flag":"high","code":"8480-6","confidence":0.95,"confirmed":true,"source":"doc-2019-08-12-er","organ":"heart","panel":"haemodynamics","track":"blood-pressure","values":[{"name":"Systolic","value":152,"unit":"mm[Hg]","ref":[90,120],"flag":"high","code":"8480-6"},{"name":"Diastolic","value":96,"unit":"mm[Hg]","ref":[60,80],"flag":"high","code":"8462-4"},{"name":"Pulse","value":88,"unit":"/min","ref":[60,100],"flag":"normal","code":"8867-4"}],"summary":"152/96 in the emergency department, with pain and fear in the room. One reading in that room is not a diagnosis; it is the reason the discharge letter asks for the home diary at the follow-up.","affects":[{"organ":"heart","how":"pain raises the pressure; the number has to be read against the context"}]},{"id":"enc-er-2019","kind":"encounter","label":"Emergency department, 12 Aug 2019","when":"2019-08-12","confirmed":true,"source":"doc-2019-08-12-er","clinic":"City Hospital","text":"Chest pain at work, brought in by ambulance. Two troponins six hours apart, an ECG, and a discharge the same night with a referral, not a diagnosis."},{"id":"doc-2019-08-20-cardio","kind":"document","label":"Cardiology note — City Heart Centre, 20 Aug 2019","when":"2019-08-20","confirmed":true,"link":"sources/cardio-note-2019-08-20.pdf","publisher":"City Heart Centre","address":"2 Saksahanskoho St, Kyiv"},{"id":"proc-coronary-angiography-2019","kind":"procedure","label":"Coronary angiography","when":"2019-08-20","code":"K63.1","confirmed":true,"source":"doc-2019-08-20-cardio","organ":"heart","text":"Right radial approach. Mild irregularity in the left anterior descending, no stenosis above 30%, no intervention. The pain was not coronary.","summary":"An angiogram that answers the question by ruling disease out: the arteries are not the cause of the pain, and no stent went in."},{"id":"obs-lipids-2019","kind":"observation","label":"Lipid panel","when":"2019-08-20","value":5.2,"unit":"mmol/L","ref_low":0,"ref_high":5,"flag":"high","code":"2093-3","confidence":0.9,"confirmed":true,"source":"doc-2019-08-20-cardio","organ":"cardio-vascular","panel":"lipid","track":"lipids","values":[{"name":"Total cholesterol","value":5.2,"unit":"mmol/L","ref":[0,5],"flag":"high","code":"2093-3"},{"name":"LDL cholesterol","value":3.2,"unit":"mmol/L","ref":[0,3],"flag":"high","code":"13457-7"},{"name":"HDL cholesterol","value":1.05,"unit":"mmol/L","ref":[1,1.5],"flag":"normal","code":"2085-9"},{"name":"Triglycerides","value":2.1,"unit":"mmol/L","ref":[0.4,1.7],"flag":"high","code":"2571-8"}],"summary":"On atorvastatin for nearly three years: LDL 3.2, down from 4.2. Not the 1.8 a cardiologist wants after an event — there was no event — but past the 3.0 the note is aiming at, barely.","affects":[{"organ":"heart","how":"the statin is doing its job; the target is a little further down"}]},{"id":"obs-creatinine-2019","kind":"observation","label":"Creatinine","when":"2019-08-20","value":92,"unit":"umol/L","ref_low":62,"ref_high":106,"flag":"normal","code":"2160-0","confidence":0.95,"confirmed":true,"source":"doc-2019-08-20-cardio","organ":"kidney","panel":"renal","track":"kidney-function","summary":"Creatinine 92 µmol/L, normal and nearly unchanged from the 2012 baseline. Nothing on the drug list has touched the kidney in seven years.","affects":[{"organ":"kidney","how":"a stable creatinine is the kidney keeping up with the drugs"}]},{"id":"enc-cardiology-2019","kind":"encounter","label":"Cardiology visit and angiography, 20 Aug 2019","when":"2019-08-20","confirmed":true,"source":"doc-2019-08-20-cardio","clinic":"City Heart Centre","doctor":{"name":"Dr Iryna Savchenko","specialty":"cardiology"},"text":"The follow-up after the emergency: an angiogram the same morning, and a plan that keeps the statin and drops the ramipril."},{"id":"doc-2021-03-30-lab","kind":"document","label":"HbA1c and chemistry — City Lab, 30 Mar 2021","when":"2021-03-30","confirmed":true,"link":"sources/lab-2021-03-30.pdf","lab":"City Lab","address":"12 Shevchenka St, Kyiv"},{"id":"obs-hba1c-2021","kind":"observation","label":"HbA1c","when":"2021-03-30","value":7,"unit":"%","ref_low":4,"ref_high":5.6,"flag":"high","code":"4548-4","confidence":0.9,"confirmed":true,"source":"doc-2021-03-30-lab","organ":"pancreas","panel":"carbohydrate","track":"hba1c","summary":"HbA1c 7.0%: the prediabetic band has become diabetes by the ordinary definition. The average alone would not decide treatment; the fasting glucose on the same draw does.","affects":[{"organ":"pancreas","how":"the beta cells are losing the argument with insulin resistance"},{"organ":"kidney","how":"glucose at this level starts to change the filtering membrane"}]},{"id":"obs-glucose-2021","kind":"observation","label":"Fasting glucose","when":"2021-03-30","value":8.4,"unit":"mmol/L","ref_low":4.11,"ref_high":5.89,"flag":"high","code":"1558-6","confidence":0.9,"confirmed":true,"source":"doc-2021-03-30-lab","organ":"pancreas","panel":"carbohydrate","track":"glucose","summary":"Fasting glucose 8.4 mmol/L, above 7.0 — with the HbA1c on the same sheet, that is type 2 diabetes, not a stress response.","affects":[{"organ":"pancreas","how":"the fasting number is what the liver does overnight, and it is no longer being held"}]},{"id":"obs-creatinine-2021","kind":"observation","label":"Creatinine","when":"2021-03-30","value":95,"unit":"umol/L","ref_low":62,"ref_high":106,"flag":"normal","code":"2160-0","confidence":0.95,"confirmed":true,"source":"doc-2021-03-30-lab","organ":"kidney","panel":"renal","track":"kidney-function","summary":"Creatinine 95, still normal, nine years after the first baseline.","affects":[{"organ":"kidney","how":"no change worth acting on"}]},{"id":"obs-egfr-2021","kind":"observation","label":"eGFR","when":"2021-03-30","value":84,"unit":"mL/min/1.73m2","ref_low":90,"ref_high":120,"flag":"low","code":"48642-3","confidence":0.95,"confirmed":true,"source":"doc-2021-03-30-lab","organ":"kidney","panel":"renal","track":"kidney-function","summary":"eGFR 84: below 90 for the second time, nine years apart. Not kidney disease on its own, and worth a number in the record to watch from here.","affects":[{"organ":"kidney","how":"two points make a slope, not a diagnosis"}]},{"id":"doc-2021-04-08-gp","kind":"document","label":"GP note — Family Practice, 8 Apr 2021","when":"2021-04-08","confirmed":true,"link":"sources/gp-note-2021-04-08.pdf","publisher":"Family Practice","address":"3 Lypska St, Kyiv"},{"id":"cond-t2dm","kind":"condition","label":"Type 2 diabetes","when":{"from":"2021-04-08"},"status":"active","origin":"doctor","code":"E11.9","confirmed":true,"source":"doc-2021-04-08-gp","organ":"pancreas","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"clinic":{"name":"Family Practice","address":"3 Lypska St, Kyiv"},"link":"sources/gp-note-2021-04-08.pdf","text":"HbA1c 7.0% and fasting glucose 8.4 mmol/L on the same draw. Type 2 diabetes. Start metformin 1000 mg twice daily with food; repeat HbA1c in three months; the statin and the blood-pressure drug stay as they are.","summary":"The diagnosis this time comes from two numbers on one report — the three-month average and the overnight glucose — and the plan is one drug plus a repeat, not a list of prohibitions."},{"id":"enc-gp-2021","kind":"encounter","label":"Family practice visit, 8 Apr 2021","when":"2021-04-08","confirmed":true,"source":"doc-2021-04-08-gp","clinic":"Family Practice","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"text":"The appointment where the March panel was read and the third diagnosis of the record was written down."},{"id":"med-metformin","kind":"medication","label":"Metformin 1000 mg, twice daily with food","when":{"from":"2021-04-15"},"status":"active","confirmed":true,"source":"doc-2021-04-08-gp","text":"Started a week after the note, at half the dose for a fortnight and then the full one, which is how the stomach is usually given time to agree."},{"id":"doc-2023-05-16-colonoscopy","kind":"document","label":"Colonoscopy report — City Endoscopy, 16 May 2023","when":"2023-05-16","confirmed":true,"link":"sources/colonoscopy-2023-05-16.pdf","publisher":"City Endoscopy","address":"9 Hospitalna St, Kyiv"},{"id":"proc-colonoscopy-2023","kind":"procedure","label":"Colonoscopy with polypectomy","when":"2023-05-16","code":"H22.1","confirmed":true,"source":"doc-2023-05-16-colonoscopy","organ":"colon","text":"Complete colonoscopy to the caecum. One 6 mm tubular adenoma in the sigmoid, removed; the rest of the mucosa normal. Surveillance in ten years.","summary":"The point of the screening is the polyp nobody could feel: removing a 6 mm adenoma is how a cancer is prevented ten years before it would have been found."},{"id":"obs-cbc-2023","kind":"observation","label":"Blood count before the procedure","when":"2023-05-16","value":139,"unit":"g/L","ref_low":130,"ref_high":170,"flag":"normal","code":"718-7","confidence":0.95,"confirmed":true,"source":"doc-2023-05-16-colonoscopy","organ":"blood","panel":"cbc","track":"cbc","values":[{"name":"Haemoglobin","value":139,"unit":"g/L","ref":[130,170],"flag":"normal","code":"718-7"},{"name":"MCV","value":91,"unit":"fL","ref":[80,100],"flag":"normal","code":"787-2"},{"name":"Platelets","value":214,"unit":"10^9/L","ref":[150,400],"flag":"normal","code":"777-3"}],"summary":"Haemoglobin 139 g/L, MCV 91 fL, platelets 214 — a normal blood count before the procedure, so the bowel was not quietly bleeding and nothing in the anaesthetic plan had to change.","affects":[{"organ":"blood","how":"a normal count before a procedure means no hidden blood loss to explain"}]},{"id":"enc-gastro-2023","kind":"encounter","label":"Endoscopy unit, 16 May 2023","when":"2023-05-16","confirmed":true,"source":"doc-2023-05-16-colonoscopy","clinic":"City Endoscopy","doctor":{"name":"Dr Oksana Tkachenko","specialty":"gastroenterology"},"text":"A screening invitation taken up at sixty-two; day case, home the same afternoon."},{"id":"doc-2024-02-13-diabetes","kind":"document","label":"Diabetes review — Family Practice, 13 Feb 2024","when":"2024-02-13","confirmed":true,"link":"sources/diabetes-review-2024-02-13.pdf","publisher":"Family Practice","address":"3 Lypska St, Kyiv"},{"id":"obs-hba1c-2024","kind":"observation","label":"HbA1c","when":"2024-02-13","value":7.3,"unit":"%","ref_low":4,"ref_high":5.6,"flag":"high","code":"4548-4","confidence":0.9,"confirmed":true,"source":"doc-2024-02-13-diabetes","organ":"pancreas","panel":"carbohydrate","track":"hba1c","summary":"7.3% after almost three years on metformin. Slightly worse, not catastrophically: the note adds a second drug rather than replacing the first, which is the ordinary order of things.","affects":[{"organ":"pancreas","how":"metformin alone is no longer enough, so the plan adds to it"}]},{"id":"obs-egfr-2024","kind":"observation","label":"eGFR","when":"2024-02-13","value":80,"unit":"mL/min/1.73m2","ref_low":90,"ref_high":120,"flag":"low","code":"48642-3","confidence":0.95,"confirmed":true,"source":"doc-2024-02-13-diabetes","organ":"kidney","panel":"renal","track":"kidney-function","summary":"eGFR 80, the third value below 90. The direction is the message and the number is not yet a diagnosis; the note puts it on a six-month repeat.","affects":[{"organ":"kidney","how":"diabetes and blood pressure both lean on the same filter; this is where that is counted"}]},{"id":"enc-diabetes-review-2024","kind":"encounter","label":"Diabetes review, 13 Feb 2024","when":"2024-02-13","confirmed":true,"source":"doc-2024-02-13-diabetes","clinic":"Family Practice","doctor":{"name":"Dr Petro Melnyk","specialty":"family medicine"},"text":"The yearly review: bloods, feet, eyes asked about, and a second diabetes drug added."},{"id":"med-empagliflozin","kind":"medication","label":"Empagliflozin 10 mg, once daily","when":{"from":"2024-02-13"},"status":"active","confirmed":true,"source":"doc-2024-02-13-diabetes","text":"Added on top of metformin at the 2024 review, when 7.3% was read together with the falling eGFR."},{"id":"doc-2025-11-04-diary","kind":"document","label":"Home blood-pressure diary, October–November 2025","when":"2025-11-04","confirmed":true,"link":"sources/bp-diary-2025-11.pdf","publisher":"Home diary","address":"twice daily, seven days a month"},{"id":"obs-bp-2025","kind":"observation","label":"Blood pressure, home average","when":"2025-11-04","value":149,"unit":"mm[Hg]","ref_low":90,"ref_high":120,"flag":"high","code":"8480-6","confidence":0.8,"confirmed":true,"source":"doc-2025-11-04-diary","organ":"heart","panel":"haemodynamics","track":"blood-pressure","values":[{"name":"Systolic","value":149,"unit":"mm[Hg]","ref":[90,120],"flag":"high","code":"8480-6"},{"name":"Diastolic","value":90,"unit":"mm[Hg]","ref":[60,80],"flag":"high","code":"8462-4"},{"name":"Pulse","value":74,"unit":"/min","ref":[60,100],"flag":"normal","code":"8867-4"}],"summary":"149/90 averaged over two weeks at home, on amlodipine alone since the ramipril was stopped. Stage 1 again — and the diary is the thing that stops this being a surprise at the next visit.","affects":[{"organ":"heart","how":"fourteen years of treatment and the pressure is back where it started"}]},{"id":"doc-2026-11-19-cardio","kind":"document","label":"Cardiology note — City Heart Centre, 19 Nov 2026","when":"2026-11-19","confirmed":true,"link":"sources/cardio-note-2026-11-19.pdf","publisher":"City Heart Centre","address":"2 Saksahanskoho St, Kyiv"},{"id":"obs-lipids-2026","kind":"observation","label":"Lipid panel","when":"2026-10-21","value":5.6,"unit":"mmol/L","ref_low":0,"ref_high":5,"flag":"high","code":"2093-3","confidence":0.9,"confirmed":true,"source":"doc-2026-11-19-cardio","organ":"cardio-vascular","panel":"lipid","track":"lipids","values":[{"name":"Total cholesterol","value":5.6,"unit":"mmol/L","ref":[0,5],"flag":"high","code":"2093-3"},{"name":"LDL cholesterol","value":3.6,"unit":"mmol/L","ref":[0,3],"flag":"high","code":"13457-7"},{"name":"HDL cholesterol","value":1.08,"unit":"mmol/L","ref":[1,1.5],"flag":"normal","code":"2085-9"},{"name":"Triglycerides","value":2,"unit":"mmol/L","ref":[0.4,1.7],"flag":"high","code":"2571-8"}],"summary":"LDL 3.6 on atorvastatin 20 mg, seven years after the angiogram. The statin is working and the target is not met; doubling the dose is the ordinary next step and the note takes it.","affects":[{"organ":"heart","how":"on treatment and still above target is the case for a higher dose, not a different drug"}]},{"id":"obs-hba1c-2026","kind":"observation","label":"HbA1c","when":"2026-11-12","value":7.5,"unit":"%","ref_low":4,"ref_high":5.6,"flag":"high","code":"4548-4","confidence":0.9,"confirmed":true,"source":"doc-2026-11-19-cardio","organ":"pancreas","panel":"carbohydrate","track":"hba1c","summary":"7.5%, the highest in the record, on metformin and empagliflozin. Three months of a higher number is a reason to look at what changed — the winter, the weight, the missed doses — before adding a third drug.","affects":[{"organ":"pancreas","how":"two drugs and the average is still climbing"},{"organ":"kidney","how":"the same years that raise glucose lower the filter rate"}]},{"id":"obs-egfr-2026","kind":"observation","label":"eGFR","when":"2026-11-12","value":77,"unit":"mL/min/1.73m2","ref_low":90,"ref_high":120,"flag":"low","code":"48642-3","confidence":0.95,"confirmed":true,"source":"doc-2026-11-19-cardio","organ":"kidney","panel":"renal","track":"kidney-function","summary":"eGFR 77: fourteen years after the first 88. The slope is what matters now, and the note asks for the number every six months rather than once a year.","affects":[{"organ":"kidney","how":"a slow slope over fourteen years is the thing to watch, not the value"}]},{"id":"obs-alt-2026","kind":"observation","label":"ALT","when":"2026-10-21","value":44,"unit":"U/L","ref_low":0,"ref_high":41,"flag":"high","code":"1742-6","confidence":0.9,"confirmed":true,"source":"doc-2026-11-19-cardio","organ":"liver","panel":"liver","track":"liver","summary":"ALT 44, mildly up again with a normal bilirubin. The liver is being watched, not diagnosed.","affects":[{"organ":"liver","how":"mildly raised for a decade, with no sign of the liver failing"}]},{"id":"enc-cardiology-2026","kind":"encounter","label":"Cardiology visit, 19 Nov 2026","when":"2026-11-19","confirmed":true,"source":"doc-2026-11-19-cardio","clinic":"City Heart Centre","doctor":{"name":"Dr Iryna Savchenko","specialty":"cardiology"},"text":"The last visit in the record: sixty-five, no chest pain since 2019, and a note that raises the statin, keeps the diabetes drugs and asks the GP to watch the kidney every six months."},{"id":"doc-2024-10-15-vaccination","kind":"document","label":"Vaccination record — Family Practice, 15 Oct 2024","when":"2024-10-15","confirmed":true,"link":"sources/vaccination-2024-10-15.pdf","publisher":"Family Practice","address":"3 Lypska St, Kyiv"},{"id":"doc-2024-10-16-self-note","kind":"document","label":"Patient's own note, 16 Oct 2024","when":"2024-10-16","confirmed":false,"link":"sources/self-note-2024-10-16.txt","publisher":"self","address":""},{"id":"doc-2019-05-20-audiology","kind":"document","label":"Audiology report — City ENT, 20 May 2019","when":"2019-05-20","confirmed":true,"link":"sources/audiology-2019-05-20.pdf","publisher":"City ENT","address":"12 Honchara St, Kyiv"},{"id":"imm-influenza-2024","kind":"immunization","label":"Influenza vaccine, quadrivalent (single dose)","when":"2024-10-15","confirmed":true,"source":"doc-2024-10-15-vaccination","clinic":"Family Practice","text":"Autumn campaign dose. No immediate reaction recorded at the practice."},{"id":"imm-influenza-2025","kind":"immunization","label":"Influenza vaccine, quadrivalent (single dose)","when":"2025-10-20","confirmed":true,"source":"doc-2024-10-15-vaccination","clinic":"Family Practice","text":"Repeated the following autumn; the record carries the same batch note."},{"id":"imm-pneumococcal-2021","kind":"immunization","label":"Pneumococcal conjugate vaccine (single dose)","when":"2021-04-20","confirmed":true,"source":"doc-2021-03-30-lab","clinic":"Family Practice","text":"Offered with the diabetes diagnosis, as the practice does for everyone over 60."},{"id":"cond-mild-fever-2024","kind":"condition","label":"Mild fever, 37.5 °C, with weakness","when":{"from":"2024-10-16","to":"2024-10-17"},"status":"resolved","origin":"self","confirmed":false,"source":"doc-2024-10-16-self-note","text":"The day after the influenza dose: 37.5 °C and weakness, gone within 36 hours. Could equally have been a common cold — nothing in the record separates the two."},{"id":"cond-hearing-loss-2019","kind":"condition","label":"Hearing loss, right ear (moderate, high-frequency)","when":{"from":"2019-05-20"},"status":"active","origin":"doctor","code":"H90.3","confirmed":true,"source":"doc-2019-05-20-audiology","text":"Audiogram: 45 dB at 4 kHz on the right, 20 dB on the left. Attributed to age and to years of workshop noise; no sudden onset."},{"id":"dev-hearing-aid-2019","kind":"device","label":"Hearing aid, right ear (behind-the-ear, 8-channel)","when":{"from":"2019-06-03"},"status":"active","confirmed":true,"source":"doc-2019-05-20-audiology","link":"https://example.org/datasheets/8ch-bte-hearing-aid","text":"Fitted three weeks after the audiogram. Open dome, 8 channels, 312 zinc-air cell changed every 9 days. Limits: no water resistance, no telecoil, and it must come out before the MRI the cardiology work-up may need."},{"id":"allergy-penicillin","kind":"allergy","label":"Penicillin — rash","when":{"from":"2009-05-20"},"status":"active","origin":"doctor","confirmed":true,"source":"doc-2009-05-20-lab","text":"Widespread rash two days into a course; no swelling, no breathing trouble. Recorded as intolerance rather than anaphylaxis."}],"edges":[{"from":"obs-lipids-2006","to":"doc-2006-04-18-checkup","label":"derived_from"},{"from":"obs-glucose-2006","to":"doc-2006-04-18-checkup","label":"derived_from"},{"from":"enc-checkup-2006","to":"doc-2006-04-18-checkup","label":"derived_from"},{"from":"obs-lipids-2009","to":"doc-2009-05-20-lab","label":"derived_from"},{"from":"obs-alt-2009","to":"doc-2009-05-20-lab","label":"derived_from"},{"from":"obs-bp-2011","to":"doc-2011-02-15-diary","label":"derived_from"},{"from":"enc-gp-2011","to":"doc-2011-02-15-diary","label":"derived_from"},{"from":"obs-bp-2012","to":"doc-2012-03-14-gp","label":"derived_from"},{"from":"obs-creatinine-2012","to":"doc-2012-03-14-gp","label":"derived_from"},{"from":"obs-egfr-2012","to":"doc-2012-03-14-gp","label":"derived_from"},{"from":"cond-hypertension","to":"doc-2012-03-14-gp","label":"derived_from"},{"from":"enc-gp-2012","to":"doc-2012-03-14-gp","label":"derived_from"},{"from":"med-amlodipine","to":"doc-2012-03-14-gp","label":"derived_from"},{"from":"obs-hba1c-2014","to":"doc-2014-06-03-lab","label":"derived_from"},{"from":"obs-lipids-2016","to":"doc-2016-09-14-lab","label":"derived_from"},{"from":"obs-alt-2016","to":"doc-2016-09-14-lab","label":"derived_from"},{"from":"cond-hyperlipidaemia","to":"doc-2016-09-20-gp","label":"derived_from"},{"from":"enc-gp-2016","to":"doc-2016-09-20-gp","label":"derived_from"},{"from":"med-atorvastatin","to":"doc-2016-09-20-gp","label":"derived_from"},{"from":"obs-troponin-2019","to":"doc-2019-08-12-er","label":"derived_from"},{"from":"obs-bp-2019","to":"doc-2019-08-12-er","label":"derived_from"},{"from":"enc-er-2019","to":"doc-2019-08-12-er","label":"derived_from"},{"from":"proc-coronary-angiography-2019","to":"doc-2019-08-20-cardio","label":"derived_from"},{"from":"obs-lipids-2019","to":"doc-2019-08-20-cardio","label":"derived_from"},{"from":"obs-creatinine-2019","to":"doc-2019-08-20-cardio","label":"derived_from"},{"from":"med-ramipril","to":"doc-2019-08-20-cardio","label":"derived_from"},{"from":"enc-cardiology-2019","to":"doc-2019-08-20-cardio","label":"derived_from"},{"from":"obs-hba1c-2021","to":"doc-2021-03-30-lab","label":"derived_from"},{"from":"obs-glucose-2021","to":"doc-2021-03-30-lab","label":"derived_from"},{"from":"obs-creatinine-2021","to":"doc-2021-03-30-lab","label":"derived_from"},{"from":"obs-egfr-2021","to":"doc-2021-03-30-lab","label":"derived_from"},{"from":"cond-t2dm","to":"doc-2021-04-08-gp","label":"derived_from"},{"from":"enc-gp-2021","to":"doc-2021-04-08-gp","label":"derived_from"},{"from":"med-metformin","to":"doc-2021-04-08-gp","label":"derived_from"},{"from":"proc-colonoscopy-2023","to":"doc-2023-05-16-colonoscopy","label":"derived_from"},{"from":"obs-cbc-2023","to":"doc-2023-05-16-colonoscopy","label":"derived_from"},{"from":"enc-gastro-2023","to":"doc-2023-05-16-colonoscopy","label":"derived_from"},{"from":"obs-hba1c-2024","to":"doc-2024-02-13-diabetes","label":"derived_from"},{"from":"obs-egfr-2024","to":"doc-2024-02-13-diabetes","label":"derived_from"},{"from":"med-empagliflozin","to":"doc-2024-02-13-diabetes","label":"derived_from"},{"from":"enc-diabetes-review-2024","to":"doc-2024-02-13-diabetes","label":"derived_from"},{"from":"obs-bp-2025","to":"doc-2025-11-04-diary","label":"derived_from"},{"from":"obs-lipids-2026","to":"doc-2026-11-19-cardio","label":"derived_from"},{"from":"obs-hba1c-2026","to":"doc-2026-11-19-cardio","label":"derived_from"},{"from":"obs-egfr-2026","to":"doc-2026-11-19-cardio","label":"derived_from"},{"from":"obs-alt-2026","to":"doc-2026-11-19-cardio","label":"derived_from"},{"from":"enc-cardiology-2026","to":"doc-2026-11-19-cardio","label":"derived_from"},{"from":"obs-bp-2012","to":"cond-hypertension","label":"tracks"},{"from":"obs-bp-2019","to":"cond-hypertension","label":"tracks"},{"from":"obs-bp-2025","to":"cond-hypertension","label":"tracks"},{"from":"obs-lipids-2016","to":"cond-hyperlipidaemia","label":"tracks"},{"from":"obs-lipids-2019","to":"cond-hyperlipidaemia","label":"tracks"},{"from":"obs-lipids-2026","to":"cond-hyperlipidaemia","label":"tracks"},{"from":"obs-hba1c-2021","to":"cond-t2dm","label":"tracks"},{"from":"obs-glucose-2021","to":"cond-t2dm","label":"tracks"},{"from":"obs-hba1c-2024","to":"cond-t2dm","label":"tracks"},{"from":"obs-hba1c-2026","to":"cond-t2dm","label":"tracks"},{"from":"cond-hypertension","to":"med-amlodipine","label":"treated_by","valid_from":"2012-04-02"},{"from":"cond-hypertension","to":"med-ramipril","label":"treated_by","valid_from":"2016-10-11","valid_to":"2019-08-20"},{"from":"cond-hyperlipidaemia","to":"med-atorvastatin","label":"treated_by","valid_from":"2016-10-11"},{"from":"cond-t2dm","to":"med-metformin","label":"treated_by","valid_from":"2021-04-15"},{"from":"cond-t2dm","to":"med-empagliflozin","label":"treated_by","valid_from":"2024-02-13"},{"from":"enc-gp-2012","to":"med-amlodipine","label":"advised"},{"from":"enc-gp-2012","to":"obs-bp-2012","label":"advised"},{"from":"enc-gp-2016","to":"med-atorvastatin","label":"advised"},{"from":"enc-er-2019","to":"obs-troponin-2019","label":"advised"},{"from":"enc-cardiology-2019","to":"obs-lipids-2019","label":"advised"},{"from":"enc-gp-2021","to":"med-metformin","label":"advised"},{"from":"enc-diabetes-review-2024","to":"med-empagliflozin","label":"advised"},{"from":"enc-cardiology-2026","to":"obs-lipids-2026","label":"advised"},{"from":"enc-cardiology-2026","to":"obs-egfr-2026","label":"advised"},{"from":"imm-influenza-2024","to":"doc-2024-10-15-vaccination","label":"derived_from"},{"from":"imm-influenza-2025","to":"doc-2024-10-15-vaccination","label":"derived_from"},{"from":"imm-pneumococcal-2021","to":"doc-2021-03-30-lab","label":"derived_from"},{"from":"cond-mild-fever-2024","to":"doc-2024-10-16-self-note","label":"derived_from"},{"from":"cond-mild-fever-2024","to":"imm-influenza-2024","label":"hypothetical"},{"from":"cond-hearing-loss-2019","to":"dev-hearing-aid-2019","label":"treated_by"},{"from":"cond-hearing-loss-2019","to":"doc-2019-05-20-audiology","label":"derived_from"},{"from":"dev-hearing-aid-2019","to":"doc-2019-05-20-audiology","label":"derived_from"},{"from":"allergy-penicillin","to":"doc-2009-05-20-lab","label":"derived_from"}]}</script>
+<!-- SCRUM-78: the regional packs (card-profiles/*.json), inlined by the same build and for the same
+     reason as the document — a page opened from file:// cannot fetch a sibling file, and the card's
+     order, required list and date format are data the template must not carry itself. -->
+<script id="kg-card-packs" type="application/json">[{"id":"eu","name":"European patient summary (EEHRxF)","basis":"EEHRxF Patient Summary, built on IPS","order":["problems","medications","allergies","results","vitals","procedures","immunizations","devices","social"],"required":["allergies","medications","problems","results","vitals","procedures","immunizations"],"date":"YYYY-MM-DD","units":"recorded"},{"id":"ips","name":"International Patient Summary","basis":"ISO 27269 / HL7 FHIR IPS","order":["allergies","medications","problems","immunizations","procedures","results","vitals","devices","social"],"required":["allergies","medications","problems","immunizations","procedures","results","vitals","devices"],"date":"YYYY-MM-DD","units":"recorded"},{"id":"us","name":"US Core patient summary","basis":"US Core / IPS-derived","order":["problems","medications","allergies","vitals","results","procedures","immunizations","devices","social"],"required":["allergies","medications","problems","vitals","results"],"date":"MM/DD/YYYY","units":"recorded+conventional","conventional":{"mmol/L>mg/dL":38.67,"C>F":null}}]</script>
 <script src="lib/three.min.js"></script>
 <script src="lib/GLTFLoader.js"></script>
 <script src="lib/OrbitControls.js"></script>
@@ -709,6 +762,7 @@
 <script src="lib/main-view.js"></script>
 <script src="lib/right-panel.js"></script>
 <script src="lib/profile-view.js"></script>
+<script src="lib/card-view.js"></script>
 <script>
 const LAYERS = [
   { id:"skin",     name:"skin · teeth · nails", color:0xe8c9a0, filesBySex:true,
@@ -767,6 +821,7 @@ const state = {
   mainHidden:false,         // ✕ on the main view: closing it is not a deselection
   graph:false,              // the graph view (widget 1): a view of its own, never the main flow
   profile:false,            // the profile view (widget 2), in the centre column of the same shell
+  card:false,               // the medical card (SCRUM-78), in the same column, read-only
   born:null,                // widget 30's birth-year knob: the year the page reads, null = the document's
   smoker:null,              // widget 30's smoking reading: true/false, null = the document says nothing
   anatomy3d:false           // the 3D layer inside that view (T28): off until the reader asks for it
@@ -1444,194 +1499,169 @@ document.querySelectorAll(".rail[data-expand]").forEach(rail => {
 layoutColumns();
 window.addEventListener("resize", layoutColumns);
 
-/* the notepad: the person's story, not a dump of the file.
-   Every sentence is built from the document — it says what is recorded, what moved, what is still out
-   of range and what was never recorded. It never invents a diagnosis, a cause or a number. */
-function whenDate(w) {
-  if (!w) return "";
-  if (typeof w === "string") return w;
-  return String(w.from || w.at || w.date || w.since || "");
-}
-function storyMarkers(n) {
-  /* the reference range is written three different ways in this document: a pair of numbers on the
-     node, a pair on the value, or ref:[low,high]. Read all three, or every marker looks like it has
-     no range and nothing can be called out of range. */
-  const refOf = (v, node) => {
-    let lo = v.ref_low != null ? v.ref_low : node.ref_low;
-    let hi = v.ref_high != null ? v.ref_high : node.ref_high;
-    if (Array.isArray(v.ref)) { lo = v.ref[0]; hi = v.ref[1]; }
-    else if (Array.isArray(node.ref)) { lo = node.ref[0]; hi = node.ref[1]; }
-    return [typeof lo === "number" ? lo : null, typeof hi === "number" ? hi : null];
-  };
-  if (Array.isArray(n.values) && n.values.length) {
-    return n.values.map(v => {
-      const rr = refOf(v, n);
-      return { name: String(v.name || n.label || n.id), value: v.value,
-               unit: v.unit || n.unit || "", low: rr[0], high: rr[1] };
-    });
+/* ---- the Medical Card (SCRUM-78, docs/components/card.md)
+   The notepad in the header opens it in the centre column — not a modal, not a download-only
+   action — and the third column never disappears: the card is one more thing the same shell draws.
+   Every row comes from the loaded document through `CardView` (lib/card-view.js), in the order and
+   with the required list of the regional pack the document names; a required section the document
+   cannot fill prints "not recorded", because the absence is the finding. Nothing in here is an
+   input: the card is read-only, and the one thing it can do besides be read is be downloaded as
+   flat text — the same card, with its links flattened, no controls and its missing list last. */
+function cardPacks() {
+  const slot = document.getElementById("kg-card-packs");
+  const raw = slot ? slot.textContent : "";
+  if (!raw.trim() || raw.indexOf("__KG_CARD_PACKS__") !== -1) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.error("the card packs are not readable", error);
+    return [];
   }
-  const rr = refOf(n, n);
-  return [{ name: String(n.label || n.id), value: n.value, unit: n.unit || "",
-            low: rr[0], high: rr[1] }];
 }
-function buildStory() {
-  const meta = TL_META || {};
-  const p = meta.profile || {};
-  const today = iso(new Date());
-  const nodes = DOC_NODES || [];
-  const kindOf = n => n.kind || n.type || "";
-  const num = v => (typeof v === "number" ? v : null);
-  const unitOf = u => (u ? " " + u : "");
-  const round = v => (Math.abs(v) >= 10 ? Math.round(v * 10) / 10 : Math.round(v * 100) / 100);
-  const age = BIRTH ? Math.floor(ageAt(dayOf(today))) : null;
 
-  /* one series per marker, oldest first: this is the spine of the story */
-  const series = {};
-  nodes.filter(n => kindOf(n) === "observation").forEach(n => {
-    const d = whenDate(n.when);
-    if (!d) return;
-    storyMarkers(n).forEach(m => {
-      if (num(m.value) === null) return;
-      (series[m.name] = series[m.name] || []).push({
-        date: d, value: num(m.value), unit: m.unit, low: num(m.low), high: num(m.high)
+let CARD_MODEL = null;     // the card as it was drawn, so the download is that card and not a new one
+
+function cardModel() {
+  return CardView.build({ meta: TL_META, nodes: DOC_NODES, packs: cardPacks(), today: iso(new Date()) });
+}
+
+function cardField(field) {
+  const el = mk("span", "cf" + (field.value ? "" : " gap"));
+  el.appendChild(mk("b", "", field.label));
+  el.appendChild(document.createTextNode(field.value || "not recorded"));
+  el.dataset.field = field.label;
+  el.dataset.state = field.value ? "recorded" : "gap";
+  return el;
+}
+
+/* a row that is a record opens it the way every other link on this page does: the ruler moves to
+   its day and it becomes the record in the middle */
+function openCardRecord(id) {
+  const node = docById(id);
+  const at = (node && whenOf(node)) || "";
+  if (!at) return;
+  state.mainHidden = false;
+  selectDate(dayOf(at), id);
+}
+
+function renderCard() {
+  const box = document.getElementById("cardBody");
+  if (!box) return null;
+  const card = cardModel();
+  CARD_MODEL = card;
+  box.innerHTML = "";
+  box.dataset.pack = card.pack.id;
+  box.dataset.region = card.region;
+  box.dataset.regionsource = card.regionKnown ? "document" : "assumed";
+
+  box.appendChild(mk("h2", "mtitle", "Medical card"));
+  box.appendChild(mk("div", "cmeta", "as of " + card.asOf + " · " + card.who));
+  const pack = mk("div", "cmeta", card.pack.name + " · " + card.pack.basis + " · read-only");
+  pack.id = "cardPack";
+  box.appendChild(pack);
+  const region = mk("div", "cregion", card.regionLine);
+  region.id = "cardRegion";
+  region.dataset.recorded = card.region ? "yes" : "no";
+  box.appendChild(region);
+
+  card.sections.forEach(section => {
+    const sec = mk("section", "csec");
+    sec.dataset.section = section.id;
+    sec.dataset.empty = section.empty ? "yes" : "no";
+    sec.dataset.required = section.required ? "yes" : "no";
+    const head = mk("h3");
+    head.appendChild(mk("span", "ctitle", section.title));
+    if (section.required) head.appendChild(mk("span", "creq", "required"));
+    sec.appendChild(head);
+
+    if (section.empty) {
+      const none = mk("div", "cnotrec", "not recorded");
+      none.dataset.state = "gap";
+      sec.appendChild(none);
+    }
+    section.rows.forEach(r => {
+      const row = mk("div", "crow");
+      row.dataset.record = r.id;
+      const line = mk("div", "cline");
+      if (r.linkId) {
+        const b = mk("button", "clabel", r.label);
+        b.type = "button";
+        b.dataset.cardLink = r.linkId;
+        b.title = "open this record in the centre";
+        b.addEventListener("click", () => openCardRecord(r.linkId));
+        line.appendChild(b);
+      } else {
+        line.appendChild(mk("span", "clabel", r.label));
+      }
+      if (r.code) line.appendChild(mk("span", "ccode", r.code));
+      row.appendChild(line);
+      const fields = mk("div", "cfields");
+      r.fields.forEach(f => {
+        /* the pack's conventional unit is a display addition: when the pack cannot convert the
+           pair there is no field to draw, which is not the same as a gap in the document */
+        if (f.label === "conventional" && !f.value) return;
+        fields.appendChild(cardField(f));
       });
+      row.appendChild(fields);
+      if (r.href) row.appendChild(linkEl("the datasheet", r.href));
+      if (r.detail) row.appendChild(mk("p", "cdetail", r.detail));
+      sec.appendChild(row);
     });
-  });
-  Object.keys(series).forEach(k => series[k].sort((a, b) => a.date.localeCompare(b.date)));
-  const inRange = pt => (pt.low === null || pt.high === null ? null : pt.value >= pt.low && pt.value <= pt.high);
-  const range = pt => (pt.low === null || pt.high === null ? "" :
-    round(pt.low) + "\u2013" + round(pt.high) + unitOf(pt.unit));
-
-  const conditions = nodes.filter(n => kindOf(n) === "condition");
-  const meds = nodes.filter(n => kindOf(n) === "medication");
-  const procs = nodes.filter(n => kindOf(n) === "procedure");
-  const dates = nodes.map(n => whenDate(n.when)).filter(Boolean).sort();
-  const first = dates[0] || "\u2014";
-  const last = dates[dates.length - 1] || "\u2014";
-
-  const out = [];
-  const who = [p.name || "This record", age !== null && age >= 0 ? age : null].filter(Boolean).join(", ");
-  out.push("# " + who + " \u2014 my health story");
-  out.push("");
-  out.push("**As of " + today + ".** " + nodes.length + " entries between " + first + " and " + last + ".");
-  out.push("");
-
-  /* 1. where things stand */
-  out.push("## Where things stand");
-  out.push("");
-  if (conditions.length) {
-    out.push("- **Diagnosed:** " + conditions
-      .map(c => String(c.label) + " (since " + whenDate(c.when) + (c.status ? ", " + c.status : "") + ")")
-      .join("; ") + ".");
-  } else {
-    out.push("- **Diagnosed:** nothing on this record.");
-  }
-  if (meds.length) {
-    out.push("- **On:** " + meds
-      .map(m => String(m.label) + (whenDate(m.when) ? " (since " + whenDate(m.when) + ")" : ""))
-      .join("; ") + ".");
-  }
-  const latestLine = Object.keys(series).map(name => {
-    const s = series[name];
-    const pt = s[s.length - 1];
-    const ir = inRange(pt);
-    return name + " " + round(pt.value) + unitOf(pt.unit) +
-      (ir === null ? "" : ir ? " (in range)" : " (outside " + range(pt) + ")");
-  });
-  if (latestLine.length) out.push("- **Latest numbers:** " + latestLine.join("; ") + ".");
-  out.push("");
-
-  /* 2. the risks and how they moved: only markers with at least two readings have a story */
-  const moved = Object.keys(series).filter(n => series[n].length > 1).map(name => {
-    const s = series[name];
-    const a = s[0], b = s[s.length - 1];
-    return { name: name, first: a, last: b, change: b.value - a.value, points: s.length };
-  }).sort((x, y) => {
-    /* what is out of range now leads; inside that, the fastest relative mover */
-    const ox = inRange(x.last) === false ? 0 : 1, oy = inRange(y.last) === false ? 0 : 1;
-    if (ox !== oy) return ox - oy;
-    return Math.abs(y.change / (Math.abs(y.first.value) || 1)) - Math.abs(x.change / (Math.abs(x.first.value) || 1));
+    box.appendChild(sec);
   });
 
-  out.push("## The risks, and how they moved");
-  out.push("");
-  if (!moved.length) {
-    out.push("No marker in this record was measured twice, so nothing here has a trend. One reading is a");
-    out.push("point, not a story.");
-  }
-  moved.forEach(m => {
-    const dir = m.change > 0 ? "up" : m.change < 0 ? "down" : "unchanged";
-    const ir = inRange(m.last);
-    const tail = ir === null ? "" : ir
-      ? " Inside the reference range today."
-      : " Still outside the reference range, which is " + range(m.last) + ".";
-    out.push("- **" + m.name + "** \u2014 " + round(m.first.value) + unitOf(m.first.unit) + " in " +
-      m.first.date + " \u2192 " + round(m.last.value) + unitOf(m.last.unit) + " in " + m.last.date +
-      " (" + dir + (m.change ? " " + round(Math.abs(m.change)) + unitOf(m.last.unit) : "") +
-      ", " + m.points + " readings)." + tail);
-  });
-  out.push("");
-
-  /* 3. what went well / what went badly, both read straight off the same series */
-  const cameIntoRange = moved.filter(m => inRange(m.first) === false && inRange(m.last) === true);
-  const wentOutOfRange = moved.filter(m => inRange(m.first) === true && inRange(m.last) === false);
-  const stillOut = Object.keys(series).map(n => ({ name: n, pt: series[n][series[n].length - 1] }))
-    .filter(x => inRange(x.pt) === false);
-
-  out.push("## What went well");
-  out.push("");
-  if (cameIntoRange.length) {
-    cameIntoRange.forEach(m => out.push("- **" + m.name + "** came into range: " +
-      round(m.first.value) + " in " + m.first.date + " \u2192 " + round(m.last.value) + " in " + m.last.date + "."));
-  }
-  if (procs.length) {
-    out.push("- **Procedures on the record:** " + procs.map(x => String(x.label) + " (" + whenDate(x.when) + ")").join("; ") + ".");
-  }
-  if (!cameIntoRange.length && !procs.length) out.push("- Nothing in this record can be called a win: no marker came into range, no procedure is recorded.");
-  out.push("");
-
-  out.push("## What went badly");
-  out.push("");
-  if (stillOut.length) {
-    out.push("- **Still out of range:** " + stillOut.map(x => x.name + " " + round(x.pt.value) + unitOf(x.pt.unit) + " (normal " + range(x.pt) + ")").join("; ") + ".");
-  }
-  if (wentOutOfRange.length) {
-    out.push("- **Slipped out of range:** " + wentOutOfRange.map(m => m.name + " (" + round(m.first.value) + " \u2192 " + round(m.last.value) + ")").join("; ") + ".");
-  }
-  const lateConditions = conditions.filter(c => whenDate(c.when) && whenDate(c.when) > first);
-  if (lateConditions.length) {
-    out.push("- **Added after the story started:** " + lateConditions.map(c => String(c.label) + " (" + whenDate(c.when) + ")").join("; ") + ".");
-  }
-  const stale = Object.keys(series).filter(n => {
-    const s = series[n], d = s[s.length - 1].date;
-    return d && (+dayOf(today) - +dayOf(d)) / 31557600000 >= 2;
-  });
-  if (stale.length) out.push("- **Not measured in two years or more:** " + stale.join("; ") + ".");
-  if (!stillOut.length && !wentOutOfRange.length && !lateConditions.length && !stale.length) {
-    out.push("- Nothing in this record went badly by its own numbers.");
-  }
-  out.push("");
-
-  out.push("## What this record does not say");
-  out.push("");
-  out.push("- Family history, sleep, alcohol, weight over time, vaccinations and mood are not recorded here.");
-  out.push("- It carries no cause and no advice: what to do about the numbers above is written in the");
-  out.push("  records themselves, by the people who wrote them.");
-  out.push("");
-  out.push("Built from the document at " + today + ": nothing in this text is inferred beyond comparing a");
-  out.push("marker with its own reference range and with its own earlier readings.");
-  return out.join("\n") + "\n";
+  /* the missing list, last — the same list the download ends with */
+  const gaps = mk("div", "cgaps");
+  gaps.id = "cardGaps";
+  gaps.appendChild(mk("b", "", "missing"));
+  if (!card.gaps.length) gaps.appendChild(mk("div", "", "nothing: every field this pack reads is recorded"));
+  card.gaps.forEach(gap => gaps.appendChild(mk("div", "", gap)));
+  box.appendChild(gaps);
+  return card;
 }
-document.getElementById("summaryBtn").onclick = () => {
-  const blob = new Blob([buildStory()], { type: "text/markdown" });
+
+/* the card as flat text: links are their addresses, there are no controls, and the format is named
+   in the file. Built from the card that was drawn, so the file and the screen cannot disagree. */
+function cardText() {
+  return CardView.toText(CARD_MODEL || cardModel());
+}
+
+function downloadCard() {
+  const blob = new Blob([cardText()], { type: "text/markdown" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "health-story-" + iso(new Date()) + ".md";
+  a.download = "medical-card-" + iso(new Date()) + ".md";
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-};
+}
+
+/* One view at a time in the centre: the card closes the profile and the profile closes the card, and
+   neither of them touches the date or the record the reader was standing on. */
+function setCardView(open) {
+  state.card = !!open;
+  document.body.classList.toggle("card-open", state.card);
+  const btn = document.getElementById("summaryBtn");
+  if (btn) btn.setAttribute("aria-pressed", state.card ? "true" : "false");
+  const back = document.getElementById("cardBack");
+  if (back) back.hidden = !state.card;
+  const download = document.getElementById("cardDownload");
+  if (download) download.hidden = !state.card;
+  if (state.card) {
+    state.mainHidden = false;   // opening the card is an open centre
+    state.profile = false;
+    document.body.classList.remove("profile-open");
+    const pb = document.getElementById("profileBack");
+    if (pb) pb.hidden = true;
+    renderCard();
+  }
+  renderMain();
+}
+document.getElementById("summaryBtn").onclick = () => setCardView(!state.card);
+document.getElementById("cardBack").onclick = () => setCardView(false);
+document.getElementById("cardDownload").onclick = () => downloadCard();
 
 /* double-click any node to fly to it: the same framing a selection gets, no second camera path */
 renderer.domElement.addEventListener("dblclick", e => {
@@ -3441,6 +3471,10 @@ function selectDate(d, id) {
   document.body.classList.remove("profile-open");
   const profileBack = document.getElementById("profileBack");
   if (profileBack) profileBack.hidden = true;
+  /* SCRUM-78: a record chosen from anywhere — the list, the ruler, a link inside the medical card —
+     puts the record in the centre, so the card closes with it. The card never writes the date; it
+     only hands the reader back to the record they asked to see. */
+  if (state.card) setCardView(false);
   paintFade();
   buildTimeline();          // ends in refreshPick: the marker and the readout follow the date
 }
@@ -4271,6 +4305,8 @@ function renderMain() {
     box.classList.remove("bare");
     body.hidden = false;
     if (pbody) pbody.hidden = true;
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = true;
     return;
   }
   if (state.profile) {
@@ -4280,11 +4316,33 @@ function renderMain() {
     delete box.dataset.record;
     body.hidden = true;
     if (pbody) pbody.hidden = false;
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = true;
     const kicker = document.getElementById("mainKicker");
     if (kicker) kicker.textContent = "profile";
     return;
   }
+  /* SCRUM-78: the medical card is a third thing this column draws, in the same shell. It carries no
+     record in `dataset.record` — it is not one record, it is the whole document as a doctor reads
+     it — and the right panel beside it keeps its column. */
+  if (state.card) {
+    box.hidden = false;
+    box.classList.remove("bare");
+    box.dataset.view = "card";
+    delete box.dataset.record;
+    body.hidden = true;
+    if (pbody) pbody.hidden = true;
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = false;
+    const kicker = document.getElementById("mainKicker");
+    if (kicker) kicker.textContent = "medical card";
+    return;
+  }
   if (pbody) pbody.hidden = true;
+  {
+    const cb = document.getElementById("cardBody");
+    if (cb) cb.hidden = true;
+  }
   body.hidden = false;
   box.hidden = false;
   const row = currentRow();
@@ -4883,6 +4941,7 @@ function setProfileView(open) {
   const back = document.getElementById("profileBack");
   if (back) back.hidden = !state.profile;
   if (state.profile) { state.mainHidden = false; buildProfile(); }
+  if (state.profile && state.card) setCardView(false);   // one view at a time in this column
   renderMain();
 }
 document.getElementById("profileBtn").onclick = () => setProfileView(!state.profile);
@@ -4974,6 +5033,49 @@ window.__setSmoker = value => {
 };
 window.__openProfile = () => { setProfileView(true); return state.profile; };
 window.__closeProfile = () => { setProfileView(false); return state.profile; };
+/* SCRUM-78, the medical card as data, for the acceptance run: what the column actually drew. The
+   header control is the only way in — `__cardOpen` clicks it, so the run measures the product's
+   path and not a second one written for the test. `inputs` and `controls` are the read-only check:
+   a card that grew a text field would fail here before a reviewer had to look. */
+window.__card = () => {
+  const box = document.getElementById("cardBody");
+  const main = document.getElementById("main");
+  if (!box || box.hidden || !main || main.hidden) return null;
+  return {
+    open: !!state.card,
+    view: main.dataset.view || "",
+    pack: box.dataset.pack || "",
+    region: box.dataset.region || "",
+    regionSource: box.dataset.regionsource || "",
+    regionLine: (document.getElementById("cardRegion") || {}).textContent || "",
+    title: (box.querySelector(".mtitle") || {}).textContent || "",
+    sections: [...box.querySelectorAll(".csec")].map(s => ({
+      id: s.dataset.section,
+      title: (s.querySelector(".ctitle") || {}).textContent || "",
+      required: s.dataset.required === "yes",
+      empty: s.dataset.empty === "yes",
+      state: s.dataset.empty === "yes" ? "not recorded" : "drawn",
+      rows: s.querySelectorAll(".crow").length
+    })),
+    gaps: [...box.querySelectorAll("#cardGaps div")].map(d => d.textContent),
+    links: [...box.querySelectorAll("[data-card-link]")].map(b => b.dataset.cardLink),
+    inputs: box.querySelectorAll("input, textarea, select").length,
+    controls: box.querySelectorAll("button, a, input, select, textarea").length,
+    text: box.innerText
+  };
+};
+window.__cardOpen = () => { document.getElementById("summaryBtn").click(); return !!state.card; };
+window.__cardClose = () => { document.getElementById("cardBack").click(); return !!state.card; };
+window.__cardText = () => cardText();
+window.__cardDownload = () => { document.getElementById("cardDownload").click(); return true; };
+window.__cardClick = id => {
+  const b = [...document.querySelectorAll("#cardBody [data-card-link]")].find(x => x.dataset.cardLink === id);
+  if (!b) return null;
+  b.click();
+  const main = document.getElementById("main");
+  return { card: !!state.card, view: (main && main.dataset.view) || "",
+           record: (main && main.dataset.record) || "", date: state.date };
+};
 window.__ask3d = () => { askLayer3d(true); return { shown: !document.getElementById("layerAsk").hidden,
                                                    text: document.getElementById("layerAsk").innerText }; };
 window.__load3d = () => { document.getElementById("layerYes").click(); return viewerStarted; };

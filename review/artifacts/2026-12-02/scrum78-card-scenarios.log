@@ -1,0 +1,93 @@
+SCRUM-78 Medical Card — review run in the built page, 2026-12-02
+reviewer: mex   branch: feat/SCRUM-78_medical-card   head: 11ac667cca6d5f2dee0fa968cd0152947e666477
+worktree: fresh `git worktree add` of the PR branch (no uncommitted state), `bun install`,
+`bun run build:demo` -> dist/demo.html 310178 bytes, `bun run build:case` -> index.html, case.html
+310197 bytes. Page driven over file:// in the Hermes-managed browser; no host browser involved.
+Hooks used are the page's own (`__columns`, `__card`, `__cardClick`, `__cardOpen`) and the built-in
+controls (`#summaryBtn`, `#cardDownload`).
+
+=== 1. one click on the notepad opens the card, three columns keep their geometry ===
+before click: __card() === null; __columns() = left 236 px (0-236), centre 585 px (248-833),
+panel 423 px (845-1268), centreRecord "today"
+click on #summaryBtn (the notepad button in the header):
+  card.open true, view "card", pack "ips", region "" , regionSource "assumed"
+  __columns() = left 236, centre 585, panel 423 — unchanged widths, panel non-zero
+screenshot: review/artifacts/2026-12-02/scrum78-01-ips-card-centre-column.png
+
+=== 2. sections: every one has rows except Social history, which prints "not recorded" ===
+allergies=1  medications=5  problems=5  immunizations=3  procedures=2  results=13  vitals=3
+devices=1  social=0 (empty, state "not recorded")
+order = IPS order; required flag on the eight IPS-required sections, social not required
+header line: "region not recorded — IPS assumed"
+gaps drawn in the footer: 8 entries (reaction not recorded x1, started by not recorded x5,
+code not recorded x1, "Social history: smoking, alcohol and occupation are not recorded")
+
+=== 3. clicking a linked row closes the card and the record takes over everywhere ===
+measured on a fresh load, card opened from the notepad, then __cardClick('cond-hypertension'):
+  card false (card closed), main.dataset.view "diagnosis", main.dataset.record
+  "cond-hypertension", state.date "2012-03-14"
+  centre title "Hypertension, stage 1", kicker "2012-03-14 · diagnosis"
+  ruler: __tl().date "2012-03-14"
+  left list: row with dataset.record "cond-hypertension" carries class "on" (index 53 of 66 rows)
+  __columns(): centreFilled true, centreRecord "cond-hypertension", panel still 423 px
+  note (not a scenario failure, observed): the list marks the row but does not scroll it into
+  view — #stateRows.scrollTop stays 0 and the row sits below the fold. The list's own click path
+  calls centreRow(); the card path goes through selectDate() only. WIDGETS.md widget 7/8 only
+  require the selected row to be marked, which it is.
+
+=== 4. the download ===
+URL.createObjectURL intercepted (HTMLAnchorElement.prototype.click stubbed so nothing is written
+to disk), then #cardDownload clicked:
+  blob.type "text/markdown", blob.size 7473, anchor download "medical-card-2026-12-02.md"
+  text 7411 chars, 216 lines; line 1 "# Medical card — Andrei, 65 years";
+  line 3 "Format: Markdown (plain text; links are their addresses, there are no controls)."
+  every section title present at offsets: Allergies and intolerances 269, Medication summary 534,
+  Problem list 1974, Immunizations 3474, History of procedures 4051, Diagnostic results 4610,
+  Vital signs 6014, Medical devices 6350, Social history 6761
+  /prognos|forecast/i -> false
+  the last non-empty block is MISSING, listing all 8 gaps, last line
+  "- Social history: smoking, alcohol and occupation are not recorded"
+  links appear as bare addresses, not as markup with a viewer
+
+=== 5. nothing in the card is an input ===
+__card().inputs === 0 (inputs, textareas, selects inside #cardBody);
+controls 34 = the two header controls plus the 32 record links — all buttons/anchors, no field
+
+=== 6. the US pack (meta.profile.region: "us" injected into the built document) ===
+built a throwaway dist/demo-us.html (same page, "region":"us" added to meta.profile), never
+committed. Measured:
+  pack "us", region "us", regionSource "document",
+  header "region: us — US Core patient summary"
+  order problems, medications, allergies, vitals, results, procedures, immunizations, devices,
+  social  (differs from IPS, so the pack really is the one being read)
+  required problems, medications, allergies, vitals, results
+  dates MM/DD/YYYY ("since 04/08/2021", "since 09/20/2016", "resolved 10/17/2024")
+  conventional unit beside the recorded one on 5 rows, recorded value kept:
+    Fasting glucose   8.4 mmol/L -> conventional 324.8 mg/dL
+    HDL cholesterol   1.08 mmol/L -> conventional 41.8 mg/dL
+    LDL cholesterol   3.6 mmol/L -> conventional 139.2 mg/dL
+    Total cholesterol 5.6 mmol/L -> conventional 216.6 mg/dL
+    Triglycerides     2 mmol/L -> conventional 77.3 mg/dL
+  inputs still 0
+screenshot: review/artifacts/2026-12-02/scrum78-02-us-card-region-us.png
+
+=== FINDING (the reason this verdict is a fail) ===
+The conventional value is computed from the unit pair alone. card-profiles/us.json carries one
+factor, {"mmol/L>mg/dL": 38.67}, and body/lib/card-view.js conventionalOf() picks the factor by the
+source unit only (line 155), so the cholesterol factor is applied to every mmol/L marker. 38.67 is
+the cholesterol factor (total, LDL, HDL) and it is right for those three rows. mg/dL per mmol/L
+depends on the substance:
+  glucose       18.018  -> 8.4 mmol/L = 151.4 mg/dL, the card prints 324.8 (2.1x too high)
+  triglycerides 88.57   -> 2.0 mmol/L = 177.1 mg/dL, the card prints 77.3
+The triglyceride row contradicts itself on one line: it is flagged "high" against the recorded
+reference 0.4 – 1.7 mmol/L while the conventional figure beside it, 77.3 mg/dL, is inside the US
+normal ceiling (< 150 mg/dL). The glucose row turns a recorded 8.4 mmol/L into a printed 324.8
+mg/dL, a value that reads as a hyperglycaemic emergency and is not in the document.
+docs/components/card.md, also in this PR, states the same rule ("converts mmol/L -> mg/dL at
+38.67") and line 86 says a conventional unit appears "only when the pack carries a factor for that
+pair" — the pack has no factor per substance, so the pair is not specific enough to be right.
+Fix belongs in data plus the doc line: per-marker factors in card-profiles/us.json (glucose 18.018,
+triglycerides 88.57, cholesterol 38.67, and only the pairs somebody can state a factor for), the
+doc sentence corrected, and scripts/card-view.test.ts given a case per substance (today it only
+asserts /mg\/dL$/, so nothing caught this).
+Everything else in the checklist above behaved as docs/components/card.md says.
