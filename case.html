@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-02T11:08:01Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T11:16:58Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -262,7 +262,7 @@
      Drawn in docs/wireframes/w1-mini-accordion.svg — this CSS is the drawing, not an interpretation. */
   #rightBody .rpchart { margin:5px 0 2px; }
   #rightBody .rpchart svg { display:block; }
-  #rightBody .rpfc { display:flex; gap:8px; align-items:stretch; height:178px; }
+  #rightBody .rpfc { position:relative; display:flex; gap:8px; align-items:stretch; height:178px; }
   #rightBody .rpfc[data-layout="col"] { display:block; height:auto; }
   #rightBody .rpcell { min-width:0; display:flex; flex-direction:column; overflow:hidden;
     background:#0b0f14; border:1px solid #243040; border-radius:7px; padding:6px 8px 7px; }
@@ -279,22 +279,28 @@
   #rightBody .rpcell-h { display:flex; align-items:center; gap:6px; margin:0 0 3px; min-height:0; }
   #rightBody .rpcell-t { font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:#6f7f90; }
   /* the button: 28x28, radius 7, on the SHORT cell only — the wide cell carries none */
-  #rightBody .rpbtn { margin-left:auto; width:28px; height:28px; padding:0; flex:0 0 auto;
+  /* pinned to the block's own top-right corner — the button must NOT move when the widths trade */
+  #rightBody .rpbtn { position:absolute; top:6px; right:8px; width:28px; height:28px; padding:0;
     display:grid; place-items:center; border:1px solid #3d4a57; border-radius:7px;
-    background:#1b232c; color:#cbd6e2; cursor:pointer; }
+    background:#1b232c; color:#cbd6e2; cursor:pointer; z-index:2; }
   #rightBody .rpbtn:hover { background:#16304d; border-color:#8fc0ff; color:#ffffff; }
   #rightBody .rpbtn:focus-visible { outline:2px solid #8fc0ff; outline-offset:3px; }
   #rightBody .rpbtn:active { background:#0b0f14; border-color:#8fc0ff; color:#8fc0ff; }
-  #rightBody .rpfc[data-form="numbers"] .rpcell-num .rpbtn,
-  #rightBody .rpfc[data-form="chart"] .rpcell-chart .rpbtn,
   #rightBody .rpfc[data-layout="col"] .rpbtn { display:none; }
+  /* the unit and the “no change” memo belong to the wide numbers only: the short cell is a number,
+     and the inline form is a glance */
+  #rightBody .rpfc[data-form="chart"] .rpun,
+  #rightBody .rpfc[data-layout="col"] .rpun { display:none; }
+  #rightBody .rpfc[data-form="chart"] .rpdelta { display:none; }
+  #rightBody .rpcell-h { min-height:20px; }
   /* numbers: #1 wide (a row, a label above each value), #2 short (vertical), #3 inline (no labels) */
   #rightBody .rpnum { display:grid; gap:6px; }
   #rightBody .rpfc[data-form="numbers"] .rpnum { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
   /* the divider is the second column's own border: an empty grid track would collapse to 1 px and
      swallow the “now” label, which is exactly what happened the first time */
   #rightBody .rpfc[data-form="numbers"] .rpnum-c + .rpnum-c { border-left:1px solid #243040; padding-left:10px; }
-  #rightBody .rpfc[data-form="numbers"] .rpnum .rparrow { display:none; }
+  /* the arrow belongs to the inline form only: in the row it would sit between two stacked values */
+  #rightBody .rpnum .rparrow { display:none; }
   #rightBody .rpnum-c { min-width:0; }
   #rightBody .rpnum .rptag { display:block; font-size:8.5px; letter-spacing:.05em;
     text-transform:uppercase; color:#8fa2b5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -599,7 +605,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-02T11:08:01Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T11:16:58Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -4595,7 +4601,7 @@ function expandButton(what, onClick) {
    values stop fitting side by side; below it the cells stack and the numbers go inline. The real
    panel is ~400 px, so the row is the normal case and the column is the narrow one. */
 function watchWidth(el) {
-  const apply = w => { el.dataset.layout = w && w < 340 ? "col" : "row"; };
+  const apply = w => { el.dataset.layout = w && w < 300 ? "col" : "row"; };
   apply(el.getBoundingClientRect().width);
   if (typeof ResizeObserver === "function") {
     const ro = new ResizeObserver(entries => {
@@ -4773,22 +4779,33 @@ function renderRightPanel() {
       fc.dataset.form = state.rpForm === "chart" ? "chart" : "numbers";
       fc.dataset.layout = "row";
 
+      /* ONE button for the block, pinned to the block's top-right corner: it must not jump when the
+         widths trade, and it always means "expand the cell that is short". */
+      const expand = () => (fc.dataset.form === "numbers" ? "chart" : "numbers");
+      const btn = expandButton("the " + "numbers", () => {
+        const next = expand();
+        fc.dataset.form = next;
+        state.rpForm = next;
+        btn.title = "expand the " + expand();
+        btn.setAttribute("aria-label", "expand the " + expand());
+        btn.focus();
+      });
+      const label = () => {
+        btn.title = "expand the " + expand();
+        btn.setAttribute("aria-label", "expand the " + expand());
+      };
+      label();
+
       const cell = (key, title) => {
         const c = mk("div", "rpcell rpcell-" + key);
         const head = mk("div", "rpcell-h");
         head.appendChild(mk("span", "rpcell-t", title));
-        head.appendChild(expandButton("the " + title, () => {
-          if (fc.dataset.form === key) return;
-          fc.dataset.form = key;
-          state.rpForm = key;
-          const again = c.querySelector(".rpbtn");
-          if (again) again.focus();
-        }));
         c.appendChild(head);
         c.addEventListener("dblclick", () => {
           if (fc.dataset.layout !== "row" || fc.dataset.form === key) return;
           fc.dataset.form = key;
           state.rpForm = key;
+          label();
         });
         return c;
       };
@@ -4824,6 +4841,7 @@ function renderRightPanel() {
 
       fc.appendChild(numCell);
       fc.appendChild(chCell);
+      fc.appendChild(btn);
       section.appendChild(fc);
       watchWidth(fc);
     } else if (sec.key === "moves") {
