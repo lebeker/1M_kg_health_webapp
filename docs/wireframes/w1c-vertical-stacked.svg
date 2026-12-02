@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" width="980" height="700" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
+  <defs>
+    <linearGradient id="gr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3b7bd6"/><stop offset="0.55" stop-color="#c9b03f"/><stop offset="1" stop-color="#c9483f"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="700" fill="#0d1117"/>
+  <text x="20" y="28" fill="#e7eef6" font-size="15" font-weight="600">W1 · mini-accordion — the two sub-widgets INSIDE “20 · forecast”</text>
+  <text x="20" y="47" fill="#8ba0b4">Only inside the forecast block, and nowhere else. The block always shows two numbers and a chart: “numbers” and “chart” are sub-widgets, each short or wide, one wide at a time.</text>
+
+  <!-- STATE A -->
+  <text x="20" y="82" fill="#8fc0ff" font-size="12" font-weight="600">state A · numbers wide, chart short</text>
+  <rect x="20" y="92" width="470" height="252" rx="8" fill="#11161d" stroke="#2a333d"/>
+  <text x="34" y="116" fill="#cbd6e2" font-size="11">20 · forecast</text>
+  <text x="476" y="116" fill="#6d7d8c" font-size="9" text-anchor="end">2026-12-02</text>
+
+  <!-- numbers sub-widget, wide -->
+  <rect x="34" y="128" width="442" height="96" rx="6" fill="#0b0f14" stroke="#243040"/>
+  <text x="46" y="146" fill="#8ba0b4" font-size="9">numbers</text>
+  <rect x="356" y="132" width="112" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+  <text x="364" y="145" fill="#e7eef6" font-size="10">wide ⤢</text>
+  <text x="46" y="170" fill="#93a4b5" font-size="9">THEN · 2021-04-08</text>
+  <text x="46" y="204" fill="#ffffff" font-size="30" font-weight="600">70.7</text><text x="108" y="204" fill="#93a4b5" font-size="11">years</text>
+  <text x="252" y="170" fill="#93a4b5" font-size="9">NOW · 2026-12-02</text>
+  <text x="252" y="204" fill="#ffffff" font-size="30" font-weight="600">70.7</text><text x="314" y="204" fill="#93a4b5" font-size="11">years</text>
+  <text x="46" y="218" fill="#8ba0b4" font-size="9">no change since 2021-04-08 · nothing after it moved the estimate</text>
+
+  <!-- chart sub-widget, short -->
+  <rect x="34" y="232" width="442" height="98" rx="6" fill="#0b0f14" stroke="#243040"/>
+  <text x="46" y="250" fill="#8ba0b4" font-size="9">chart</text>
+  <rect x="356" y="236" width="112" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+  <text x="364" y="249" fill="#e7eef6" font-size="10">short ⤡</text>
+  <rect x="46" y="256" width="66" height="66" rx="3" fill="#11161d" stroke="#1b232c"/>
+  <path d="M50 262 C 70 270, 86 292, 108 318" fill="none" stroke="url(#gr)" stroke-width="2.5"/>
+  <text x="126" y="276" fill="#9fb0c0" font-size="10">a square of the curve — shape only,</text>
+  <text x="126" y="292" fill="#9fb0c0" font-size="10">no axes, no legend: the numbers</text>
+  <text x="126" y="308" fill="#9fb0c0" font-size="10">above carry the value. One click</text>
+  <text x="126" y="324" fill="#9fb0c0" font-size="10">widens it into the full chart.</text>
+
+  <!-- STATE B -->
+  <text x="20" y="378" fill="#8fc0ff" font-size="12" font-weight="600">state B · after one click on the chart's control (numbers shorten)</text>
+  <rect x="20" y="388" width="470" height="252" rx="8" fill="#11161d" stroke="#2a333d"/>
+  <text x="34" y="412" fill="#cbd6e2" font-size="11">20 · forecast</text>
+  <text x="476" y="412" fill="#6d7d8c" font-size="9" text-anchor="end">2026-12-02</text>
+
+  <!-- numbers sub-widget, short -->
+  <rect x="34" y="424" width="442" height="72" rx="6" fill="#0b0f14" stroke="#243040"/>
+  <text x="46" y="442" fill="#8ba0b4" font-size="9">numbers</text>
+  <rect x="356" y="428" width="112" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+  <text x="364" y="441" fill="#e7eef6" font-size="10">short ⤡</text>
+  <text x="46" y="470" fill="#ffffff" font-size="22" font-weight="600">70.7</text><text x="92" y="470" fill="#93a4b5" font-size="10">then</text>
+  <text x="146" y="470" fill="#ffffff" font-size="22" font-weight="600">70.7</text><text x="192" y="470" fill="#93a4b5" font-size="10">now</text>
+  <text x="246" y="470" fill="#8ba0b4" font-size="9">two numbers, one under the other — nothing else</text>
+  <text x="46" y="486" fill="#8ba0b4" font-size="9">this is also what the COLLAPSED panel shows: 1 or 2 numbers, never a chart</text>
+
+  <!-- chart sub-widget, wide -->
+  <rect x="34" y="504" width="442" height="122" rx="6" fill="#0b0f14" stroke="#243040"/>
+  <text x="46" y="522" fill="#8ba0b4" font-size="9">chart</text>
+  <rect x="356" y="508" width="112" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+  <text x="364" y="521" fill="#e7eef6" font-size="10">wide ⤢</text>
+  <rect x="46" y="532" width="416" height="80" fill="#11161d" stroke="#1b232c"/>
+  <g stroke="#161d25"><line x1="46" y1="552" x2="462" y2="552"/><line x1="46" y1="580" x2="462" y2="580"/></g>
+  <path d="M46 536 C 140 540, 240 558, 320 590 S 420 604, 462 606" fill="none" stroke="url(#gr)" stroke-width="2.5"/>
+  <line x1="300" y1="532" x2="300" y2="612" stroke="#e7eef6" stroke-dasharray="2 3" stroke-opacity="0.5"/>
+  <g fill="#6d7d8c" font-size="8"><text x="44" y="620">0</text><text x="180" y="620">40</text><text x="300" y="620">66</text><text x="420" y="620">100</text></g>
+  <text x="306" y="544" fill="#cbd6e2" font-size="8">you</text>
+
+  <!-- 21 untouched -->
+  <rect x="500" y="388" width="200" height="120" rx="8" fill="#11161d" stroke="#2a333d" stroke-dasharray="4 3"/>
+  <text x="512" y="410" fill="#cbd6e2" font-size="11">21 · what moves it</text>
+  <text x="512" y="430" fill="#6d7d8c" font-size="10">not part of the</text>
+  <text x="512" y="444" fill="#6d7d8c" font-size="10">mini-accordion</text>
+  <text x="512" y="466" fill="#6d7d8c" font-size="10">it is its own grouped</text>
+  <text x="512" y="480" fill="#6d7d8c" font-size="10">collapsible list (W3)</text>
+
+  <!-- annotation -->
+  <rect x="716" y="92" width="244" height="548" rx="8" fill="#12181f" stroke="#2a333d"/>
+  <text x="730" y="116" fill="#e7eef6" font-size="11" font-weight="600">what clicks now</text>
+  <text x="730" y="138" fill="#9fb0c0" font-size="10">The accordion is a pair of</text>
+  <text x="730" y="154" fill="#9fb0c0" font-size="10">sub-widgets inside widget 20,</text>
+  <text x="730" y="170" fill="#9fb0c0" font-size="10">and nowhere else.</text>
+  <text x="730" y="196" fill="#e7eef6" font-size="11" font-weight="600">what the block shows</text>
+  <text x="730" y="218" fill="#9fb0c0" font-size="10">Never changes: two numbers</text>
+  <text x="730" y="234" fill="#9fb0c0" font-size="10">and a chart. Widening one</text>
+  <text x="730" y="250" fill="#9fb0c0" font-size="10">shortens the other; nothing</text>
+  <text x="730" y="266" fill="#9fb0c0" font-size="10">disappears.</text>
+  <text x="730" y="292" fill="#e7eef6" font-size="11" font-weight="600">numbers</text>
+  <text x="730" y="314" fill="#9fb0c0" font-size="10">short: the two numbers,</text>
+  <text x="730" y="330" fill="#9fb0c0" font-size="10">one under the other — the</text>
+  <text x="730" y="346" fill="#9fb0c0" font-size="10">same thing a collapsed panel</text>
+  <text x="730" y="362" fill="#9fb0c0" font-size="10">shows.</text>
+  <text x="730" y="378" fill="#9fb0c0" font-size="10">wide: then / now side by</text>
+  <text x="730" y="394" fill="#9fb0c0" font-size="10">side, with the delta line.</text>
+  <text x="730" y="420" fill="#e7eef6" font-size="11" font-weight="600">chart</text>
+  <text x="730" y="442" fill="#9fb0c0" font-size="10">short: a square of the curve.</text>
+  <text x="730" y="458" fill="#9fb0c0" font-size="10">wide: axes, age ticks, the</text>
+  <text x="730" y="474" fill="#9fb0c0" font-size="10">reader's hairline, two states.</text>
+  <text x="730" y="500" fill="#e7eef6" font-size="11" font-weight="600">exactly one wide</text>
+  <text x="730" y="522" fill="#9fb0c0" font-size="10">Both short would waste the</text>
+  <text x="730" y="538" fill="#9fb0c0" font-size="10">panel; both wide does not fit</text>
+  <text x="730" y="554" fill="#9fb0c0" font-size="10">in 340 px. So the row is</text>
+  <text x="730" y="570" fill="#9fb0c0" font-size="10">always 1 wide + 1 short.</text>
+  <text x="730" y="596" fill="#e7eef6" font-size="11" font-weight="600">not this</text>
+  <text x="730" y="618" fill="#c9a04a" font-size="10">20 vs 21 trading places —</text>
+  <text x="730" y="634" fill="#9fb0c0" font-size="10">that was my mistake, and it</text>
+  <text x="730" y="650" fill="#9fb0c0" font-size="10">is why it read as hidden tabs.</text>
+</svg>
