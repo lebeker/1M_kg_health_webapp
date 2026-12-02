@@ -1,12 +1,17 @@
-/* The profile view's missing blocks — widgets 27, 28, 29 and 30's other knobs.
+/* The profile view's blocks — widgets 27, 28 and 29, and the step refusal that widget 30 used to
+ * carry.
  *
  * `body/index.html` draws the profile view (widget 2's view) with the widget numbers named in
  * `docs/WIDGETS.md`; SCRUM-52 drew the wireframe (`docs/wireframe-health-v11d-profile.svg`) and
  * SCRUM-49 put the view behind the header's second button. What the view still had not got was the
- * cohort it is measured against, the inputs each estimate reads, the facts no estimate reads, and
- * three of the four knobs. This file is those four blocks as data, pure and clock-free, so
- * `scripts/profile-view.test.ts` can state the card's acceptance without a browser and the page
- * can stay in charge of what the block looks like.
+ * cohort it is measured against, the inputs each estimate reads, and the facts no estimate reads.
+ * This file is those blocks as data, pure and clock-free, so `scripts/profile-view.test.ts` can
+ * state the card's acceptance without a browser and the page can stay in charge of what the block
+ * looks like.
+ *
+ * SCRUM-77 took the knobs away: a view of the document never edits it. There is nothing to pass in
+ * but the document, no reader's reading is accepted, and no block below prints a value the document
+ * does not carry — a missing fact is `absent`, never a default.
  *
  * Where every number here comes from — the card's hard constraint is that no number is invented:
  *
@@ -24,10 +29,8 @@
  *
  * What is deliberately NOT here: the wireframe's per-knob years deltas (one for each of sex, birth
  * year, smoking and steps). No file in this repo derives them, so the page prints no such number —
- * the sex knob prints the baseline table it actually reads (`meta.life_expectancy`, default 74/80
- * in `body/index.html`), the birth-year knob prints the ages it recomputes, and the smoking and
- * step rows say in words what stops them. A row that invents a delta is worse than a row that is
- * not drawn.
+ * and since SCRUM-77 there is no knob to print one beside: the view states the document's facts,
+ * derived ages, and the refusal in words where a measure has no published effect size.
  *
  * The document is read, never written: every reader below takes `nodes`/`meta` as arguments and
  * the page passes the document it already holds. Nothing here touches storage, the network or the
@@ -280,10 +283,9 @@
     };
   }
 
-  function score2Rows(meta, nodes, age, sex, smoker, today) {
+  function score2Rows(meta, nodes, age, sex, today) {
     var rows = [];
-    var profile = (meta && meta.profile) || {};
-    var reading = sex || profile.sex;
+    var reading = sex;
 
     rows.push(
       factRow("age", "age", age === null ? "absent" : "supplied",
@@ -293,29 +295,23 @@
     rows.push(
       factRow("sex", "sex", reading ? "supplied" : "absent",
         reading
-          ? reading + " · " + (profile.sex && profile.sex !== reading
-              ? "the document says " + profile.sex + "; the file is not written"
-              : "from meta.profile")
+          ? reading + " · from meta.profile"
           : "no sex in the document, and the page does not pick one",
         null, reading || "", null)
     );
 
     /* A document that mentions smoking is not a smoking status — only a condition or a
-       measurement can say what the person does, which is the right panel's rule too. The knob is
-       the reader's reading, not the record's, and the row says which one it is showing. */
+       measurement can say what the person does, which is the right panel's rule too. Since
+       SCRUM-77 there is no reader's reading to override this: the row is the record's or it is
+       absent. */
     var smoke = newest(nodes, today, function (n) {
       if (String(n.kind || "") !== "condition" && !isMark(n)) return false;
       return /smok|tobacco/i.test(text(n));
     });
     rows.push(smoke
       ? factRow("current_smoker", "current smoking", "supplied", "recorded in the document", smoke, label(smoke.node), null)
-      : smoker === true || smoker === false
-        ? factRow("current_smoker", "current smoking", "supplied",
-            "reading it as " + (smoker ? "a smoker" : "a non-smoker") +
-            " — the document records nothing; the file is not written",
-            null, smoker ? "smoker" : "non-smoker", null)
-        : factRow("current_smoker", "current smoking", "absent",
-            "no record says whether he smokes, and an unknown smoking status is not a non-smoker", null, "", null));
+      : factRow("current_smoker", "current smoking", "absent",
+          "no record says whether he smokes, and an unknown smoking status is not a non-smoker", null, "", null));
 
     var bp = newest(nodes, today, function (n) {
       return isMark(n) && (!!markerNamed(n, /systolic/i) || /blood pressure/i.test(label(n)));
@@ -352,7 +348,7 @@
     return rows;
   }
 
-  function leeRows(meta, nodes, age, sex, smoker, today) {
+  function leeRows(meta, nodes, age, sex, today) {
     var rows = [];
     var band = ageBandAt(age);
 
@@ -399,17 +395,24 @@
     var bmi = newest(nodes, today, function (n) {
       return isMark(n) && !!markerNamed(n, /bmi|body mass index/i);
     });
+    /* Lee's current-tobacco item, read from the record the same way SCORE2's smoking row is: a
+       document that states it supplies the item (and this page still prints no points for it,
+       because "current" is not something a dated note establishes); a document that says nothing
+       leaves it absent — an unknown smoking status is not a non-smoker. SCRUM-77 removed the knob
+       that used to override this row. */
+    var smoke = newest(nodes, today, function (n) {
+      if (String(n.kind || "") !== "condition" && !isMark(n)) return false;
+      return /smok|tobacco/i.test(text(n));
+    });
     rows.push({
       key: "current_smoker",
       label: "current tobacco use",
-      state: smoker === true || smoker === false ? "supplied" : "absent",
-      detail: smoker === true ? "reading it as a smoker — the document records nothing; the file is not written"
-        : smoker === false ? "reading it as a non-smoker — the document records nothing; the file is not written"
-          : "the document records no smoking status",
-      record: "",
-      date: "",
-      value: smoker === true ? "smoker" : smoker === false ? "non-smoker" : "",
-      points: smoker === true ? 2 : smoker === false ? 0 : null
+      state: smoke ? "supplied" : "absent",
+      detail: smoke ? "in the record: " + label(smoke.node) : "the document records no smoking status",
+      record: smoke ? String(smoke.node.id) : "",
+      date: smoke ? smoke.at : "",
+      value: smoke ? label(smoke.node) : "",
+      points: null
     });
     rows.push({
       key: "bmi",
@@ -464,9 +467,9 @@
     };
   }
 
-  function inputsOf(meta, nodes, age, sex, smoker, today) {
-    var score2 = score2Rows(meta, nodes, age, sex, smoker, today);
-    var lee = leeRows(meta, nodes, age, sex, smoker, today);
+  function inputsOf(meta, nodes, age, sex, today) {
+    var score2 = score2Rows(meta, nodes, age, sex, today);
+    var lee = leeRows(meta, nodes, age, sex, today);
     var summary = leeSummary(lee);
     var region = meta && (meta.region || (meta.profile && meta.profile.region));
     var score2Refusals = [];
@@ -494,8 +497,10 @@
     };
   }
 
-  /* ---- widget 30: the knobs ------------------------------------------------------------------ */
+  /* ---- what no model reads: the measures, not only the facts ------------------------------- */
 
+  /* The baseline the forecast starts from, read out of the document's own table. It stayed after the
+     knobs went (SCRUM-77): the page and the tests still read the table rather than a constant. */
   function baselineOf(leBySex, sex) {
     var table = leBySex || {};
     var value = num(table[sex]);
@@ -503,70 +508,25 @@
     return value === null ? null : value;
   }
 
-  function knobsOf(meta, age, sex, born, smoker, leBySex) {
-    var profile = (meta && meta.profile) || {};
-    var documentYear = num(profile.year_of_birth);
-    var table = leBySex || {};
-    var male = num(table.male);
-    var female = num(table.female);
-    var base = baselineOf(table, sex);
-    var other = sex === "female" ? male : female;
-    var move = base === null || other === null ? null : Math.round((other - base) * 10) / 10;
-
-    var birthRefusals = [];
-    if (age === null) birthRefusals.push("no age to read: the page cannot compute one without a year of birth");
-    else {
-      if (age < SCORE2.ages.min || age > SCORE2.ages.max) {
-        birthRefusals.push("SCORE2 refuses age " + age + ": it is validated for " + SCORE2.ages.min + "–" + SCORE2.ages.max);
-      }
-      if (age < LEE.ageMin) birthRefusals.push("Lee refuses age " + age + ": its printed table begins at " + LEE.ageMin + "–64");
-    }
-
-    return {
-      sex: {
-        value: sex,
-        documentValue: profile.sex || "",
-        edited: !!profile.sex && !!sex && profile.sex !== sex,
-        table: { male: male, female: female },
-        move: move,
-        detail: move === null
-          ? "the forecast's baseline for the other sex is not in this document's table, so the page prints no number for the move"
-          : "the forecast's baseline in this document's table: " + (male === null ? "male —" : "male " + male) +
-            " · " + (female === null ? "female —" : "female " + female) +
-            "; reading as " + sex + " puts it at " + base + ", the other row at " + other + " (" + (move >= 0 ? "+" : "−") +
-            Math.abs(move).toFixed(1) + " years)"
-      },
-      birth: {
-        value: born === null || born === undefined ? documentYear : num(born),
-        documentValue: documentYear,
-        age: age,
-        edited: born !== null && born !== undefined && documentYear !== null && num(born) !== documentYear,
-        detail: "every age on this page is read from it — the age today, the record's age span and the age the projection's age factor states — and the file is not written",
-        refusals: birthRefusals
-      },
-      smoker: {
-        value: smoker === true ? "smoker" : smoker === false ? "non-smoker" : "not stated",
-        documentValue: "not stated",
-        edited: smoker === true || smoker === false,
-        points: smoker === true ? 2 : smoker === false ? 0 : null,
-        detail: "Lee scores current tobacco use at 2 of its " + LEE.maxPoints + " points and SCORE2 carries a smoking term with an age interaction; neither estimate can be evaluated for this document, so no years are printed for this knob"
-      },
-      steps: {
-        value: null,
-        detail: "no model in this repo reads a step count: it is not one of SCORE2's six inputs and not one of Lee's twelve items, and no effect size with a published source exists — so the knob is not drawn rather than drawn with a number nobody published"
-      }
-    };
-  }
+  /* SCRUM-77: the step row used to sit under a knob. There is no knob any more, and the sentence it
+     printed is still true and still worth printing — no model here reads a step count, so nothing on
+     this page can turn one into a number. */
+  var STEPS = "no model in this repo reads a step count: it is not one of SCORE2's six inputs and " +
+    "not one of Lee's twelve items, and no effect size with a published source exists — so this page " +
+    "prints no number for steps, rather than a number nobody published.";
 
   /* ---- the whole view, as data ---------------------------------------------------------------- */
 
   /**
    * One profile view's blocks.
    *
-   * `input`: { meta, nodes, sex, born, smoker, today, leBySex }
+   * `input`: { meta, nodes, today, leBySex }
    *   - `meta`/`nodes` are the document the page holds, read and never written;
-   *   - `sex`, `born` and `smoker` are the reader's readings (a knob turned, or nothing);
    *   - `today` is the day the page is read on; the module never asks the clock.
+   *
+   * SCRUM-77: there is no reader's reading to pass in. The view of a document does not edit it, so
+   * the sex, the birth year and the smoking status come from `meta.profile` and from the document's
+   * own records — and a fact the document does not carry comes out `absent`, never a default.
    */
   function build(input) {
     var opts = input || {};
@@ -574,28 +534,23 @@
     var nodes = opts.nodes || [];
     var profile = meta.profile || {};
     var today = day(opts.today) || today0(nodes);
-    var sex = opts.sex || profile.sex || "";
-    var born = opts.born === undefined ? null : opts.born;
-    var documentYear = num(profile.year_of_birth);
-    var year = born === null ? documentYear : num(born);
-    var age = ageOf(meta, born === null ? null : born, today);
+    var sex = profile.sex || "";
+    var year = num(profile.year_of_birth);
+    var age = ageOf(meta, null, today);
 
     return {
       subject: {
         name: typeof profile.name === "string" && profile.name.trim() ? profile.name.trim() : null,
         sex: profile.sex || null,
-        year: documentYear,
-        age: ageOf(meta, null, today),
-        reading: { year: year, age: age, sex: sex },
+        year: year,
+        age: age,
         span: spanOf(nodes, year),
-        edited: (born !== null && documentYear !== null && num(born) !== documentYear) ||
-          (!!profile.sex && !!sex && profile.sex !== sex),
         today: today
       },
       cohort: cohortOf(meta, nodes, age, today),
-      inputs: inputsOf(meta, nodes, age, sex, opts.smoker === undefined ? null : opts.smoker, today),
+      inputs: inputsOf(meta, nodes, age, sex, today),
       blind: BLIND.map(function (row) { return { name: row.name, why: row.why }; }),
-      knobs: knobsOf(meta, age, sex, born, opts.smoker === undefined ? null : opts.smoker, opts.leBySex),
+      steps: STEPS,
       sources: {
         score2: "src/score2.ts",
         lee: "src/lee.ts",

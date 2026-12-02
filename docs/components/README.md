@@ -11,7 +11,7 @@ not what is called.
 | the records list | *(to write)* | `docs/wireframe-health-v11-analysis.svg` |
 | the record column | *(to write)* | `docs/wireframe-health-v11b-diagnosis.svg` |
 | the forecast panel | *(to write)* | `docs/wireframe-health-v11c-summary.svg` |
-| the profile view | *(to write)* | `docs/wireframe-health-v11d-profile.svg` |
+| the profile view | [`profile.md`](profile.md) | `docs/wireframe-health-v11d-profile.svg` |
 
 A component file has four parts: **what it is**, **what it must do** (the behaviours, one line each),
 **scenarios** (what a reviewer does and what they should see), and **what is still missing**, so a

@@ -15,22 +15,25 @@ registry's (`docs/WIDGETS.md`).
 | the header button (widget 2) | `body/index.html`, `<div class="bar">`, `#profileBtn`; the text is written by `paintProfileButton()` from `meta.profile` |
 | the view | `body/index.html`, `#profileBody` inside `#main` — the centre column, so the ruler, the left list and the right panel stay where they are |
 | open / close / repaint | `setProfileView()`, `buildProfile()`, `profileOf()`, and the `profile` field on `state` |
-| the cohort, the inputs, the blind spots and the knobs, as rows | `body/lib/profile-view.js` — `ProfileView.build()`; pure, no DOM and no clock, the same shape as `body/lib/right-panel.js` |
-| the birth-year knob and the page's reading of the year | `state.born`, `workingYear()`, `workingMeta()`, `setBorn()`, and `DOC_BIRTH` (the document's own date, read again when the knob is reset) |
-| what the acceptance run reads | `window.__profile()`, `window.__openProfile()`, `window.__closeProfile()`, `window.__profileBlocks()`, `window.__setBorn()`, `window.__setSmoker()` |
-| the rules, pinned without a browser | `scripts/graph-view.test.ts` (SCRUM-49) and `scripts/profile-view.test.ts` (SCRUM-16) |
+| the cohort, the inputs and the blind spots, as rows | `body/lib/profile-view.js` — `ProfileView.build()`; pure, no DOM and no clock, the same shape as `body/lib/right-panel.js` |
+| the identity rows, and the words "not recorded" | `profileOf()` and `pvIdentity()` in `body/index.html` — the file's own `meta.profile`, as text |
+| the one reading of the birth year | `workingYear()` — the document's, and there is no other (SCRUM-77 removed the knob that could move it) |
+| what the acceptance run reads | `window.__profile()` (identity rows and the control count), `window.__openProfile()`, `window.__closeProfile()`, `window.__profileBlocks()` |
+| the rules, pinned without a browser | `scripts/graph-view.test.ts` (SCRUM-49) and `scripts/profile-view.test.ts` (SCRUM-16, SCRUM-77) |
 
 ## The contract
 
-- **The identity is the document's.** Sex, birth year and the age that year makes are read from
+- **The identity is the document's.** Name, sex, year of birth and region are read from
   `meta.profile` (`docs/DATA-CONTRACT.md` §Envelope) and written nowhere else. A document with no
   profile says `no profile` in the header and `unnamed profile` in the view; the page never invents
   one.
 - **The age is the year's age.** The contract carries a year, not a birthday, so the view prints
-  `65 today` and says nothing about months.
-- **Nothing is written.** The knobs move the page's reading, never the document. When a knob and the
-  file disagree the view says so in the same row — "the document says male · reading as female; the
-  file is not written", "the document says 1961 · reading as 1980".
+  `65 y today` and says nothing about months.
+- **Nothing is written, and nothing invites a value (SCRUM-77).** There is no input, select, textarea
+  or contenteditable in the view: a value typed there would be a second copy of the truth that can
+  only disagree with the file. A field the document does not carry reads **"not recorded"** — a
+  visible placeholder, not an empty box. Only the skill or agent that owns `kg.json` writes it.
+  `docs/components/profile.md` is the behaviour and the scenarios a reviewer runs.
 - **Back returns to the same selected date.** Opening and closing changes neither `state.date` nor
   `state.event`; closing rebuilds the centre column from the date, exactly as the graph view does.
   Picking a date anywhere (ruler, player, a row, a linked item) leaves the profile view.
@@ -40,7 +43,7 @@ registry's (`docs/WIDGETS.md`).
   produces it by `scripts/profile-view.test.ts`: SCORE2's ages, regions and six inputs to
   `src/score2.ts`; Lee's seventeen rows, their whole-number points, the age floor, the four bands and
   the discrimination to `src/lee.ts`; the cohort and its sizes to `docs/LEE.md`; the region's cost to
-  `docs/SCORE2.md`; the baseline table the sex knob prints to `LE_BY_SEX` in `body/index.html`.
+  `docs/SCORE2.md`; the baseline table the forecast starts from to `LE_BY_SEX` in `body/index.html`.
 
 ## What this view draws today
 
@@ -50,26 +53,35 @@ registry's (`docs/WIDGETS.md`).
 | 27 | Cohort — SCORE2 (10-year CVD, ages 40–69, four ESC regions, and the region refusal), Lee (HRS 1998 cohort, 11,701 developed / 8,009 validated, four printed bands, c = 0.84 / 0.82) | yes | `src/score2.ts`, `src/lee.ts`, `docs/LEE.md`, `docs/SCORE2.md` |
 | 28 | Inputs — every fact each model reads, its state on this record (`●` supplied, `—` nobody asked, `✗` refused), the record and date behind it, Lee's points so far, and the refusals (diabetes and no region on SCORE2; nine missing Lee items) | yes | the document's own nodes, plus the two models' fact lists |
 | 29 | What no model reads — family history, sleep, vaccinations, depression, loneliness | yes, as named facts | by absence from both fact lists; Lee's `LIMITS` says social and psychological measures carry no weight |
-| 30 | What you may change — sex, birth year, smoker, steps a day | yes, all four | see below |
+| 30 | What you may change — **removed by SCRUM-77** | gone: the view of a document does not edit it | the identity is text and a missing fact says "not recorded"; see `docs/components/profile.md` |
 | 31 | Who may see this record — one file on one device, no accounts, no share link | yes | — |
 
-### The knobs, and the numbers they refuse to print
+### Why the knobs are gone
 
 The wireframe gives each knob a years delta (female, per five years of birth year, smoking, steps).
-**No file in this repo derives any of them**, so the page prints none of them — a row that invents a
-delta is worse than a row that is not drawn. What each knob does instead:
+**No file in this repo derives any of them** — but that was never the real problem. The profile carried
+a live input for the birth year, a sex switch and a smoking switch, and each of them was a second copy
+of a fact the document already states: typing a year redrew the page with a different age and vanished
+on reload, so the view could say something the file does not. SCRUM-77 removed them all.
 
-| Knob | What moving it does |
-|---|---|
-| sex | moves the forecast's baseline to the other row of the document's own table (`meta.life_expectancy`, default `{ male: 74, female: 80 }`), and says what that table says — `male 74 · female 80`; the difference is computed from the table, never written into the page |
-| birth year | moves `BIRTH`, the one value every age on the page is read from: the date readout's `NN y`, the ruler's span, the profile's `N today`, the record's age span, the age the right panel's projection reads. It also states where a model refuses the new age (SCORE2 outside 40–69, Lee under 60) |
-| smoker | moves the reading the Lee rows state: current tobacco use is worth 2 of its 26 points, and the row says the file is not written. No years are printed — neither estimate can be evaluated for this record |
-| steps a day | not a control: no model here reads a step count, and no effect size with a published source exists, so the row is a refusal in words |
+What the view says instead: the document's own identity as text (`docs/components/profile.md`), the
+age derived from the year on every draw, and the refusals in words where a measure has no published
+effect size. The one sentence the step row carried survives under "what no model reads": no model in
+this repo reads a step count, and no effect size with a published source exists. The baseline table
+the forecast starts from is still read from `meta.life_expectancy` (`LE_BY_SEX`), never assumed.
 
-The birth-year knob is T05's acceptance on this page: the graph page's `src/ProfileChip.tsx` has had
-it since T05, and the case page did not. Correcting the year recomputes the page's age-shaped
-outputs and leaves the file unmodified — `setBorn()` writes `state.born` and `BIRTH`, and nothing
-else; `bun run test` and `scripts/profile-view.test.ts` hold the page to that.
+The birth-year knob was T05's acceptance on this page: the graph page's `src/ProfileChip.tsx` has had
+it since T05, and the case page did not. SCRUM-77 retired that acceptance with the knob — the graph
+page corrects a year the reader types, and this page may not, because the year belongs to the file.
+`bun run test` and `scripts/profile-view.test.ts` hold the page to the new rule: no control in the
+view, one reading of the year, and `state.born` / `state.smoker` / `setBorn` gone from the source.
+
+The owner's amendment of 2026-11-24 allows one thing more: a **computed** summary of the record's
+prognosis nodes — a headline number per enabled prognosis with its certainty — because the profile is
+not an official document, it is what this app can say about the person. It is not drawn yet; the
+governing spec is `docs/components/prognosis.md` (SCRUM-81), and `kg_demo.json` carries no prognosis
+node. When it is drawn it stays read-only: disabling a prognosis in the right panel changes the
+summary and writes nothing.
 
 ## Honest limits
 
