@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
+  <rect width="1000" height="800" fill="#0d1117"/>
+  <text x="20" y="30" fill="#e7eef6" font-size="16" font-weight="600">W5 · the centre panel — a page for a prediction</text>
+  <text x="20" y="50" fill="#8ba0b4">Same shell as diagnosis, analysis and summary: one record per page, opened from the list. This page is where the papers, the inputs and the arithmetic actually live.</text>
+
+  <rect x="20" y="66" width="960" height="674" rx="10" fill="#0f141b" stroke="#2a333d"/>
+
+  <!-- header -->
+  <text x="40" y="94" fill="#6d7d8c" font-size="9">2021-04-08 · PREDICTION · from “cardiology visit, 04.2021”</text>
+  <text x="40" y="122" fill="#e7eef6" font-size="19" font-weight="600">type 2 diabetes</text>
+  <rect x="40" y="132" width="86" height="18" rx="9" fill="#1b232c" stroke="#3d4a57"/>
+  <text x="83" y="145" fill="#cbd6e2" font-size="9" text-anchor="middle">confirmed</text>
+  <rect x="134" y="132" width="128" height="18" rx="9" fill="#1b232c" stroke="#3d4a57"/>
+  <text x="198" y="145" fill="#cbd6e2" font-size="9" text-anchor="middle">multiplier · ×1.25</text>
+  <text x="272" y="145" fill="#7d8e9e" font-size="9">3 papers · 2 inputs</text>
+
+  <text x="944" y="112" fill="#c9a04a" font-size="20" text-anchor="end">±1.6 yr</text>
+  <text x="944" y="130" fill="#7d8e9e" font-size="9" text-anchor="end">what this prediction costs the number</text>
+  <text x="944" y="148" fill="#9fb0c0" font-size="9" text-anchor="end">off → 72.3 · on → 70.7 as of 2026-12-02</text>
+
+  <line x1="40" y1="166" x2="960" y2="166" stroke="#1b2430"/>
+
+  <!-- curve -->
+  <text x="40" y="190" fill="#8fc0ff" font-size="10" font-weight="600">what it does to the curve</text>
+  <rect x="40" y="200" width="430" height="150" rx="6" fill="#0b0f14" stroke="#243040"/>
+  <!-- axes -->
+  <line x1="60" y1="330" x2="450" y2="330" stroke="#2a333d"/>
+  <line x1="60" y1="214" x2="60" y2="330" stroke="#2a333d"/>
+  <!-- curve with -->
+  <path d="M60 218 C140 220 200 236 260 262 C320 288 380 306 450 314" fill="none" stroke="#c9a04a" stroke-width="1.6"/>
+  <!-- curve without -->
+  <path d="M60 218 C140 218 200 226 260 240 C320 258 380 280 450 296" fill="none" stroke="#63ae7a" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <!-- band -->
+  <path d="M260 262 C320 288 380 306 450 314 L450 296 C380 280 320 258 260 240 Z" fill="#c9a04a" opacity="0.12"/>
+  <text x="60" y="344" fill="#6d7d8c" font-size="8">2021</text>
+  <text x="230" y="344" fill="#6d7d8c" font-size="8">2040</text>
+  <text x="450" y="344" fill="#6d7d8c" font-size="8" text-anchor="end">2060</text>
+  <text x="452" y="220" fill="#c9a04a" font-size="8" text-anchor="end">with</text>
+  <text x="452" y="232" fill="#63ae7a" font-size="8" text-anchor="end">without</text>
+  <text x="40" y="366" fill="#6d7d8c" font-size="9">the gap is the effect; it opens at onset and never closes, which is why the cost grows with age</text>
+
+  <!-- parameters -->
+  <text x="500" y="190" fill="#8fc0ff" font-size="10" font-weight="600">what it says, in the document's words</text>
+  <rect x="500" y="200" width="460" height="150" rx="6" fill="#0b0f14" stroke="#243040"/>
+  <g font-size="9">
+    <text x="514" y="220" fill="#6d7d8c">form</text>
+    <text x="600" y="220" fill="#dbe6f1">multiplier on the hazard</text>
+    <text x="514" y="242" fill="#6d7d8c">ratio</text>
+    <text x="600" y="242" fill="#dbe6f1">1.25 · 95 % CI 1.12–1.40</text>
+    <text x="514" y="264" fill="#6d7d8c">anchor</text>
+    <text x="600" y="264" fill="#dbe6f1">onset — 2021-04-08, from the diagnosis</text>
+    <text x="514" y="286" fill="#6d7d8c">window</text>
+    <text x="600" y="286" fill="#dbe6f1">rest of life, no expiry</text>
+    <text x="514" y="308" fill="#6d7d8c">applies to</text>
+    <text x="600" y="308" fill="#dbe6f1">the background survival, before any other ratio</text>
+    <text x="514" y="330" fill="#6d7d8c">source</text>
+    <text x="600" y="330" fill="#dbe6f1">the visit note, asserted by the analyst</text>
+  </g>
+
+  <line x1="40" y1="376" x2="960" y2="376" stroke="#1b2430"/>
+
+  <!-- inputs -->
+  <text x="40" y="400" fill="#8fc0ff" font-size="10" font-weight="600">what it reads — the sub-items of this row, in place</text>
+  <g font-size="10">
+    <circle cx="52" cy="422" r="4.5" fill="none" stroke="#63ae7a" stroke-width="1.4"/>
+    <text x="66" y="425" fill="#c3d2e0">diagnosis · type 2 diabetes · 2021-04-08</text>
+    <text x="420" y="425" fill="#7d8e9e" font-size="9">the lever — switching it off switches this prediction off</text>
+    <text x="944" y="425" fill="#8fc0ff" font-size="9" text-anchor="end">open →</text>
+
+    <circle cx="52" cy="446" r="3" fill="#3d4a57"/>
+    <text x="66" y="449" fill="#9fb0c0">HbA1c 7.5 % · 2026-11-12</text>
+    <text x="420" y="449" fill="#5f6f7e" font-size="9">read — the reading that keeps the diagnosis true</text>
+    <text x="944" y="449" fill="#8fc0ff" font-size="9" text-anchor="end">open →</text>
+
+    <circle cx="52" cy="470" r="3" fill="#3d4a57"/>
+    <text x="66" y="473" fill="#9fb0c0">eGFR 77 · 2026-11-12</text>
+    <text x="420" y="473" fill="#5f6f7e" font-size="9">read — the competing explanation the ratio was adjusted for</text>
+    <text x="944" y="473" fill="#8fc0ff" font-size="9" text-anchor="end">open →</text>
+  </g>
+
+  <line x1="40" y1="492" x2="960" y2="492" stroke="#1b2430"/>
+
+  <!-- papers -->
+  <text x="40" y="516" fill="#8fc0ff" font-size="10" font-weight="600">3 papers — why the 1.25 is 1.25</text>
+  <g font-size="9">
+    <rect x="40" y="526" width="920" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
+    <text x="52" y="547" fill="#6d7d8c">2019</text>
+    <text x="96" y="547" fill="#dbe6f1">Type 2 diabetes and life expectancy: a pooled cohort of 1.2 M adults</text>
+    <text x="700" y="547" fill="#7d8e9e">Lancet Diab Endo</text>
+    <text x="944" y="547" fill="#8fc0ff" text-anchor="end">open →</text>
+
+    <rect x="40" y="566" width="920" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
+    <text x="52" y="587" fill="#6d7d8c">2016</text>
+    <text x="96" y="587" fill="#dbe6f1">Mortality ratios for chronic conditions in a 40-year follow-up</text>
+    <text x="700" y="587" fill="#7d8e9e">BMJ</text>
+    <text x="944" y="587" fill="#8fc0ff" text-anchor="end">open →</text>
+
+    <rect x="40" y="606" width="920" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
+    <text x="52" y="627" fill="#6d7d8c">2007</text>
+    <text x="96" y="627" fill="#dbe6f1">Flexible parametric survival models with time-dependent effects</text>
+    <text x="700" y="627" fill="#7d8e9e">Stat Med · method</text>
+    <text x="944" y="627" fill="#8fc0ff" text-anchor="end">open →</text>
+  </g>
+  <text x="40" y="660" fill="#6d7d8c" font-size="9">a paper is a document, so it opens in this same panel; the arrow marks the one that carries the ratio, not just the method</text>
+
+  <!-- footer / provenance -->
+  <line x1="40" y1="676" x2="960" y2="676" stroke="#1b2430"/>
+  <text x="40" y="698" fill="#6d7d8c" font-size="9">provenance · asserted in “cardiology visit, 04.2021” · confirmed · revision 3 · nothing on this page is editable</text>
+  <text x="944" y="698" fill="#c9a04a" font-size="9" text-anchor="end">the knob in the list is this page's only switch</text>
+
+  <text x="20" y="766" fill="#8ba0b4" font-size="9">Node types that get a centre page: summary · diagnosis · analysis · prediction. Each page keeps the same skeleton — title, chips, effect, body, inputs, sources, provenance.</text>
+  <text x="20" y="784" fill="#c9a04a" font-size="9">This is what makes “24 on what grounds” unnecessary: the grounds sit under the claim they support, on the page of that claim.</text>
+</svg>

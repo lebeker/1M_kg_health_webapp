@@ -1,120 +1,138 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
-  <rect width="1000" height="800" fill="#0d1117"/>
-  <text x="20" y="30" fill="#e7eef6" font-size="16" font-weight="600">W4 · “21 what moves it” — the row, and the two questions I need answered</text>
-  <text x="20" y="50" fill="#8ba0b4">Row format settles as knob · title · ±years. What is still open: how the papers count and the contributing factors are drawn. Two options each, with my pick marked.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" width="1000" height="700" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
+  <rect width="1000" height="700" fill="#0d1117"/>
+  <text x="20" y="30" fill="#e7eef6" font-size="16" font-weight="600">W4 · “21 what moves it” — predictions as rows, conditions as their sub-items</text>
+  <text x="20" y="50" fill="#8ba0b4">A prediction is the row. Everything that affects it — a diagnosis, a record the diagnosis was made from — is a sub-item under it.</text>
 
-  <!-- 1 row anatomy -->
-  <rect x="20" y="70" width="470" height="250" rx="8" fill="#11161d" stroke="#2a333d"/>
-  <text x="34" y="92" fill="#8fc0ff" font-size="12" font-weight="600">① the row — settled</text>
-  <!-- the row itself -->
-  <rect x="34" y="104" width="442" height="40" rx="6" fill="#0b0f14" stroke="#243040"/>
-  <circle cx="52" cy="124" r="7" fill="none" stroke="#63ae7a" stroke-width="1.8"/>
-  <text x="70" y="128" fill="#dbe6f1" font-size="11">type 2 diabetes · hazard ×1.25</text>
-  <text x="392" y="128" fill="#c9a04a" font-size="11" text-anchor="end">±1.6</text>
-  <text x="408" y="128" fill="#7d8e9e" font-size="9">yr</text>
-  <text x="446" y="128" fill="#8ba0b4" font-size="11">⌄</text>
-  <!-- callouts -->
-  <g fill="#9fb0c0" font-size="9">
-    <text x="34" y="164">1 · knob — on / off. Off is hollow, and the prediction leaves the number and the curve.</text>
-    <text x="34" y="182">2 · title — a record, so it opens in the centre panel like every other one.</text>
-    <text x="34" y="200">3 · effect — signed years, the page computed without this prediction; “yr” once, not per value.</text>
-    <text x="34" y="218">4 · papers — the count of sources behind it (question Ⅰ).</text>
-    <text x="34" y="236">5 · chevron — the factors this measurement reads (question Ⅱ).</text>
+  <rect x="20" y="66" width="620" height="450" rx="8" fill="#11161d" stroke="#2a333d"/>
+  <text x="36" y="90" fill="#cbd6e2" font-size="12">21 · what moves it</text>
+  <text x="624" y="90" fill="#6d7d8c" font-size="9" text-anchor="end">2026-12-02 · 6 predictions</text>
+
+  <!-- expanded prediction -->
+  <rect x="30" y="102" width="600" height="30" rx="4" fill="#0b0f14"/>
+  <rect x="34" y="106" width="22" height="22" rx="4" fill="#16304d" stroke="#8fc0ff"/>
+  <path d="M40 114 L49 114 L44.5 120 Z" fill="#e7eef6"/>
+  <circle cx="74" cy="117" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+  <text x="88" y="121" fill="#dbe6f1" font-size="11">type 2 diabetes</text>
+  <text x="250" y="121" fill="#6f7f90" font-size="9">×1.25 · 2021</text>
+  <text x="384" y="121" fill="#7d8e9e" font-size="9">3 papers</text>
+  <text x="560" y="121" fill="#c9a04a" font-size="11" text-anchor="end">±1.6</text>
+  <text x="576" y="121" fill="#7d8e9e" font-size="9">yr</text>
+
+  <!-- sub-items -->
+  <line x1="60" y1="132" x2="60" y2="222" stroke="#243040"/>
+  <g font-size="10">
+    <circle cx="78" cy="146" r="4.5" fill="none" stroke="#63ae7a" stroke-width="1.4"/>
+    <text x="92" y="149" fill="#c3d2e0">diagnosis · 2021-04-08 · confirmed</text>
+    <text x="384" y="149" fill="#7d8e9e" font-size="9">the lever</text>
+    <text x="560" y="149" fill="#9fb0c0" text-anchor="end">±1.6</text>
+
+    <circle cx="78" cy="172" r="3" fill="#3d4a57"/>
+    <text x="92" y="175" fill="#9fb0c0">HbA1c 7.5 % · 2026-11-12</text>
+    <text x="384" y="175" fill="#5f6f7e" font-size="9">read</text>
+    <text x="560" y="175" fill="#5f6f7e" font-size="10" text-anchor="end">—</text>
+
+    <circle cx="78" cy="198" r="3" fill="#3d4a57"/>
+    <text x="92" y="201" fill="#9fb0c0">eGFR 77 · 2026-11-12</text>
+    <text x="384" y="201" fill="#5f6f7e" font-size="9">read</text>
+    <text x="560" y="201" fill="#5f6f7e" font-size="10" text-anchor="end">—</text>
   </g>
-  <text x="34" y="262" fill="#8ba0b4" font-size="9">No “base” tag, no unit column, no per-row button row: one line carries everything, so five rows read as five numbers.</text>
-  <text x="34" y="280" fill="#c9a04a" font-size="9">Zero is drawn as ±0.0, never as a dash: it is a measurement, not a missing value.</text>
-  <text x="34" y="300" fill="#8ba0b4" font-size="9">The knob’s green is the only colour in the list; the effect keeps the amber “cost” tint.</text>
+  <circle cx="78" cy="224" r="4" fill="none" stroke="#3d4a57"/>
+  <text x="92" y="227" fill="#8ba0b4" font-size="10">raised blood pressure, stage 1 · 2012-03-14</text>
+  <text x="384" y="227" fill="#7d8e9e" font-size="9">same mechanism</text>
+  <text x="560" y="227" fill="#9fb0c0" font-size="10" text-anchor="end">+1.0</text>
 
-  <!-- 2 papers -->
-  <rect x="500" y="70" width="480" height="250" rx="8" fill="#11161d" stroke="#2a333d"/>
-  <text x="514" y="92" fill="#8fc0ff" font-size="12" font-weight="600">Ⅰ · how a “3 papers” shows</text>
-
-  <text x="514" y="116" fill="#63ae7a" font-size="10" font-weight="600">A · count as a link in the meta line — my pick</text>
-  <rect x="514" y="124" width="452" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
-  <circle cx="530" cy="141" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
-  <text x="544" y="145" fill="#dbe6f1" font-size="10">type 2 diabetes</text>
-  <text x="648" y="145" fill="#8fc0ff" font-size="9">3 papers</text>
-  <text x="884" y="145" fill="#c9a04a" font-size="10" text-anchor="end">±1.6 yr</text>
-  <text x="936" y="145" fill="#8ba0b4" font-size="10">⌄</text>
-  <text x="514" y="174" fill="#9fb0c0" font-size="9">Clicking it opens a popover: each paper as a line with its year and source, and an “open” that puts</text>
-  <text x="514" y="190" fill="#9fb0c0" font-size="9">the document in the centre panel — the same place any record goes, because a paper is a document.</text>
-  <text x="514" y="206" fill="#9fb0c0" font-size="9">Why: evidence is a property of the claim, not a quantity competing with the years.</text>
-
-  <text x="514" y="234" fill="#c9a04a" font-size="10" font-weight="600">B · a count chip beside the effect</text>
-  <rect x="514" y="242" width="452" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
-  <circle cx="530" cy="259" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
-  <text x="544" y="263" fill="#dbe6f1" font-size="10">type 2 diabetes</text>
-  <rect x="806" y="248" width="56" height="20" rx="10" fill="#1b232c" stroke="#3d4a57"/>
-  <text x="834" y="262" fill="#cbd6e2" font-size="9" text-anchor="middle">3 ⌸</text>
-  <text x="884" y="263" fill="#c9a04a" font-size="10" text-anchor="end">±1.6 yr</text>
-  <text x="936" y="263" fill="#8ba0b4" font-size="10">⌄</text>
-  <text x="514" y="292" fill="#9fb0c0" font-size="9">Why not: the chip sits in the numeric zone and steals weight from the number it describes; and it</text>
-  <text x="514" y="308" fill="#9fb0c0" font-size="9">says nothing about what the three are until you hover.</text>
-
-  <!-- 3 factors -->
-  <rect x="20" y="340" width="470" height="250" rx="8" fill="#11161d" stroke="#2a333d"/>
-  <text x="34" y="362" fill="#8fc0ff" font-size="12" font-weight="600">Ⅱ · how the contributing factors show</text>
-
-  <text x="34" y="386" fill="#63ae7a" font-size="10" font-weight="600">A · inline disclosure, one row open at a time — my pick</text>
-  <rect x="34" y="394" width="442" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
-  <circle cx="50" cy="411" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
-  <text x="64" y="415" fill="#dbe6f1" font-size="10">type 2 diabetes</text>
-  <text x="396" y="415" fill="#c9a04a" font-size="10" text-anchor="end">±1.6 yr</text>
-  <text x="448" y="415" fill="#8fc0ff" font-size="10" text-anchor="end">⌃</text>
-  <!-- children -->
-  <g font-size="9">
-    <circle cx="66" cy="441" r="4" fill="none" stroke="#63ae7a" stroke-width="1.4"/>
-    <text x="78" y="444" fill="#b9c8d6">diagnosis · 2021-04-08</text>
-    <text x="300" y="444" fill="#7d8e9e">the lever</text>
-    <text x="446" y="444" fill="#8ba0b4" text-anchor="end">±1.6</text>
-
-    <circle cx="66" cy="461" r="2.5" fill="#3d4a57"/>
-    <text x="78" y="464" fill="#8ba0b4">HbA1c 7.5 % · 2026-11-12</text>
-    <text x="300" y="464" fill="#5f6f7e">read, not a lever</text>
-    <text x="446" y="464" fill="#5f6f7e" text-anchor="end">—</text>
-
-    <circle cx="66" cy="481" r="2.5" fill="#3d4a57"/>
-    <text x="78" y="484" fill="#8ba0b4">eGFR 77 · 2026-11-12</text>
-    <text x="300" y="484" fill="#5f6f7e">read, not a lever</text>
-    <text x="446" y="484" fill="#5f6f7e" text-anchor="end">—</text>
+  <!-- collapsed rows -->
+  <g>
+    <rect x="34" y="246" width="22" height="22" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <path d="M41 253 L46 257.5 L41 262 Z" fill="#cbd6e2"/>
+    <circle cx="74" cy="257" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+    <text x="88" y="261" fill="#dbe6f1" font-size="11">background survival — Gompertz–Makeham</text>
+    <text x="384" y="261" fill="#7d8e9e" font-size="9">4 papers</text>
+    <text x="560" y="261" fill="#8ba0b4" font-size="11" text-anchor="end">±0.0</text>
+    <text x="576" y="261" fill="#7d8e9e" font-size="9">yr</text>
   </g>
-  <text x="34" y="508" fill="#9fb0c0" font-size="9">Two kinds of child and they must not look alike: a lever (its own knob, its own effect) and an input</text>
-  <text x="34" y="524" fill="#9fb0c0" font-size="9">the diagnosis was made from (a dot, no knob — you cannot switch a lab result out of your body).</text>
-  <text x="34" y="544" fill="#9fb0c0" font-size="9">Why inline: the children are switchable, and a popover cannot hold a switch you need to compare across rows.</text>
-  <text x="34" y="562" fill="#9fb0c0" font-size="9">Cost: the list grows by three lines when a row opens — pay it on one row at a time, not five.</text>
+  <g>
+    <rect x="34" y="280" width="22" height="22" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <path d="M41 287 L46 291.5 L41 296 Z" fill="#cbd6e2"/>
+    <circle cx="74" cy="291" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+    <text x="88" y="295" fill="#dbe6f1" font-size="11">raised blood pressure, stage 1</text>
+    <text x="250" y="295" fill="#6f7f90" font-size="9">×1.12 · 2012</text>
+    <text x="384" y="295" fill="#7d8e9e" font-size="9">2 papers</text>
+    <text x="560" y="295" fill="#c9a04a" font-size="11" text-anchor="end">+1.0</text>
+    <text x="576" y="295" fill="#7d8e9e" font-size="9">yr</text>
+  </g>
+  <g>
+    <rect x="34" y="314" width="22" height="22" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <path d="M41 321 L46 325.5 L41 330 Z" fill="#cbd6e2"/>
+    <circle cx="74" cy="325" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+    <text x="88" y="329" fill="#dbe6f1" font-size="11">raised LDL, untreated</text>
+    <text x="250" y="329" fill="#6f7f90" font-size="9">×1.06 · 2016</text>
+    <text x="384" y="329" fill="#7d8e9e" font-size="9">1 paper</text>
+    <text x="560" y="329" fill="#c9a04a" font-size="11" text-anchor="end">+0.6</text>
+    <text x="576" y="329" fill="#7d8e9e" font-size="9">yr</text>
+  </g>
+  <g>
+    <rect x="34" y="348" width="22" height="22" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <path d="M41 355 L46 359.5 L41 364 Z" fill="#cbd6e2"/>
+    <circle cx="74" cy="359" r="6" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+    <text x="88" y="363" fill="#dbe6f1" font-size="11">colorectal surveillance</text>
+    <text x="250" y="363" fill="#6f7f90" font-size="9">mixture · c 0.985</text>
+    <text x="384" y="363" fill="#7d8e9e" font-size="9">3 papers</text>
+    <text x="560" y="363" fill="#63ae7a" font-size="11" text-anchor="end">−0.1</text>
+    <text x="576" y="363" fill="#7d8e9e" font-size="9">yr</text>
+  </g>
+  <g>
+    <rect x="34" y="382" width="22" height="22" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <path d="M41 389 L46 393.5 L41 398 Z" fill="#cbd6e2"/>
+    <circle cx="74" cy="393" r="6" fill="none" stroke="#5f6f7e" stroke-width="1.4" stroke-dasharray="3 2"/>
+    <text x="88" y="397" fill="#6f7f90" font-size="11">smoking, never</text>
+    <text x="384" y="397" fill="#5f6f7e" font-size="9">switched off</text>
+    <text x="560" y="397" fill="#5f6f7e" font-size="11" text-anchor="end">±0.0</text>
+    <text x="576" y="397" fill="#5f6f7e" font-size="9">yr</text>
+  </g>
 
-  <text x="34" y="580" fill="#c9a04a" font-size="9">B · hover popover — rejected: no state, hostile to keyboard, and it hides the comparison.</text>
+  <line x1="34" y1="420" x2="626" y2="420" stroke="#1b2430"/>
+  <text x="34" y="442" fill="#8ba0b4" font-size="9">2 of 6 off · −1.6 yr not counted · the number above is computed from the four that are on</text>
+  <text x="34" y="466" fill="#6d7d8c" font-size="9">the list scrolls as one thing; a sub-list is never its own scroll box, which is what clips the graph's layer list</text>
+  <text x="34" y="484" fill="#6d7d8c" font-size="9">no eye icons: a prediction is on or off by its knob; a condition is not a layer that can be hidden</text>
+  <text x="34" y="502" fill="#6d7d8c" font-size="9">names stay whole — truncation never eats the word that tells two rows apart</text>
 
-  <!-- 4 knob -->
-  <rect x="500" y="340" width="480" height="250" rx="8" fill="#11161d" stroke="#2a333d"/>
-  <text x="514" y="362" fill="#8fc0ff" font-size="12" font-weight="600">the knob — two states, and what each does</text>
+  <!-- right column -->
+  <rect x="660" y="66" width="320" height="222" rx="8" fill="#12181f" stroke="#8fc0ff"/>
+  <text x="674" y="90" fill="#8fc0ff" font-size="12" font-weight="600">the row has two zones, two actions</text>
+  <rect x="674" y="104" width="292" height="34" rx="5" fill="#0b0f14" stroke="#243040"/>
+  <rect x="674" y="104" width="34" height="34" rx="5" fill="#16304d" stroke="#8fc0ff"/>
+  <path d="M684 120 L695 120 L689.5 126 Z" fill="#e7eef6"/>
+  <text x="720" y="126" fill="#cbd6e2" font-size="10">title of the prediction …</text>
+  <text x="674" y="156" fill="#8fc0ff" font-size="9">chevron zone — 34 px, its own hit area: expands or folds the sub-items</text>
+  <text x="674" y="172" fill="#8fc0ff" font-size="9">title zone — everything right of it: opens the prediction in the centre</text>
+  <text x="674" y="198" fill="#e7eef6" font-size="10" font-weight="600">why not one click for both</text>
+  <text x="674" y="216" fill="#9fb0c0" font-size="9">Expanding is navigation inside the list; opening is navigation between</text>
+  <text x="674" y="232" fill="#9fb0c0" font-size="9">panels. One click cannot mean two things, so they get separate targets —</text>
+  <text x="674" y="248" fill="#9fb0c0" font-size="9">and the chevron is the target every tree reader already knows.</text>
+  <text x="674" y="268" fill="#9fb0c0" font-size="9">Double-click as “open” was the alternative: rejected — undiscoverable,</text>
+  <text x="674" y="284" fill="#9fb0c0" font-size="9">and it fires the expand on the first click anyway.</text>
 
-  <circle cx="534" cy="392" r="8" fill="none" stroke="#63ae7a" stroke-width="2"/>
-  <text x="552" y="396" fill="#dbe6f1" font-size="10">on — filled ring, the prediction counts</text>
-  <circle cx="534" cy="424" r="8" fill="none" stroke="#5f6f7e" stroke-width="1.6" stroke-dasharray="3 2"/>
-  <text x="552" y="428" fill="#9fb0c0" font-size="10">off — hollow, dashed, the row goes quiet</text>
+  <rect x="660" y="302" width="320" height="212" rx="8" fill="#12181f" stroke="#2a333d"/>
+  <text x="674" y="326" fill="#e7eef6" font-size="11" font-weight="600">the papers note is not a control</text>
+  <text x="674" y="346" fill="#9fb0c0" font-size="9">“3 papers” is muted text in the title line — a statement about the row,</text>
+  <text x="674" y="362" fill="#9fb0c0" font-size="9">not a button. The papers themselves live on the prediction's own centre</text>
+  <text x="674" y="378" fill="#9fb0c0" font-size="9">page, where there is room for title, year, source and a link.</text>
+  <text x="674" y="404" fill="#e7eef6" font-size="11" font-weight="600">what the graph's layer list gets wrong</text>
+  <text x="674" y="424" fill="#9fb0c0" font-size="9">clips a sub-list at a fixed height · an eye on every row · the count sits</text>
+  <text x="674" y="440" fill="#9fb0c0" font-size="9">inside the name · names truncate to “papillary muscl…” · the indent has</text>
+  <text x="674" y="456" fill="#9fb0c0" font-size="9">no rail, so a child of a child is unreadable.</text>
+  <text x="674" y="480" fill="#c9a04a" font-size="9">This list fixes all five. The papers, and the paper list only, move to W5.</text>
+  <text x="674" y="498" fill="#6d7d8c" font-size="9">sub-items are two kinds: a lever (knob) and a read input (dot, no knob)</text>
 
-  <rect x="514" y="448" width="452" height="34" rx="5" fill="#0b0f14" stroke="#24303d"/>
-  <circle cx="530" cy="465" r="6" fill="none" stroke="#5f6f7e" stroke-width="1.4" stroke-dasharray="3 2"/>
-  <text x="544" y="469" fill="#6f7f90" font-size="10">type 2 diabetes</text>
-  <text x="884" y="469" fill="#5f6f7e" font-size="10" text-anchor="end">±0.0 yr</text>
-  <text x="936" y="469" fill="#4d5a67" font-size="10">⌄</text>
+  <rect x="660" y="526" width="320" height="152" rx="8" fill="#12181f" stroke="#2a333d"/>
+  <text x="674" y="550" fill="#e7eef6" font-size="11" font-weight="600">where the papers go — W5</text>
+  <text x="674" y="570" fill="#9fb0c0" font-size="9">The centre panel gains a page for this node type, the way it has one for a</text>
+  <text x="674" y="586" fill="#9fb0c0" font-size="9">diagnosis, an analysis and a summary.</text>
+  <text x="674" y="608" fill="#8ba0b4" font-size="9">It carries the ratio, the window, the effect on the number, the inputs it</text>
+  <text x="674" y="624" fill="#8ba0b4" font-size="9">reads, the papers list, and the document that asserted it.</text>
+  <text x="674" y="650" fill="#8ba0b4" font-size="9">Node types with a page: summary · diagnosis · analysis · prediction.</text>
 
-  <text x="514" y="502" fill="#9fb0c0" font-size="9">Click: the knob empties, the row stays (nothing is deleted), the effect reads ±0.0, and both the</text>
-  <text x="514" y="518" fill="#9fb0c0" font-size="9">number and the curve recompute. Nothing is written to the document — it is this view’s arithmetic.</text>
-  <text x="514" y="540" fill="#8ba0b4" font-size="9">A small line under the block counts what is off: “2 of 5 off · −1.6 yr not counted”, so a reader can</text>
-  <text x="514" y="556" fill="#8ba0b4" font-size="9">never mistake a switched-off prediction for one that does not exist.</text>
-
-  <text x="514" y="580" fill="#c9a04a" font-size="9">Child levers follow the same rule inside their row; read-only inputs have no knob at all.</text>
-
-  <!-- footer -->
-  <rect x="20" y="610" width="960" height="170" rx="8" fill="#12181f" stroke="#2a333d"/>
-  <text x="34" y="634" fill="#e7eef6" font-size="12" font-weight="600">and this is what “24 on what grounds” retires into</text>
-  <text x="34" y="656" fill="#9fb0c0" font-size="10">That section exists because the grounds had nowhere else to sit. A prediction now carries its own sources (the papers count) and its own inputs (the factors</text>
-  <text x="34" y="672" fill="#9fb0c0" font-size="10">under the chevron), so a separate list of “what this is based on” is a second place to say the same thing — and the two would drift.</text>
-  <text x="34" y="694" fill="#cbd6e2" font-size="10">· 24 is removed from the panel. Its body moves into the papers popover per prediction, where each line is that prediction’s source, dated and openable.</text>
-  <text x="34" y="710" fill="#cbd6e2" font-size="10">· documents that are sources of no prediction stay reachable from the record they belong to and from the graph; nothing is dropped from the document.</text>
-  <text x="34" y="726" fill="#cbd6e2" font-size="10">· the panel keeps 20, 21, 22 and 23. A reader who asks “on what grounds” now asks it of a row, which is the only place the answer is specific.</text>
-  <text x="34" y="752" fill="#c9a04a" font-size="10">Open for you: Ⅰ — A (meta link) or B (chip)?  Ⅱ — A (inline disclosure) or B (popover)?  My pick is A for both; say the words and I build it.</text>
-  <text x="34" y="770" fill="#8ba0b4" font-size="9">Once chosen, the row keeps this shape in the collapsed panel too: title, effect, knob — the papers and factors need the expanded panel to open.</text>
+  <text x="20" y="546" fill="#6d7d8c" font-size="9">the row's height never changes when a sub-list opens — the list grows downward, it does not squeeze the rows</text>
+  <text x="20" y="564" fill="#c9a04a" font-size="9">counts sit in their own column, right of the title, so no name is ever pushed to make room for a number</text>
 </svg>
