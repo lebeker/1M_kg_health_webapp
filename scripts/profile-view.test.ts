@@ -47,9 +47,7 @@ type View = {
     sex: string | null
     year: number | null
     age: number | null
-    reading: { year: number | null; age: number | null; sex: string }
     span: { first: string; last: string; fromAge: number; toAge: number; dated: number } | null
-    edited: boolean
     today: string
   }
   cohort: {
@@ -70,12 +68,7 @@ type View = {
     lee: { rows: Row[]; refusals: string[]; summary: { supplied: number; items: number; points: number; maxPoints: number; complete: boolean } }
   }
   blind: Array<{ name: string; why: string }>
-  knobs: {
-    sex: { value: string; documentValue: string; edited: boolean; table: { male: number | null; female: number | null }; move: number | null; detail: string }
-    birth: { value: number | null; documentValue: number | null; age: number | null; edited: boolean; detail: string; refusals: string[] }
-    smoker: { value: string; documentValue: string; edited: boolean; points: number | null; detail: string }
-    steps: { value: null; detail: string }
-  }
+  steps: string
   sources: Record<string, string>
 }
 type ProfileView = {
@@ -113,7 +106,9 @@ const LE = { male: 74, female: 80 }
 const TODAY = '2026-11-23'
 
 const build = (over: Record<string, unknown> = {}) =>
-  PV.build({ meta: demo.meta, nodes: demo.nodes, sex: 'male', born: null, smoker: null, today: TODAY, leBySex: LE, ...over })
+  PV.build({ meta: demo.meta, nodes: demo.nodes, today: TODAY, leBySex: LE, ...over })
+/** A document whose `meta.profile` says something the demo's does not — the only writer there is. */
+const doc = (profile: Record<string, unknown>) => ({ ...demo.meta, profile })
 
 const view = build()
 const score2Rows = () => view.inputs.score2.rows
@@ -127,24 +122,25 @@ describe('the module reads the document and asks nothing else', () => {
     expect(view.subject.year).toBe(1961)
     expect(view.subject.age).toBe(65)
     expect(view.subject.today).toBe(TODAY)
-    expect(view.subject.edited).toBe(false)
+    // SCRUM-77: no reader's reading sits beside the document's, because there is no knob any more
+    expect('edited' in view.subject).toBe(false)
+    expect('reading' in view.subject).toBe(false)
   })
 
-  test('the record’s age span follows the reading year, and nothing is stored', () => {
+  test('the record’s age span follows the document’s year, and nothing is stored', () => {
     const span = view.subject.span as NonNullable<View['subject']['span']>
     expect(Number(span.first.slice(0, 4))).toBeGreaterThanOrEqual(1961)
     expect(span.toAge - span.fromAge).toBeGreaterThan(0)
     expect(span.dated).toBeGreaterThan(0)
-    // a corrected year moves every age in the span, in one step
-    const edited = build({ born: 1980 })
-    expect(edited.subject.reading.age).toBe(46)
-    expect((edited.subject.span as NonNullable<View['subject']['span']>).toAge).toBe(span.toAge - 19)
-    expect(edited.subject.year).toBe(1961) // the document's own year is untouched
-    expect(edited.subject.edited).toBe(true)
+    // the same records read against another document's year: every age moves, nothing is written
+    const other = build({ meta: doc({ sex: 'male', year_of_birth: 1980 }) })
+    expect(other.subject.age).toBe(46)
+    expect(other.subject.year).toBe(1980)
+    expect((other.subject.span as NonNullable<View['subject']['span']>).toAge).toBe(span.toAge - 19)
   })
 
   test('no profile in the document makes no person', () => {
-    const none = PV.build({ meta: {}, nodes: [], sex: '', born: null, smoker: null, today: TODAY, leBySex: LE })
+    const none = PV.build({ meta: {}, nodes: [], today: TODAY, leBySex: LE })
     expect(none.subject.year).toBeNull()
     expect(none.subject.age).toBeNull()
     expect(none.subject.span).toBeNull()
@@ -184,7 +180,7 @@ describe('widget 27 — the cohort', () => {
   })
 
   test('an age outside 40–69 refuses SCORE2 and names SCORE2-OP', () => {
-    const old = build({ born: 1936 }) // 90 in 2026
+    const old = build({ meta: doc({ sex: 'male', year_of_birth: 1936 }) }) // 90 in 2026
     expect(old.cohort.score2.refusals.join(' ')).toContain('SCORE2-OP')
     expect(score2).toContain('over 70 is SCORE2-OP')
   })
@@ -239,31 +235,38 @@ describe('widget 28 — the inputs, and the refusals where they belong', () => {
     expect(view.inputs.lee.refusals.join(' ')).toContain('supplies 3')
   })
 
-  test('the reader’s smoking reading adds the paper’s 2 points and says the file is not written', () => {
-    const asSmoker = build({ smoker: true })
-    expect(row(asSmoker.inputs.lee.rows, 'current_smoker').points).toBe(2)
-    expect(asSmoker.inputs.lee.summary.points).toBe(7)
-    expect(row(asSmoker.inputs.lee.rows, 'current_smoker').detail).toContain('the file is not written')
-    // one knob, one reading: SCORE2's smoking row moves with Lee's, or the two disagree on screen
-    expect(row(asSmoker.inputs.score2.rows, 'current_smoker').state).toBe('supplied')
-    expect(row(asSmoker.inputs.score2.rows, 'current_smoker').value).toBe('smoker')
-    expect(row(asSmoker.inputs.score2.rows, 'current_smoker').detail).toContain('the file is not written')
-    // and a document that states it outranks the knob
-    expect(row(view.inputs.score2.rows, 'current_smoker').detail).toContain('no record says whether he smokes')
+  test('the smoking rows read the record, and no reading stands in for one', () => {
+    // the demo records no smoking status: absent on both models, never a default to "non-smoker"
+    expect(row(score2Rows(), 'current_smoker').state).toBe('absent')
+    expect(row(score2Rows(), 'current_smoker').detail).toContain('no record says whether he smokes')
+    expect(row(leeRows(), 'current_smoker').state).toBe('absent')
+    expect(row(leeRows(), 'current_smoker').points).toBeNull()
+    expect(row(leeRows(), 'current_smoker').detail).toContain('no smoking status')
+
+    // a document that carries one supplies the row on both sides — the only writer there is
+    const smoker = { id: 'cond-smoker', kind: 'condition', label: 'Current smoker, 15 a day', when: { from: '2020-01-01' } }
+    const withSmoke = build({ nodes: [...demo.nodes, smoker] })
+    expect(row(withSmoke.inputs.score2.rows, 'current_smoker').state).toBe('supplied')
+    expect(row(withSmoke.inputs.score2.rows, 'current_smoker').record).toBe('cond-smoker')
+    expect(row(withSmoke.inputs.lee.rows, 'current_smoker').state).toBe('supplied')
+    expect(row(withSmoke.inputs.lee.rows, 'current_smoker').detail).toContain('Current smoker, 15 a day')
+    // and no points are printed for it: "current" is not something a dated note establishes
+    expect(row(withSmoke.inputs.lee.rows, 'current_smoker').points).toBeNull()
   })
 
-  test('the sex knob moves both models’ sex reading, and the document still has the last word', () => {
-    const female = build({ sex: 'female' })
+  test('the sex both models read is the document’s, and a document with none says so', () => {
+    expect(row(score2Rows(), 'sex').value).toBe('male')
+    expect(row(score2Rows(), 'sex').detail).toBe('male · from meta.profile')
+
+    const female = build({ meta: doc({ sex: 'female', year_of_birth: 1961 }) })
     expect(row(female.inputs.score2.rows, 'sex').value).toBe('female')
-    expect(row(female.inputs.score2.rows, 'sex').detail).toContain('the document says male')
-    expect(row(view.inputs.score2.rows, 'sex').detail).toBe('male · from meta.profile')
-  })
-
-  test('Lee scores female sex as supplied and worth nothing, and says so', () => {
-    const female = build({ sex: 'female' })
     expect(row(female.inputs.lee.rows, 'sex').state).toBe('supplied')
     expect(row(female.inputs.lee.rows, 'sex').points).toBe(0)
     expect(row(female.inputs.lee.rows, 'sex').detail).toContain('scores nothing')
+
+    const sexless = build({ meta: doc({ year_of_birth: 1961 }) })
+    expect(row(sexless.inputs.score2.rows, 'sex').state).toBe('absent')
+    expect(row(sexless.inputs.score2.rows, 'sex').detail).toContain('the page does not pick one')
   })
 })
 
@@ -284,40 +287,30 @@ describe('widget 29 — what no model reads', () => {
   })
 })
 
-describe('widget 30 — the knobs, and what moving each one does', () => {
-  test('the sex knob prints the baseline table it reads, not a delta nobody derived', () => {
-    expect(view.knobs.sex.table).toEqual({ male: 74, female: 80 })
-    expect(view.knobs.sex.move).toBe(6)
-    expect(view.knobs.sex.detail).toContain('male 74')
-    expect(view.knobs.sex.detail).toContain('female 80')
-    expect(view.knobs.sex.detail).toContain('+6.0 years')
-    // and the table really is the page's: the knob reads it rather than a constant of its own
+describe('SCRUM-77 — the view takes no reading, so there is no knob to move', () => {
+  test('the module has no knob block, and a reading handed to build() is not one', () => {
+    expect('knobs' in view).toBe(false)
+    expect(module_).not.toContain('knobsOf')
+    // the document wins because nothing else is read: a reader's year, sex or smoking status is not
+    // even a parameter any more
+    const ignored = build({ born: 1980, smoker: true, sex: 'female' })
+    expect(ignored.subject.year).toBe(1961)
+    expect(ignored.subject.sex).toBe('male')
+    expect(ignored.subject.age).toBe(65)
+    expect(row(ignored.inputs.score2.rows, 'current_smoker').state).toBe('absent')
+  })
+
+  test('the baseline table is still the document’s own, read rather than assumed', () => {
+    expect(PV.baselineOf({ male: 74, female: 80 }, 'male')).toBe(74)
+    expect(PV.baselineOf({ male: 74, female: 80 }, 'female')).toBe(80)
+    // and the table really is the page's, not a constant of the module's
     expect(page).toMatch(/let LE_BY_SEX = \{ male: 74, female: 80 \};/)
     expect(page).toMatch(/LE_BY_SEX = meta\.life_expectancy \|\| \{ male: 74, female: 80 \};/)
   })
 
-  test('the birth-year knob states the ages it moves and where a model refuses the age', () => {
-    expect(view.knobs.birth.value).toBe(1961)
-    expect(view.knobs.birth.age).toBe(65)
-    expect(view.knobs.birth.detail).toContain("the record's age span")
-    expect(view.knobs.birth.refusals).toEqual([])
-
-    const young = build({ born: 1990 })
-    expect(young.knobs.birth.age).toBe(36)
-    expect(young.knobs.birth.refusals.join(' ')).toContain('SCORE2 refuses age 36')
-    expect(young.knobs.birth.refusals.join(' ')).toContain('Lee refuses age 36')
-  })
-
-  test('the smoking knob prints points and never a years delta', () => {
-    expect(view.knobs.smoker.points).toBeNull()
-    expect(view.knobs.smoker.detail).toContain('2 of its 26 points')
-    expect(view.knobs.smoker.detail).toContain('no years are printed')
-    expect(build({ smoker: true }).knobs.smoker.points).toBe(2)
-  })
-
-  test('the steps knob is refused in words, because nothing in the repo reads a step count', () => {
-    expect(view.knobs.steps.value).toBeNull()
-    expect(view.knobs.steps.detail).toContain('no model in this repo reads a step count')
+  test('the step refusal is a sentence, because nothing in the repo reads a step count', () => {
+    expect(view.steps).toContain('no model in this repo reads a step count')
+    expect(view.steps).toContain('nobody published')
     expect(PV.SCORE2.facts.map((f) => f.fact)).not.toContain('steps')
     expect(lee.slice(lee.indexOf('LEE_ROWS'), lee.indexOf('LEE_RULES'))).not.toContain('steps')
   })
@@ -396,10 +389,9 @@ describe('the wireframe’s underived deltas are nowhere in this work', () => {
     for (const delta of deltas) expect([delta, page.includes(delta)]).toEqual([delta, false])
   })
 
-  test('the knobs name what stops them instead of inventing a number', () => {
-    expect(view.knobs.smoker.detail).toContain('no years are printed')
-    expect(view.knobs.steps.detail).toContain('nobody published')
-    expect(view.knobs.birth.detail).toContain('the file is not written')
+  test('the step refusal names what stops it instead of inventing a number', () => {
+    expect(view.steps).toContain('nobody published')
+    expect(view.steps).toContain('no model in this repo reads a step count')
   })
 })
 
@@ -414,13 +406,15 @@ describe('the page draws each block, and reads only the document', () => {
     expect(lib).toBeLessThan(page.indexOf('<script>\nconst LAYERS'))
   })
 
-  test('the profile view has a place for each of the four blocks', () => {
+  test('the profile view has a place for each block, and one for the identity', () => {
     const body = page.slice(page.indexOf('id="profileBody"'), page.indexOf('<aside id="rightCol"'))
-    for (const id of ['pvCohort', 'pvInputs', 'pvBlind', 'pvBorn', 'pvSmoke', 'stepsNote', 'pvSpan']) {
+    for (const id of ['pvCohort', 'pvInputs', 'pvBlind', 'pvIdentity', 'pvSteps', 'pvSpan']) {
       expect(body).toContain(`id="${id}"`)
     }
+    expect(body).toContain('who the document says this is')
     expect(body).toContain('what each model reads')
     expect(body).toContain('what no model reads')
+    expect(body).not.toContain('what you may change')
   })
 
   test('the blocks are built from the module and from ProfileView, not from a second copy', () => {
@@ -428,26 +422,25 @@ describe('the page draws each block, and reads only the document', () => {
     has(/meta: TL_META,\s*nodes: DOC_NODES,/)
   })
 
-  test('the birth-year knob moves BIRTH — the one value every age on the page is read from', () => {
-    expect(page.includes('let DOC_BIRTH = null;')).toBe(true)
-    expect(page.includes('DOC_BIRTH = BIRTH;')).toBe(true)
-    has(/BIRTH = wanted \? new Date\(wanted, 0, 1\) : DOC_BIRTH;/)
-    // the age-shaped outputs really do read BIRTH, so the knob reaches them
-    has(/const ageAt = d => \(\+d - \+BIRTH\)/)
-    has(/const yrs = BIRTH \? Math\.floor\(ageAt\(dayOf\(state\.date\)\)\) : null;/)
-    has(/function workingMeta\(\) \{/)
-    has(/meta: workingMeta\(\)/)
+  test('the page draws no control that could move a reading — the file is the only writer', () => {
+    const body = page.slice(page.indexOf('id="profileBody"'), page.indexOf('<aside id="rightCol"'))
+    for (const bad of ['<input', '<select', '<textarea', 'contenteditable']) {
+      expect([bad, body.includes(bad)]).toEqual([bad, false])
+    }
+    // one reading of the year, and it is the document's: there is no second one to move
+    expect(page).toContain('function workingYear() {\n  return profileOf().year;\n}')
+    expect(page).not.toContain('state.born')
+    expect(page).not.toContain('state.smoker')
+    expect(page).not.toContain('setBorn')
+    expect(page).not.toContain('workingMeta')
   })
 
-  test('and the knob writes nothing: no storage, no fetch, no file', () => {
-    const start = page.indexOf('function setBorn(year)')
-    const setBorn = page.slice(start, page.indexOf('function pvEl(', start))
-    expect(setBorn.length).toBeGreaterThan(200)
-    expect(setBorn).not.toMatch(/localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon/)
-    expect(setBorn).not.toContain('KGDATA')
-    expect(setBorn).not.toContain('TL_META.profile.year_of_birth =')
-    // the reset path reads the document's own year again rather than a copy of it
-    expect(setBorn).toContain('DOC_BIRTH')
+  test('a fact the document does not carry is the words "not recorded", never a default', () => {
+    has(/function pvIdentity\(p\) \{/)
+    has(/r\.value \|\| "not recorded"/)
+    has(/dataset\.state = r\.value \? "recorded" : "missing"/)
+    // the age is derived on every draw, and stored nowhere
+    has(/age \+ " y today — today's year minus the year of birth, derived and never stored"/)
   })
 
   test('a count of people is grouped, and the span is a sentence rather than a label', () => {
@@ -463,9 +456,12 @@ describe('the page draws each block, and reads only the document', () => {
     expect(page).not.toContain('r.points + " pts"')
   })
 
-  test('the acceptance run can read the blocks as data, like __profile() already does', () => {
-    has(/window\.__setBorn = year => \{/)
+  test('the acceptance run can read the blocks as data, and there is no knob hook left', () => {
     has(/window\.__profileBlocks = \(\) => \{/)
-    has(/window\.__setSmoke = |window\.__setSmoker = /)
+    has(/window\.__profile = \(\) => \(\{/)
+    // the run reads the control count off the view it is claiming is read-only
+    has(/#profileBody input, #profileBody select, #profileBody textarea, #profileBody \[contenteditable\]/)
+    expect(page).not.toContain('window.__setBorn')
+    expect(page).not.toContain('window.__setSmoker')
   })
 })

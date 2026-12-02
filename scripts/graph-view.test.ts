@@ -146,13 +146,15 @@ describe('the header: one right-hand group, graph and profile (SCRUM-49)', () =>
     expect(selectDate).toContain('state.profile = false;')
   })
 
-  test('the sex switch is widget 30 inside that view, not header chrome', () => {
+  test('the profile view is read-only: identity is text, and the switch is gone', () => {
     expect(bar).not.toContain('id="sex"')
     const profileBody = page.slice(page.indexOf('id="profileBody"'), page.indexOf('<aside id="rightCol"'))
-    expect(profileBody).toContain('id="sex"')
-    expect(profileBody).toContain('the document is not written')
-    // the view says which reading is on screen when the knob and the file disagree
-    expect(page).toMatch(/the document says " \+ p\.sex \+ " · reading as " \+ state\.sex/)
+    expect(profileBody).toContain('id="pvIdentity"')
+    expect(profileBody).not.toContain('id="sex"')
+    expect(profileBody).not.toContain('<input')
+    expect(profileBody).not.toContain('contenteditable')
+    // the identity the view prints is a row of text, and the page's renderer supplies the words
+    expect(page).toMatch(/#pvIdentity/)
   })
 
   test('still one button on one page: it opens the view and writes no file', () => {

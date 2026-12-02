@@ -1,0 +1,94 @@
+SCRUM-77 profile review — rows 1–6 of docs/components/profile.md § Scenarios
+reviewer: right (Hermes browser, no host browser, no osascript, no open)
+when: 2026-12-02T08:26Z
+head reviewed: dfe8e13 (fix/SCRUM-77_profile-read-only)
+worktree: /Users/denistatarenko/Work/other/wt-SCRUM-77-review (detached at dfe8e13)
+build: bun run build:demo -> dist/demo.html 298781 bytes; bun run build:case -> index.html + case.html 298800 bytes
+page opened: file://.../dist/demo.html, window.innerWidth = 1280, dpr 1
+
+WHAT I RAN MYSELF (not the author's numbers)
+- bun run test      : 963 pass / 0 fail, 6467 expect() calls, 48 files, 36.06 s
+- bun run lint      : exit 0, 102 files, 1 warning (scripts/e2e/policy.test.ts:424 prefer-template)
+- bun run typecheck : exit 0 (tsc --noEmit)
+- bun run check:case: current, 298800 bytes at both addresses
+
+ROW 1 — no control in the profile
+  clicked the header's profile button (real click)
+  document.querySelectorAll('#profileBody input, #profileBody select, #profileBody textarea, #profileBody [contenteditable]').length = 0
+  the same selector over the whole document = 0
+  visual check at 1280 px: identity is plain text (sex male, year of birth 1961, region not recorded
+  in muted grey); no box, dropdown, toggle, switch, slider or caret anywhere in the centre column.
+  PASS
+
+ROW 2 — the identity rows, demo document (kg_demo.json meta.profile = {sex male, year_of_birth 1961, name Andrei})
+  #pvIdentity .mrow -> sex [recorded] "sexmale"; year of birth [recorded] "year of birth1961";
+                        region [missing] "regionnot recorded"
+  name row: "Andrei"; sub: "age 65 y today — today's year minus the year of birth, derived and never stored"
+  span: "the record runs from age 45 to age 65 — 72 dated events"
+  localStorage + sessionStorage keys = 0
+  PASS
+
+ROW 3 — type, reload
+  nothing on the page accepts typing: input/select/textarea/[contenteditable] = 0, focus stays on
+  document.activeElement = BODY. Pressed keys, reloaded: identity rows byte-identical to row 2,
+  header button "male · 1961 (65)", storage keys = 0 before and after.
+  PASS
+
+ROW 4 — document with year_of_birth, no sex (built with buildDemo() from kg_demo.json, meta.profile
+        {name Andrei, year_of_birth 1961})
+  sex row: [missing] "sexnot recorded"; year of birth: [recorded] 1961; region: [missing] not recorded
+  sub: "age 65 y today — ..."; controls = 0; storage = 0
+  SCORE2 sex row: absent, "no sex in the document, and the page does not pick one"
+  LEE sex row: absent, "no sex in the document" — BUT it renders "0 pts" (see defect 2)
+  PARTIAL: the placeholder row is right, the Lee points column is not.
+
+ROW 5 — document with "region": "high"
+  region row: [recorded] "regionhigh"; cohort.score2.regionInDocument = true; the "no ESC region"
+  refusal is gone; sex/year unchanged; controls = 0; storage = 0
+  PASS
+
+ROW 6 — with the profile open, click a date on the ruler, then ← back
+  clicked a mark on #tlTrack: the view closed onto 2016-09-14 (record "2016-09-14 · 55 y", analysis),
+  profileOpen = false, storage = 0
+  then "previous event": 2014-06-03 · 53 y, profile still closed, storage = 0
+  reopening the profile reads the same identity rows (sex male, 1961, region high) and the same
+  derived age. Every age on screen is year_of_birth 1961: 2026->65, 2016->55, 2014->53, 2025->64.
+  PASS
+
+WHAT THE AUTHOR MISSED
+1) FAIL — the page still keeps a second reading of the year, and prints an age the document does not
+   carry. body/index.html:3261: `const birth = meta.birth || meta.profile ? dayOf(birthOf(meta)) : null;`
+   the ternary binds to the whole `||`, so the null branch is dead for any document with a profile;
+   birthOf() returns null when there is no year, and dayOf(null) is `new Date(null)` = 1970-01-01, so
+   BIRTH becomes the epoch. Document with meta.profile {name Andrei, sex male} (the sibling of row 4's
+   missing field), opened at 1280 px:
+     record header reads "2026-12-02 · 56 y"
+     the profile view, same page, reads "year of birth: not recorded" and "no age to read: the document
+     carries no year of birth"; ProfileView.build reports subject.age null, subject.span null, SCORE2 and
+     Lee age rows absent, and the span line "the record has no dated events to put an age on"
+   So the header, the ruler's risk painting (ageAt/dayOf), the 1970-derived ages and the view disagree
+   on the same page: docs/components/profile.md rule 4 says "the page has one reading of the year — the
+   document's", and today it has two (profileOf().year and BIRTH).
+2) FAIL — a row that reads a default where the document has nothing. body/lib/profile-view.js:388
+   `points: sex === "male" ? 2 : 0` prints "0 pts" for a sex the document does not carry: with the
+   row-4 document the Lee row renders "— male sex / no sex in the document / 0 pts", i.e. the
+   non-male default (female scores nothing) shown as if it had been scored. Every other absent row in
+   both tables prints no points at all (cancer, lung disease, heart failure, smoking, BMI, the four
+   difficulties). Rule 3 ("a missing fact says so ... never a plausible default") is not met by that
+   one row, and scripts/profile-view.test.ts's new "sex both models read" test checks the SCORE2 row
+   and the Lee state but never assert the Lee points on an absent sex, so the gap is untested.
+
+OBSERVATIONS, not fail reasons
+- scripts/profile-view.test.ts still asserts page source text (e.g. `function workingYear() {\n  return
+  profileOf().year;\n}`, `not.toContain('state.born')`). It is the mechanism PROFILE-VIEW.md claims for
+  "gone from the source", so I record it rather than count it: those assertions cannot see defect 1 or 2.
+- window.__setSex still mutates state.sex (body/index.html:4823) — a test hook, not a control a reader
+  can reach; the 3D body and baselineLE() still fall back to the male atlas when the document names
+  neither body, which docs/components/profile.md § What is still missing already states.
+- docs are otherwise consistent with the behaviour I saw: PROFILE-VIEW.md, WIDGETS.md, GRAPH-VIEW.md and
+  components/README.md all describe the read-only view, and "64 y" beside a 2025 record, "no profile" in
+  the header and "unnamed profile" in the view all match the built page.
+
+VERDICT: fail. Rows 1, 2, 3, 5 and 6 pass; row 4's placeholder is right but its Lee points column is a
+default, and the page's own age readout comes from BIRTH (epoch) rather than from the document when the
+document has no year.
