@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { judge, parseVerdict } from './lib/review'
 
 const good = {
+  author: 'default',
   reviewer: 'Denis',
   when: '2026-11-23T19:00:00Z',
   passed: true,
@@ -30,12 +31,23 @@ describe('parseVerdict', () => {
   test('refuses text that is not JSON', () => {
     expect(typeof parseVerdict('passed')).toBe('string')
   })
+
+  test('refuses a verdict that names no author: it would be unattributable', () => {
+    const { author: _gone, ...anon } = good
+    expect(typeof parseVerdict(JSON.stringify(anon))).toBe('string')
+  })
 })
 
 describe('judge', () => {
   test('green when it passes and covers this surface', () => {
     const result = judge({ ...good, artifacts: [] }, 'abc123', () => true)
     expect(result.ok).toBe(true)
+  })
+
+  test('red when the reviewer is the author — a self-review wearing a reviewer name', () => {
+    const self = judge({ ...good, author: 'lia', reviewer: 'LIA' }, 'abc123', () => true)
+    expect(self.ok).toBe(false)
+    expect(self.reason).toContain('the reviewer is the author')
   })
 
   test('red when the page moved since the review', () => {
