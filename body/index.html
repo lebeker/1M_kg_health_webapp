@@ -4001,6 +4001,13 @@ function renderRecord(body, node, row, context) {
     } else {
       body.appendChild(mk("div", "mgap", "no document is named for this record"));
     }
+    /* a record may carry its own reference — a device's datasheet is the one that matters, because the
+       limits it imposes are the only thing a reader needs from it and the paper it came from does not
+       carry them. Printed under its own heading, never as "the document", so the two can never be confused. */
+    if (node.link) {
+      body.appendChild(mk("div", "msec", "the thing itself"));
+      body.appendChild(linkEl(String(node.kind === "device" ? "the datasheet" : "the reference"), String(node.link)));
+    }
     body.appendChild(mk("div", "msec", "linked items"));
     body.appendChild(linkedList(node, context));
   }
