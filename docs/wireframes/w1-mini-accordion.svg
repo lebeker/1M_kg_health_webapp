@@ -20,8 +20,8 @@
   <rect x="36" y="126" width="390" height="122" rx="7" fill="#0b0f14" stroke="#8fc0ff"/>
   <rect x="44" y="132" width="150" height="16" rx="3" fill="#16304d"/>
   <text x="50" y="144" fill="#8fc0ff" font-size="9">numbers · WIDE · 62 %</text>
-  <rect x="330" y="130" width="88" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
-  <text x="338" y="143" fill="#e7eef6" font-size="9">wide ⤢</text>
+  <rect x="386" y="130" width="30" height="22" rx="4" fill="#16304d" stroke="#8fc0ff"/>
+  <text x="392" y="146" fill="#e7eef6" font-size="11">⇄</text>
   <text x="50" y="170" fill="#93a4b5" font-size="9">THEN · 2025-10-20</text>
   <text x="50" y="206" fill="#ffffff" font-size="30" font-weight="600">70.7</text><text x="112" y="206" fill="#93a4b5" font-size="11">years</text>
   <line x1="206" y1="152" x2="206" y2="238" stroke="#243040"/>
@@ -33,8 +33,7 @@
   <rect x="438" y="126" width="206" height="122" rx="7" fill="#0b0f14" stroke="#3d4a57" stroke-dasharray="5 4"/>
   <rect x="446" y="132" width="130" height="16" rx="3" fill="#1b232c"/>
   <text x="452" y="144" fill="#9fb0c0" font-size="9">chart · SHORT · 38 %</text>
-  <rect x="544" y="130" width="88" height="18" rx="4" fill="#1b232c" stroke="#8fc0ff"/>
-  <text x="552" y="143" fill="#e7eef6" font-size="9">wide ⤢ ← click</text>
+  <text x="636" y="146" fill="#4d5a67" font-size="8" text-anchor="end">no control</text>
   <rect x="446" y="156" width="86" height="84" rx="3" fill="#11161d" stroke="#1b232c"/>
   <path d="M450 162 C 470 170, 484 198, 514 236" fill="none" stroke="url(#gr)" stroke-width="2.5"/>
   <text x="542" y="176" fill="#9fb0c0" font-size="9">a square of the</text>
@@ -48,12 +47,13 @@
   <text x="36" y="278" fill="#8fc0ff" font-size="9">390 px</text><text x="560" y="278" fill="#6d7d8c" font-size="9" text-anchor="end">206 px</text>
 
   <!-- ============ TRANSITION ============ -->
-  <rect x="20" y="296" width="640" height="112" rx="10" fill="#12181f" stroke="#8fc0ff"/>
+  <rect x="20" y="296" width="640" height="124" rx="10" fill="#12181f" stroke="#8fc0ff"/>
   <text x="36" y="318" fill="#8fc0ff" font-size="12" font-weight="600">what a click does — the transition, in full</text>
-  <text x="36" y="340" fill="#cbd6e2" font-size="10">Trigger: the control labelled “wide ⤢” in the chart's own header (or a double-click anywhere on the chart cell).</text>
+  <text x="36" y="340" fill="#cbd6e2" font-size="10">Trigger: the ⇄ button in the wide cell's header; double-clicking either cell does the same. The short cell has no control.</text>
   <text x="36" y="358" fill="#cbd6e2" font-size="10">Effect: the two widths swap as a pair — 390 ↔ 206 px, i.e. 62/38 ↔ 38/62. The row's height does not change.</text>
-  <text x="36" y="376" fill="#cbd6e2" font-size="10">State: one field, <tspan font-family="ui-monospace, Menlo" fill="#ffffff">form = "numbers" | "chart"</tspan>, default “numbers”. Exactly one cell is wide; there is no third state.</text>
-  <text x="36" y="394" fill="#cbd6e2" font-size="10">Reverse: the control in the now-wide chart reads “short ⤡” and swaps them back. Clicking a control on the already-wide cell does nothing.</text>
+  <text x="36" y="376" fill="#cbd6e2" font-size="10">State: one field, <tspan font-family="ui-monospace, Menlo" fill="#ffffff">form = "numbers" | "chart"</tspan>, default “numbers”. Exactly one cell is wide — no third state.</text>
+  <text x="36" y="406" fill="#8ba0b4" font-size="9">The button: 30×22 px in the wide cell's top-right; tooltip “swap with the chart”; focusable, and it keeps focus after the swap.</text>
+  <text x="36" y="394" fill="#cbd6e2" font-size="10">Reverse: the ⇄ follows the width into whichever cell is wide. One action, not a pair of buttons.</text>
 
   <line x1="340" y1="300" x2="340" y2="292" stroke="#8fc0ff" stroke-width="1.5" marker-end="url(#ar)"/>
 
@@ -67,8 +67,7 @@
   <rect x="36" y="482" width="206" height="122" rx="7" fill="#0b0f14" stroke="#3d4a57" stroke-dasharray="5 4"/>
   <rect x="44" y="488" width="106" height="16" rx="3" fill="#1b232c"/>
   <text x="50" y="500" fill="#9fb0c0" font-size="9">numbers · SHORT · 38 %</text>
-  <rect x="152" y="486" width="80" height="18" rx="4" fill="#1b232c" stroke="#8fc0ff"/>
-  <text x="158" y="499" fill="#e7eef6" font-size="9">wide ⤢ ←</text>
+  <text x="232" y="499" fill="#4d5a67" font-size="8" text-anchor="end">no control</text>
   <text x="50" y="524" fill="#93a4b5" font-size="8">THEN · 2025-10-20</text>
   <text x="50" y="546" fill="#ffffff" font-size="22" font-weight="600">70.7</text><text x="96" y="546" fill="#93a4b5" font-size="10">years</text>
   <text x="50" y="568" fill="#93a4b5" font-size="8">NOW · 2026-12-02</text>
@@ -78,8 +77,8 @@
   <rect x="254" y="482" width="390" height="122" rx="7" fill="#0b0f14" stroke="#8fc0ff"/>
   <rect x="262" y="488" width="120" height="16" rx="3" fill="#16304d"/>
   <text x="268" y="500" fill="#8fc0ff" font-size="9">chart · WIDE · 62 %</text>
-  <rect x="544" y="486" width="88" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
-  <text x="552" y="499" fill="#e7eef6" font-size="9">short ⤡</text>
+  <rect x="604" y="486" width="30" height="22" rx="4" fill="#16304d" stroke="#8fc0ff"/>
+  <text x="610" y="502" fill="#e7eef6" font-size="11">⇄</text>
   <rect x="262" y="512" width="370" height="82" fill="#11161d" stroke="#1b232c"/>
   <g stroke="#161d25"><line x1="262" y1="536" x2="632" y2="536"/><line x1="262" y1="566" x2="632" y2="566"/></g>
   <path d="M262 516 C 340 520, 420 542, 500 574 S 590 594, 632 596" fill="none" stroke="url(#gr)" stroke-width="2.5"/>
