@@ -20,7 +20,8 @@ pipeline, because none of those can run where the model isn't.
 
 ```json
 {
-  "reviewer": "Denis Tatarenko",
+  "author": "default",
+  "reviewer": "lia",
   "when": "2026-11-23T19:12:41.512Z",
   "passed": true,
   "conclusions": "three columns at 1280, all three collapse to rails and expand, the summary reads as a story",
@@ -30,11 +31,21 @@ pipeline, because none of those can run where the model isn't.
 }
 ```
 
+## The reviewer is the other side
+
+The gate exists to stop one agent blessing its own work. So a verdict names both sides — `author`,
+who built the page, and `reviewer`, who walked it — and the gate is red when they are the same name.
+`parseVerdict` refuses a verdict that names no author; `scripts/review.ts` refuses to write one when
+`--reviewer` matches the author it would record, and says what to pass instead.
+
 Written by whoever ran it, never by CI:
 
 ```sh
-bun scripts/review.ts --pass --conclusions "what you actually saw" --artifact review/artifacts/chat.log
-bun scripts/review.ts --fail --conclusions "the forecast panel is empty below the fold"
+# the reviewer is another profile: lia, right — never the one that wrote the diff
+bun scripts/review.ts --pass --author default --reviewer lia \
+    --conclusions "what you actually saw" --artifact review/artifacts/chat.log
+bun scripts/review.ts --fail --author default --reviewer lia \
+    --conclusions "the forecast panel is empty below the fold"
 ```
 
 ## Why `surface` and not a commit sha
