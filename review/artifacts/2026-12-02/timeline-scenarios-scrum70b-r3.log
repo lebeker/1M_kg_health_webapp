@@ -1,0 +1,121 @@
+SCRUM-70b review, round 3 — docs/components/timeline.md scenarios 5-7
+reviewer: lia (liamijatovich)   when: 2026-12-02T07:5xZ (local 09:5x EET)
+
+ROOM (fresh directory, nothing reused from the 0cbc869 render)
+  /Users/denistatarenko/Work/other/review-SCRUM-70b-12-02
+  skill    clone of lebeker/1M_kg_skill @30d8971 (catalogue: health-viewer)
+  pr       lebeker/1M_kg_health_webapp #61 head 8b5a08643aab83b323a81ec954c54981de6d4bc5
+           (rebased on main 1e5207c)
+  graph    kg_demo.json from that head (72 nodes / 80 edges)
+  template body/index.html from that head copied to skill/assets/health-viewer.html
+  render   python3 skill/scripts/kg.py render --graph webapp/kg_demo.json \
+             --app health-viewer --out page/index.html
+           -> "rendered 72 nodes / 80 edges -> page/index.html"
+  assets   page/lib from body/lib (13 files: three.min.js, the d3 modules,
+           timeline-step.js, state-list.js, main-view.js, right-panel.js, profile-view.js)
+  page     page/index.html  303,867 bytes
+           sha256 70893a1525f48be95d0ce2484c54cde19d787f555d30ade867544ae7babba4d6
+  browser  Hermes browser (isolated), file://, innerWidth 1280, innerHeight 577, dpr 1
+  errors   0 in-page JS errors and 0 unhandled rejections: a capture listener
+           installed at the top of <head> (probe copy, same bytes) recorded nothing.
+           The harness reports one exception with an empty message and no source;
+           it carries no data and the page's timeline is fully live.
+  surface  review-gate surface at this HEAD = 47c62a889438c593
+           (review/verdict.json at 1e5207c still covers 8e1443eaeab1fa10, the #63 page)
+
+SCENARIO 5 — count markers against the records list
+  PASS. 66 #tl .mark against 66 .srow rows, the two id sets equal.
+  14 months hold more than one record and each record is its own marker:
+    2026-11 x3, 2026-10 x2, 2024-10 x2, 2024-02 x4, 2023-05 x3, 2021-04 x4,
+    2021-03 x4, 2019-08 x7, 2016-10 x2, 2016-09 x4, 2012-03 x5, 2011-02 x2,
+    2009-05 x3, 2006-04 x3
+  Same-day records are fanned, not merged: 2012-03-14 holds five markers at
+  x 381.1 / 389.1 / 397.1 / 405.1 / 413.1. Ticks 151.
+
+SCENARIO 6 — click the marker of the ALT 2026-10-21 analysis
+  PASS. Real pointer click on the marker whose title is "ALT · 2026-10-21":
+    centre kicker    2026-10-21 · analysis   (#mainKicker)
+    centre heading   ALT
+    records row      .srow[data-record=obs-alt-2026] carries class "on"
+    panel heading    2026-10-21 -> 2026-12-02   (#rpAsOf; the doc's example says
+                     2026-11-23, the right end is today, which is now 2026-12-02)
+    marker           9x9 px rgb(127,179,224); every other marker 7x7 grey
+    current markers  ["obs-alt-2026"] only
+    readout          2026-10-21 · 65 y
+
+SCENARIO 7 — the bare strip, and the band right of the last record
+  PASS, both halves as written.
+  1) click at about a third of the width, between markers: x = 430 (strip runs
+     10..1270). The nearest record is obs-lipids-2016 at x 431 (1 px; the next
+     two are cond-hyperlipidaemia at 431.1 and med-atorvastatin at 431.6), and
+     the page opened exactly that:
+       centre kicker  2016-09-14 · analysis     centre heading  Lipid panel
+       records row    obs-lipids-2016 "on"      readout         2016-09-14 · 55 y
+       current marks  ["obs-lipids-2016"] only
+  2) click at 70 % and at 95 %, in the band right of the last record:
+       x = 892  -> readout 2028-03-01 · 67 y   centre "NO RECORD ON THIS DATE",
+                   panel heading 2028-03-01, panel forecast "TODAY · 2028-03-01
+                   74.0 years", "21 WHAT MOVES IT / age 67 / 2028-03-01 · profile"
+       x = 1207 -> readout 2057-09-29 · 96 y   centre "NO RECORD ON THIS DATE",
+                   panel heading 2057-09-29
+     Neither lands on today's summary (2026-12-02), and the projection is read
+     at the selected age: rule 7's band still sets the date.
+  Cross-checks:
+     x = 766 (60 %)            -> 2027-03-01, empty day, no marker current
+     a 2023-band tick (x 484)  -> opens proc-colonoscopy-2023 (2023-05-16), not
+                                  the tick's month start: ticks no longer select
+     2 px right of the ALT marker (x 734, strip row) -> opens enc-cardiology-2026
+                                  (2026-11-19), a record: a click that misses a
+                                  marker never shows "no record on this date"
+
+THE TWO FINDINGS OF THE LAST REVIEW, RE-CHECKED ON THIS HEAD
+  1. docs/components/timeline.md IS in the diff now. `git diff 1e5207c 8b5a086`
+     touches body/index.html, case.html, docs/components/timeline.md, index.html,
+     scripts/timeline-player.test.ts. "What it is", rule 5, rule 7 and scenario 7
+     were rewritten to the delivered behaviour: among the records a click opens
+     the nearest one, right of the last record it picks the day and the panel
+     reads the projection at that age. The page matches the text (above).
+  2. The 2026..2065 band is a live control again: 70 % and 95 % set 2028-03-01 and
+     2057-09-29, and the panel's date and forecast follow (measured above).
+
+OTHER CHECKS ON THE HEAD
+  bun run test          965 pass, 0 fail, 6465 expect() calls, 48 files
+                        (the body's "964 pass" is the pre-rebase count)
+  bun run check:case    "the published case page is current at both addresses
+                        (303359 bytes)"
+  branch name           fix/SCRUM-70_timeline-click-nearest - valid
+                        (bun scripts/check-branch-name.ts)
+  review gate           47c62a889438c593 vs a verdict on 8e1443eaeab1fa10 -> red
+                        until this verdict is recorded (which is what this run does)
+
+NON-BLOCKING, FOR THE RECORD (none of them changes the verdict)
+  + the PR body still describes the first pass: "any click on the strip opens the
+    nearest record", "90 % opened 2026-11-24 · summary", "59 markers", "964 pass".
+    At 90 % the page now sets the day; the document holds 66 records and the
+    suite 965 tests. The normative doc is right; the handoff prose is stale.
+  + timeline.md scenario 6 still prints "2026-11-23" as the panel's right end;
+    that was today when the row was written. Measured 2026-12-02.
+  + RECORDS and TL.records are assigned in buildTimeline and never read; the
+    handler reads TL.marks.
+  + the nearest-record distance uses xOf(m.at) and ignores the +-8 px fan, so a
+    click 2 px right of the ALT marker opens its neighbour (2026-11-19) rather
+    than the record aimed at.
+  + the new unit test asserts three source strings ('selectDate(best.at, best.id)',
+    'if (e.target.closest(".mark")) return;', 'const list = TL.marks || [];');
+    a handler that snapped to the farthest record would still pass it.
+  + in the month window dateAtX returns the first of the month (~10.5 px per
+    month at 1280 px), so "the day under the pointer" is month-resolution there;
+    in the year band it computes the day.
+
+VERDICT: passed.
+  Scenarios 5, 6 and 7 of docs/components/timeline.md pass on a page rendered by
+  the skill in an empty room from this head, the two findings of the previous
+  review are both fixed on the page and in the document, and the pixel-miss bug
+  the card was opened for is gone: a click that misses a marker by 2 px opens a
+  record, and "no record on this date" only appears where a reader asked for a
+  day with no record.
+
+ARTIFACTS
+  review/artifacts/2026-12-02/timeline-scenarios-scrum70b-r3.log   (this file)
+  review/artifacts/2026-12-02/scrum70b-01-band-70pct-2028-03-01.png
+  review/artifacts/2026-12-02/scrum70b-02-alt-2026-10-21-marker.png

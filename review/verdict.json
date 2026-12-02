@@ -1,14 +1,13 @@
 {
   "reviewer": "lia",
-  "when": "2026-12-02T00:09:51.551Z",
+  "when": "2026-12-02T07:55:01.282Z",
   "passed": true,
-  "conclusions": "Both defects the first review recorded are gone, and the card's steps 2 and 3 hold in the built page. The page I looked at is dist/demo.html at fdf78c6, 301432 bytes, sha256 3376eddb, opened over file:// in the Hermes browser at 1280x577 with zero JS console messages and zero errors; the before/after count comes from a rebuilt 752cdde, 296978 bytes, sha256 d1fa0e27. Typecheck now compiles: REQUIRED_FIELDS carries immunization, device and allergy, and src/events.test.ts holds every kind to its row, so the model can no longer lose a kind without a test going red — 965 tests pass, 0 fail, lint 1 pre-existing warning, check:demo and check:case both current. The hearing aid now opens as RECORD with DEVICE ACTIVE, its text, WHERE IT CAME FROM with open the document to the audiology report, then THE THING ITSELF with the datasheet link to https://example.org/datasheets/8ch-bte-hearing-aid, then LINKED ITEMS treated_by and derived_from — the datasheet is drawn, under a heading that cannot be confused with the source document, which was the layout question the design artifact left open and the implementer answered in the template. The 2025-10-20 influenza dose opens as RECORD with IMMUNIZATION, its note, WHERE IT CAME FROM to the 2024-10-15 vaccination record and LINKED ITEMS derived_from that record, and carries no thing-itself block because it has no link of its own. The penicillin allergy opens as RECORD with ALLERGY ACTIVE and its rash note, not as a diagnosis. The list reads 2025: 2 records, 2024: 6, 2019: 9, 2009: 3. The negative check: 66 .srow rows and 66 #tl .mark markers against 59 and 59 at 752cdde, the rise exactly the seven records the document adds — 3 immunizations, 1 device, 1 allergy, 2 conditions — with rows by kind analysis 27, visit 10, diagnosis 5, medication 5, procedure 2, immunization 3, device 1, allergy 1, summary 11, today 1, so ROW_KIND drops no new kind and nothing is silently missing from a row, a marker or a panel.",
-  "surface": "8e1443eaeab1fa10",
-  "tested_sha": "fdf78c6f04a95c59f738cbe41dc8490a79e40333",
+  "conclusions": "Scenarios 5-7 of docs/components/timeline.md pass on a page rendered by 1M_kg_skill@30d8971 from this head (72 nodes/80 edges, 303867 bytes, sha256 70893a15, 1280 px, 0 in-page JS errors): 66 markers against 66 record rows with identical id sets and same-day records fanned (2012-03-14 x5); a real pointer click on the ALT 2026-10-21 marker opens the analysis with its row marked, the panel at 2026-10-21 -> 2026-12-02 and a 9x9 accent marker as the only current one; the bare strip at a third of the width opens the nearest record (obs-lipids-2016 at 1 px), and the band right of the last record sets the day it landed on: 70 % -> 2028-03-01 and 95 % -> 2057-09-29, neither of them today, with the panel date and forecast read at that age (age 67 shown), so rule 7 holds again. Both findings of the previous review are fixed: documents/components/timeline.md is in the diff and matches the page, and the 2026-2065 band is a live control. A click 2 px off a marker opens a record, never \"no record on this date\". bun run test 965 pass / 0 fail, check:case current at 303359 bytes, branch name valid.",
+  "surface": "47c62a889438c593",
+  "tested_sha": "8b5a08643aab83b323a81ec954c54981de6d4bc5",
   "artifacts": [
-    "review/artifacts/2026-12-02/scrum79-node-kinds.log",
-    "review/artifacts/2026-12-02/scrum79-01-immunization-2025.png",
-    "review/artifacts/2026-12-02/scrum79-02-device-datasheet.png",
-    "review/artifacts/2026-12-02/scrum79-03-allergy-record.png"
+    "review/artifacts/2026-12-02/timeline-scenarios-scrum70b-r3.log",
+    "review/artifacts/2026-12-02/scrum70b-01-band-70pct-2028-03-01.png",
+    "review/artifacts/2026-12-02/scrum70b-02-alt-2026-10-21-marker.png"
   ]
 }
