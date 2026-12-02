@@ -17,6 +17,7 @@ let passed: boolean | undefined
 const conclusions: string[] = []
 const artifacts: string[] = []
 let named = ''
+let authorNamed = ''
 
 for (let i = 0; i < args.length; i++) {
   const arg = args[i]
@@ -25,8 +26,12 @@ for (let i = 0; i < args.length; i++) {
   else if (arg === '--conclusions') conclusions.push(args[++i] ?? '')
   else if (arg === '--artifact') artifacts.push(args[++i] ?? '')
   else if (arg === '--reviewer') named = args[++i] ?? ''
+  else if (arg === '--author') authorNamed = args[++i] ?? ''
   else if (arg === '--help' || arg === '-h') {
-    console.log('usage: bun scripts/review.ts (--pass|--fail) --conclusions "..." [--reviewer NAME] [--artifact PATH]...')
+    console.log(
+    'usage: bun scripts/review.ts (--pass|--fail) --conclusions "..." [--reviewer NAME] [--author NAME] ' +
+      '[--artifact PATH]...',
+  )
     process.exit(0)
   } else {
     console.error(`unknown argument: ${arg}`)
@@ -66,7 +71,26 @@ const tested = (() => {
   }
 })()
 
+const author = (() => {
+  if (authorNamed) return authorNamed
+  if (process.env.KG_AUTHOR) return process.env.KG_AUTHOR
+  try {
+    return execFileSync('git', ['log', '-1', '--format=%an'], { encoding: 'utf8' }).trim() || 'unknown'
+  } catch {
+    return 'unknown'
+  }
+})()
+if (author.trim().toLowerCase() === reviewer.trim().toLowerCase()) {
+  console.error(
+    `the reviewer is the author (both "${reviewer}"): the gate exists so someone else walks the page. ` +
+      'Pass --reviewer NAME with the agent that actually looked, or --author NAME if this build carries ' +
+      'another name.',
+  )
+  process.exit(2)
+}
+
 const verdict = {
+  author,
   reviewer,
   when: new Date().toISOString(),
   passed,

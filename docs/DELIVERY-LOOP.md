@@ -42,7 +42,22 @@ Rules that make it a loop and not a queue with extra steps:
    approved it (ring: `mex → lia → right → mex`).
 5. **`done` is a platform fact, not a claim.** Card goes `done` only after the merge commit is on
    `main` and the sync has moved the Jira issue to Done.
-6. **A UI card is written against a wireframe, not against a plan.** The card names the exact
+6. **A finished card rebuilds the demo the owner opens.** `dist/demo.html` in the repo's main
+   worktree is the surface the owner looks at — `file:///…/1M_kg_health_webapp/dist/demo.html`, the
+   path he has been handed. It is a build artifact and is not tracked, so neither a merge nor a
+   `git pull` refreshes it: a card that is `done` and a file that still shows last week's page is what
+   "nothing was delivered" looks like from his side. So every card ends with the build, in this order,
+   and the PR body quotes the artifact it produced:
+   ```
+   git fetch origin && git checkout main && git pull --ff-only
+   bun install && bun run build:demo && bun run build:case
+   ```
+   Then check the stamp moved (`grep -o 'kg-build" content="[^"]*"' dist/demo.html`) and that
+   `dist/demo.html`'s size differs from what it was before. A stale artifact opens perfectly and reads
+   as a successful build, which is why the stamp and the size are both read. Work done on a branch is
+   rebuilt on `main` after the merge, never only in a worktree — a build in `.worktrees/<card>/dist/`
+   is a file the owner will never open.
+7. **A UI card is written against a wireframe, not against a plan.** The card names the exact
    wireframe file(s) it implements, by path; its PR attaches a screenshot of the built page beside
    that wireframe (G4 reads both); and anything the wireframe does not settle is a comment on the
    card, not a layout the worker invents. A card that cites only `PLAN-health` for its layout does

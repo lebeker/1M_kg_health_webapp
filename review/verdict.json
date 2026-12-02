@@ -1,13 +1,16 @@
 {
+  "author": "default",
   "reviewer": "lia",
-  "when": "2026-12-02T07:55:01.282Z",
+  "when": "2026-12-02T09:25:59.321Z",
   "passed": true,
-  "conclusions": "Scenarios 5-7 of docs/components/timeline.md pass on a page rendered by 1M_kg_skill@30d8971 from this head (72 nodes/80 edges, 303867 bytes, sha256 70893a15, 1280 px, 0 in-page JS errors): 66 markers against 66 record rows with identical id sets and same-day records fanned (2012-03-14 x5); a real pointer click on the ALT 2026-10-21 marker opens the analysis with its row marked, the panel at 2026-10-21 -> 2026-12-02 and a 9x9 accent marker as the only current one; the bare strip at a third of the width opens the nearest record (obs-lipids-2016 at 1 px), and the band right of the last record sets the day it landed on: 70 % -> 2028-03-01 and 95 % -> 2057-09-29, neither of them today, with the panel date and forecast read at that age (age 67 shown), so rule 7 holds again. Both findings of the previous review are fixed: documents/components/timeline.md is in the diff and matches the page, and the 2026-2065 band is a live control. A click 2 px off a marker opens a record, never \"no record on this date\". bun run test 965 pass / 0 fail, check:case current at 303359 bytes, branch name valid.",
-  "surface": "47c62a889438c593",
-  "tested_sha": "8b5a08643aab83b323a81ec954c54981de6d4bc5",
+  "conclusions": "Scenarios 1-6 of docs/components/record-list.md plus the SCRUM-77 profile hold on dist/demo.html built from this head (307097 bytes, sha256 1e4c66d1, 1280 px, 0 js errors), counted by getComputedStyle, not el.hidden: today 66 painted rows with no scope note; Colonoscopy with polypectomy 3 of 66, all 2023-05-16, note reads 3 of 66; Hypertension, stage 1 37 of 66 with the colonoscopy absent; show everything back to 66 with the today summary; a year row (annual:2019) widens to 66 again; collapse takes the records column to a 43 px rail, widens the centre 585 to 696 and the rail's own control restores 235 px and 66 rows. The profile has 0 input/select/textarea/contenteditable, and prints sex male, birth year 1961 from meta.profile with smoker 'not recorded' because the document is silent. bun run test 967 pass / 0 fail, check:case current, branch name valid. One doc caveat, not a defect: scenario 5's year row cannot be clicked while narrowed because a year row is a summary node and the filter hides it - the widening itself is verified.",
+  "surface": "5aebcfa06d6153c1",
+  "tested_sha": "d9a31cdb2856a8b61c886251178a5461d63f4a4b",
   "artifacts": [
-    "review/artifacts/2026-12-02/timeline-scenarios-scrum70b-r3.log",
-    "review/artifacts/2026-12-02/scrum70b-01-band-70pct-2028-03-01.png",
-    "review/artifacts/2026-12-02/scrum70b-02-alt-2026-10-21-marker.png"
+    "review/artifacts/2026-12-02/scrum76-scenarios-lia.log",
+    "review/artifacts/2026-12-02/scrum76-01-list-collapsed-rail.png",
+    "review/artifacts/2026-12-02/scrum76-02-colonoscopy-3of66.png",
+    "review/artifacts/2026-12-02/scrum76-03-today-66.png",
+    "review/artifacts/2026-12-02/scrum77-04-profile-read-only.png"
   ]
 }
