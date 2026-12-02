@@ -14,6 +14,9 @@ passing a `summary` node** — one breadth-first walk over the document's own ed
 generated row (today, a year) is the general view and shows all of them again, so one control serves
 both intentions: *what is this about* and *what do I have*.
 
+While a stored record is current, the narrowed list offers no generated row at all — today and the
+eleven year summaries are hidden by the same filter, so *show everything* is the only way back to them.
+
 Why the walk skips summaries: a summary is the connector that touches every thread by construction, so
 a path through one says nothing about the relation of two records. Why it does **not** skip documents:
 a document is evidence, not a wildcard — a cardiologist's conclusion about blood pressure belongs to
@@ -48,5 +51,6 @@ difference between a helpful narrowing and a page that appears to have lost data
 | 2 | open `Colonoscopy with polypectomy` | note reads `3 of 66`; three rows, all 2023; no year header left dangling |
 | 3 | open `Hypertension, stage 1` | note reads `37 of 66`; the colonoscopy is **not** in the list |
 | 4 | click *show everything* in the note | all rows return, the note disappears, the centre is the today summary |
-| 5 | click a record from a narrowed list, then a year row | the list re-scopes to the new record, then widens to the whole document |
-| 6 | click *collapse the records list* | the column keeps its plate and the centre widens; collapsing is not closing |
+| 5 | open `Hypertension, stage 1`, then click `Metformin 1000 mg…` in the narrowed list | the list re-scopes to the new record (`37 of 66`); no year row is offered — the narrowing hides all 11 |
+| 6 | click *show everything*, then the year row `2019: 9 records` | the list is the whole document, and the year row gives the annual summary |
+| 7 | click *collapse the records list* | the column keeps its plate and the centre widens; collapsing is not closing |
