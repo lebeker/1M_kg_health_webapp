@@ -3,6 +3,7 @@ import { HEALTH_EVENT_KINDS, HEALTH_KINDS, validateKg } from '../scripts/lib/kg-
 import {
   EVENT_KINDS,
   EVENT_STATUSES,
+  REQUIRED_FIELDS,
   EventModelError,
   eventAnchor,
   createEvent,
@@ -172,6 +173,11 @@ describe('reading events out of a document', () => {
       { id: 'obs-1', kind: 'observation', when: '2026-11-12', value: 4.9, unit: 'mmol/L', source: 'doc-1' },
     ],
   }
+
+  test('every event kind has its own required-field row, and no row is orphaned', () => {
+    expect(Object.keys(REQUIRED_FIELDS).sort()).toEqual([...EVENT_KINDS].sort())
+    for (const kind of EVENT_KINDS) expect(REQUIRED_FIELDS[kind]).toContain('when')
+  })
 
   test('only the event kinds come out, in document order', () => {
     expect(eventsOf(doc).map((event) => event.id)).toEqual(['doc-1', 'cond-1', 'obs-1'])

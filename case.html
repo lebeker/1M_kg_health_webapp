@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-11-24T20:15:42Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T00:06:17Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -520,7 +520,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-11-24T20:15:42Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T00:06:17Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -4000,6 +4000,13 @@ function renderRecord(body, node, row, context) {
       body.appendChild(mk("div", "mgap", "the document it names is not in this file"));
     } else {
       body.appendChild(mk("div", "mgap", "no document is named for this record"));
+    }
+    /* a record may carry its own reference — a device's datasheet is the one that matters, because the
+       limits it imposes are the only thing a reader needs from it and the paper it came from does not
+       carry them. Printed under its own heading, never as "the document", so the two can never be confused. */
+    if (node.link) {
+      body.appendChild(mk("div", "msec", "the thing itself"));
+      body.appendChild(linkEl(String(node.kind === "device" ? "the datasheet" : "the reference"), String(node.link)));
     }
     body.appendChild(mk("div", "msec", "linked items"));
     body.appendChild(linkedList(node, context));

@@ -71,6 +71,9 @@ export const REQUIRED_FIELDS: Record<EventKind, readonly string[]> = {
   procedure: ['id', 'when', 'source'],
   encounter: ['id', 'when', 'source'],
   document: ['id', 'when'],
+  immunization: ['id', 'when', 'source'],
+  device: ['id', 'when', 'source'],
+  allergy: ['id', 'when', 'status', 'source'],
 }
 
 /** The model's own refusal. Thrown by `createEvent`, never by reading a document. */
