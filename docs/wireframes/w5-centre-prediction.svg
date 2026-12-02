@@ -6,7 +6,7 @@
   <rect x="20" y="66" width="960" height="674" rx="10" fill="#0f141b" stroke="#2a333d"/>
 
   <!-- header -->
-  <text x="40" y="94" fill="#6d7d8c" font-size="9">2021-04-08 · PREDICTION · from “cardiology visit, 04.2021”</text>
+  <text x="40" y="94" fill="#6d7d8c" font-size="9">2021-04-08 · PREDICTION · from “cardiology visit, 04.2021” · opened by the ↗ at the end of its row in 21</text>
   <text x="40" y="122" fill="#e7eef6" font-size="19" font-weight="600">type 2 diabetes</text>
   <rect x="40" y="132" width="86" height="18" rx="9" fill="#1b232c" stroke="#3d4a57"/>
   <text x="83" y="145" fill="#cbd6e2" font-size="9" text-anchor="middle">confirmed</text>
@@ -14,7 +14,7 @@
   <text x="198" y="145" fill="#cbd6e2" font-size="9" text-anchor="middle">multiplier · ×1.25</text>
   <text x="272" y="145" fill="#7d8e9e" font-size="9">3 papers · 2 inputs</text>
 
-  <text x="944" y="112" fill="#c9a04a" font-size="20" text-anchor="end">±1.6 yr</text>
+  <text x="944" y="112" fill="#c9a04a" font-size="20" text-anchor="end">−1.6 yr</text>
   <text x="944" y="130" fill="#7d8e9e" font-size="9" text-anchor="end">what this prediction costs the number</text>
   <text x="944" y="148" fill="#9fb0c0" font-size="9" text-anchor="end">off → 72.3 · on → 70.7 as of 2026-12-02</text>
 
@@ -62,7 +62,7 @@
   <!-- inputs -->
   <text x="40" y="400" fill="#8fc0ff" font-size="10" font-weight="600">what it reads — the sub-items of this row, in place</text>
   <g font-size="10">
-    <circle cx="52" cy="422" r="4.5" fill="none" stroke="#63ae7a" stroke-width="1.4"/>
+    <circle cx="52" cy="422" r="4" fill="#63ae7a"/>
     <text x="66" y="425" fill="#c3d2e0">diagnosis · type 2 diabetes · 2021-04-08</text>
     <text x="420" y="425" fill="#7d8e9e" font-size="9">the lever — switching it off switches this prediction off</text>
     <text x="944" y="425" fill="#8fc0ff" font-size="9" text-anchor="end">open →</text>
