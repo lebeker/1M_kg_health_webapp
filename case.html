@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-02T09:37:12Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T10:56:26Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -255,16 +255,65 @@
   #stateRows .scope .scopewhy { color:#8ba0b4; }
   #stateRows .scope .scopeback { margin-top:5px; font:inherit; color:#8fc0ff; background:none;
     border:0; padding:0; cursor:pointer; text-decoration:underline; }
-  /* widgets 20/21: the curve, the groups, and the short/wide pair (SCRUM-75/81) */
-  #rightBody .rpchart { margin:6px 0 4px; }
+  /* widgets 20/21: the curve, the groups, and the mini-accordion (SCRUM-75/81)
+     The accordion is inside widget 20 — two cells, numbers and chart, in a row at a FIXED height.
+     A click on the short cell's button trades the widths; nothing is shown or hidden, so the panel
+     never jumps. Under 420 px the block itself stacks and the numbers go inline (variant #3).
+     Drawn in docs/wireframes/w1-mini-accordion.svg — this CSS is the drawing, not an interpretation. */
+  #rightBody .rpchart { margin:5px 0 2px; }
   #rightBody .rpchart svg { display:block; }
-  /* short keeps a square of the curve, not a hidden one: the shape is the part that reads at a glance */
-  #rightBody .rpsec[data-form="short"] .rpchart svg { max-width:104px; }
-  #rightBody .rpsec[data-form="short"] .rpgroups { display:none; }
-  #rightBody .rpsec[data-form="short"] .rpcmp { gap:2px; }
-  #rightBody .rpmini { margin-left:auto; font:inherit; font-size:11px; line-height:1; color:#8ba0b4;
-    background:none; border:1px solid #2a333d; border-radius:4px; padding:2px 5px; cursor:pointer; }
-  #rightBody .rpmini:hover { color:#e7eef6; border-color:#3d4a57; }
+  #rightBody .rpfc { display:flex; gap:8px; align-items:stretch; height:178px; }
+  #rightBody .rpfc[data-layout="col"] { display:block; height:auto; }
+  #rightBody .rpcell { min-width:0; display:flex; flex-direction:column; overflow:hidden;
+    background:#0b0f14; border:1px solid #243040; border-radius:7px; padding:6px 8px 7px; }
+  #rightBody .rpfc[data-layout="row"][data-form="numbers"] .rpcell-num { flex:62 1 0; }
+  #rightBody .rpfc[data-layout="row"][data-form="numbers"] .rpcell-chart { flex:38 1 0; }
+  #rightBody .rpfc[data-layout="row"][data-form="chart"] .rpcell-num { flex:38 1 0; }
+  #rightBody .rpfc[data-layout="row"][data-form="chart"] .rpcell-chart { flex:62 1 0; }
+  /* the wide cell is the one drawn in blue; the short one is dimmed, which is what "emphasis by
+     width" looks like when the widths already say it */
+  #rightBody .rpfc[data-layout="row"][data-form="numbers"] .rpcell-num,
+  #rightBody .rpfc[data-layout="row"][data-form="chart"] .rpcell-chart { border-color:#8fc0ff; }
+  #rightBody .rpfc[data-layout="col"] .rpcell { border:0; background:none; padding:0; }
+  #rightBody .rpfc[data-layout="col"] .rpcell + .rpcell { margin-top:8px; }
+  #rightBody .rpcell-h { display:flex; align-items:center; gap:6px; margin:0 0 3px; min-height:0; }
+  #rightBody .rpcell-t { font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:#6f7f90; }
+  /* the button: 28x28, radius 7, on the SHORT cell only — the wide cell carries none */
+  #rightBody .rpbtn { margin-left:auto; width:28px; height:28px; padding:0; flex:0 0 auto;
+    display:grid; place-items:center; border:1px solid #3d4a57; border-radius:7px;
+    background:#1b232c; color:#cbd6e2; cursor:pointer; }
+  #rightBody .rpbtn:hover { background:#16304d; border-color:#8fc0ff; color:#ffffff; }
+  #rightBody .rpbtn:focus-visible { outline:2px solid #8fc0ff; outline-offset:3px; }
+  #rightBody .rpbtn:active { background:#0b0f14; border-color:#8fc0ff; color:#8fc0ff; }
+  #rightBody .rpfc[data-form="numbers"] .rpcell-num .rpbtn,
+  #rightBody .rpfc[data-form="chart"] .rpcell-chart .rpbtn,
+  #rightBody .rpfc[data-layout="col"] .rpbtn { display:none; }
+  /* numbers: #1 wide (a row, a label above each value), #2 short (vertical), #3 inline (no labels) */
+  #rightBody .rpnum { display:grid; gap:6px; }
+  #rightBody .rpfc[data-form="numbers"] .rpnum { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+  /* the divider is the second column's own border: an empty grid track would collapse to 1 px and
+     swallow the “now” label, which is exactly what happened the first time */
+  #rightBody .rpfc[data-form="numbers"] .rpnum-c + .rpnum-c { border-left:1px solid #243040; padding-left:10px; }
+  #rightBody .rpfc[data-form="numbers"] .rpnum .rparrow { display:none; }
+  #rightBody .rpnum-c { min-width:0; }
+  #rightBody .rpnum .rptag { display:block; font-size:8.5px; letter-spacing:.05em;
+    text-transform:uppercase; color:#8fa2b5; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #rightBody .rpnum .rpval { font-size:26px; font-weight:600; color:#eef4fa; font-variant-numeric:tabular-nums; }
+  #rightBody .rpfc[data-form="chart"] .rpnum { gap:2px; }
+  #rightBody .rpfc[data-form="chart"] .rpnum .rpval { font-size:20px; }
+  #rightBody .rpfc[data-layout="col"] .rpnum { display:flex; align-items:baseline; gap:6px; }
+  #rightBody .rpfc[data-layout="col"] .rpnum .rptag { display:none; }
+  #rightBody .rpfc[data-layout="col"] .rpnum .rparrow { display:inline; color:#6d7d8c; }
+  #rightBody .rpfc[data-layout="col"] .rpnum .rpval { font-size:22px; }
+  #rightBody .rpfc .rpdelta { margin:6px 0 0; }
+  #rightBody .rpfc .rpnote { margin:auto 0 0; }
+  /* in the row the number sits in the middle of its cell, and the long note belongs to the chart
+     only while the chart is the wide half — in the thumbnail it would eat the curve */
+  #rightBody .rpfc[data-layout="row"] .rpcell-num { justify-content:center; }
+  #rightBody .rpfc[data-form="numbers"] .rpcell-chart .rpnote { display:none; }
+  #rightBody .rpfc[data-form="numbers"] .rpcell-chart .rpchart { margin-top:auto; margin-bottom:auto; }
+  #rightBody .rpcell-chart .rpchart { flex:1 1 auto; display:flex; min-height:0; }
+  #rightBody .rpcell-chart .rpchart svg { width:100%; height:100%; }
   #rightBody .rpgroups { margin:6px 0 2px; }
   #rightBody .rpgroup { display:grid; grid-template-columns:14px 1fr auto auto; gap:6px;
     align-items:baseline; padding:4px 0; border-bottom:1px solid #171e26; }
@@ -550,7 +599,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-02T09:37:12Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T10:56:26Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -4511,6 +4560,51 @@ function rpGroundsCell(row, value, key) {
    so the shape of the threat reads before the axis does. Age zero is the left edge and the last
    plotted age the right, because a curve that starts at the reader's age hides the part they
    already lived. */
+/* The expand button, exactly as drawn in docs/wireframes/w1-mini-accordion.svg: a 28px box, a real
+   <button>, and a DRAWN icon — one line with two arrowheads pointing outward, never a glyph. It sits
+   on the SHORT cell only: the wide cell carries no control, so the row always has exactly one button
+   and it always points at the half the reader would want next. */
+function expandButton(what, onClick) {
+  const b = mk("button", "rpbtn");
+  b.type = "button";
+  b.title = "expand " + what;
+  b.setAttribute("aria-label", "expand " + what);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.9");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  ["M2 12h20", "m18 8 4 4-4 4", "m6 8-4 4 4 4"].forEach(d => {
+    const p = document.createElementNS(NS, "path");
+    p.setAttribute("d", d);
+    svg.appendChild(p);
+  });
+  b.appendChild(svg);
+  b.onclick = e => { e.stopPropagation(); onClick(); };
+  return b;
+}
+
+/* The block decides its own layout from its own width, never the window's — the same 340 px panel is
+   one thing maximised and another beside an open story. 420 px is where variant #1's two labelled
+   values stop fitting side by side; below it the cells stack and the numbers go inline. The real
+   panel is ~400 px, so the row is the normal case and the column is the narrow one. */
+function watchWidth(el) {
+  const apply = w => { el.dataset.layout = w && w < 340 ? "col" : "row"; };
+  apply(el.getBoundingClientRect().width);
+  if (typeof ResizeObserver === "function") {
+    const ro = new ResizeObserver(entries => {
+      for (const e of entries) apply(e.contentRect.width);
+    });
+    ro.observe(el);
+  }
+}
+
 function prognosisChart(f, panel) {
   const W = 236, H = 92, padX = 3, padY = 4;
   const NS = "http://www.w3.org/2000/svg";
@@ -4666,51 +4760,72 @@ function renderRightPanel() {
     const h = mk("h3");
     h.appendChild(mk("i", "", String(sec.n)));
     h.appendChild(mk("span", "", sec.title));
-    /* the mini-accordion (SCRUM-81): 20 and 21 sit in a row and only one of them is wide at a time.
-       Wide draws the curve and the rows; short keeps the numbers, which are the part a collapsed
-       panel already shows. The choice is view state and survives until the page is reloaded. */
-    if (sec.key === "forecast" || sec.key === "moves") {
-      const wide = (state.rpWide || "forecast") === sec.key;
-      section.dataset.form = wide ? "wide" : "short";
-      const flip = mk("button", "rpmini", wide ? "\u2013" : "\u25a1");
-      flip.type = "button";
-      flip.title = wide ? "shorten this widget" : "widen this widget";
-      flip.setAttribute("aria-label", (wide ? "shorten " : "widen ") + sec.title.toLowerCase());
-      flip.onclick = e => {
-        e.stopPropagation();
-        state.rpWide = state.rpWide === sec.key ? (sec.key === "forecast" ? "moves" : "forecast") : sec.key;
-        renderRightPanel();
-      };
-      h.appendChild(flip);
-    }
     section.appendChild(h);
 
     if (sec.key === "forecast") {
       const f = panel.sections.forecast;
-      const cmp = mk("div", "rpcmp");
-      [["then", f.then], ...(panel.past ? [["now", f.now]] : [])].forEach(([key, state]) => {
-        const col = mk("div", "rpcol " + key);
-        col.dataset.state = key;
-        col.appendChild(mk("span", "rptag",
+      /* the mini-accordion (SCRUM-81, drawn in docs/wireframes/w1-mini-accordion.svg): ONE block,
+         two cells — numbers and chart — in a row at a fixed height. The expand button on the SHORT
+         cell trades their widths; it never shows or hides a cell and the row never changes height.
+         Under 420 px of the block's own width two labelled values stop fitting, so the cells stack
+         and the numbers go inline without labels (variant #3). Measured, not tabbed. */
+      const fc = mk("div", "rpfc");
+      fc.dataset.form = state.rpForm === "chart" ? "chart" : "numbers";
+      fc.dataset.layout = "row";
+
+      const cell = (key, title) => {
+        const c = mk("div", "rpcell rpcell-" + key);
+        const head = mk("div", "rpcell-h");
+        head.appendChild(mk("span", "rpcell-t", title));
+        head.appendChild(expandButton("the " + title, () => {
+          if (fc.dataset.form === key) return;
+          fc.dataset.form = key;
+          state.rpForm = key;
+          const again = c.querySelector(".rpbtn");
+          if (again) again.focus();
+        }));
+        c.appendChild(head);
+        c.addEventListener("dblclick", () => {
+          if (fc.dataset.layout !== "row" || fc.dataset.form === key) return;
+          fc.dataset.form = key;
+          state.rpForm = key;
+        });
+        return c;
+      };
+
+      const numCell = cell("num", "numbers");
+      const nums = mk("div", "rpnum");
+      [["then", f.then], ...(panel.past ? [["now", f.now]] : [])].forEach(([key, st], i) => {
+        if (i) nums.appendChild(mk("span", "rparrow", "\u2192"));
+        const c = mk("div", "rpnum-c");
+        c.dataset.state = key;
+        c.appendChild(mk("span", "rptag",
           panel.past ? (key === "then" ? "then \u00b7 " + panel.asOf : "now \u00b7 " + panel.today)
                      : "today \u00b7 " + panel.asOf));
-        if (state.available) {
-          col.appendChild(mk("b", "rpval", state.years.toFixed(1)));
-          col.appendChild(mk("span", "rpun", "years"));
+        if (st.available) {
+          c.appendChild(mk("b", "rpval", st.years.toFixed(1)));
+          c.appendChild(mk("span", "rpun", "years"));
         } else {
-          col.appendChild(mk("span", "rpdatanone", "not enough data"));
+          c.appendChild(mk("span", "rpdatanone", "not enough data"));
         }
-        cmp.appendChild(col);
+        nums.appendChild(c);
       });
-      section.appendChild(cmp);
+      numCell.appendChild(nums);
       if (panel.past) {
         const d = mk("p", "rpdelta");
         d.appendChild(mk("b", "", f.delta.total));
         if (f.delta.because) d.appendChild(mk("span", "", f.delta.because));
-        section.appendChild(d);
+        numCell.appendChild(d);
       }
-      if (f.then && f.then.curve && f.then.curve.length) section.appendChild(prognosisChart(f, panel));
-      section.appendChild(mk("p", "rpnote", f.note));
+
+      const chCell = cell("chart", "chart");
+      if (f.then && f.then.curve && f.then.curve.length) chCell.appendChild(prognosisChart(f, panel));
+      chCell.appendChild(mk("p", "rpnote", f.note));
+
+      fc.appendChild(numCell);
+      fc.appendChild(chCell);
+      section.appendChild(fc);
+      watchWidth(fc);
     } else if (sec.key === "moves") {
       /* widget 21: the factors the estimate is explained by — LDL, blood pressure, age, statin,
          smoking, steps — each with what the document says about it and the record it says it in,
