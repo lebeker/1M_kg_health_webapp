@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 700" width="980" height="700" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
+  <rect width="980" height="700" fill="#0d1117"/>
+  <text x="20" y="28" fill="#e7eef6" font-size="15" font-weight="600">W3 · “what moves it” — a grouped, collapsible list with sub-elements</text>
+  <text x="20" y="47" fill="#8ba0b4">Group = one prognosis. Child = one input it reads: a diagnosis, a profile property, a measurement. Both switchable; a child switch removes that input from that group only.</text>
+
+  <rect x="20" y="66" width="620" height="470" rx="8" fill="#11161d" stroke="#2a333d"/>
+  <text x="34" y="90" fill="#cbd6e2" font-size="11">21 · what moves it</text>
+  <text x="34" y="108" fill="#93a4b5" font-size="10">today · 2026-12-02</text>
+
+  <!-- column headers -->
+  <g fill="#6d7d8c" font-size="9">
+    <text x="34" y="134">GROUP / INPUT</text><text x="500" y="134">EFFECT</text><text x="560" y="134">UNIT</text>
+  </g>
+  <line x1="34" y1="140" x2="626" y2="140" stroke="#243040"/>
+
+  <!-- group 1 expanded: background -->
+  <g>
+    <text x="34" y="164" fill="#8ba0b4" font-size="11">▾</text>
+    <circle cx="56" cy="160" r="5" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+    <text x="68" y="164" fill="#dbe6f1" font-size="11">background survival — Gompertz–Makeham</text>
+    <text x="556" y="164" fill="#8ba0b4" font-size="11" text-anchor="end">±0.0</text>
+    <text x="570" y="164" fill="#7d8e9e" font-size="9">base</text>
+    <!-- children -->
+    <g fill="#9fb0c0" font-size="10">
+      <text x="80" y="186">⚪ sex</text><text x="240" y="186" fill="#7d8e9e">document · meta.profile.sex</text><text x="556" y="186" text-anchor="end">male</text><text x="570" y="186" fill="#8ba0b4" font-size="9">table 74</text>
+      <text x="80" y="204">⚪ year of birth</text><text x="240" y="204" fill="#7d8e9e">document · meta.profile.year_of_birth</text><text x="556" y="204" text-anchor="end">1961</text>
+      <text x="80" y="222">⚪ region</text><text x="240" y="222" fill="#7d8e9e">not recorded</text><text x="556" y="222" text-anchor="end" fill="#8a7a4a">—</text>
+    </g>
+  </g>
+
+  <!-- group 2 collapsed -->
+  <line x1="34" y1="238" x2="626" y2="238" stroke="#171e26"/>
+  <text x="34" y="260" fill="#8ba0b4" font-size="11">▸</text>
+  <circle cx="56" cy="256" r="5" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+  <text x="68" y="260" fill="#dbe6f1" font-size="11">raised blood pressure, stage 1</text>
+  <text x="556" y="260" fill="#c9a04a" font-size="11" text-anchor="end">+1.0</text>
+  <text x="570" y="260" fill="#7d8e9e" font-size="9">years lost</text>
+
+  <!-- group 3 expanded: diabetes with children -->
+  <line x1="34" y1="276" x2="626" y2="276" stroke="#171e26"/>
+  <text x="34" y="298" fill="#8ba0b4" font-size="11">▾</text>
+  <circle cx="56" cy="294" r="5" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+  <text x="68" y="298" fill="#dbe6f1" font-size="11">type 2 diabetes · hazard ×1.25 from 2021-04-08</text>
+  <text x="556" y="298" fill="#c9a04a" font-size="11" text-anchor="end">+1.6</text>
+  <text x="570" y="298" fill="#7d8e9e" font-size="9">years lost</text>
+  <g fill="#9fb0c0" font-size="10">
+    <text x="80" y="320">⚪ type 2 diabetes</text><text x="240" y="320" fill="#7d8e9e">diagnosis · 2021-04-08 · reads the 3 measurements</text><text x="556" y="320" text-anchor="end">×1.25</text>
+    <text x="80" y="338">⚪ HbA1c 7.5 %</text><text x="240" y="338" fill="#7d8e9e">observation · 2026-11-12 · doc-2026-11-12-lab</text><text x="556" y="338" text-anchor="end">read</text>
+    <text x="80" y="356">⚪ eGFR 77</text><text x="240" y="356" fill="#7d8e9e">observation · 2026-11-12</text><text x="556" y="356" text-anchor="end">read</text>
+  </g>
+
+  <!-- group 4 collapsed -->
+  <line x1="34" y1="372" x2="626" y2="372" stroke="#171e26"/>
+  <text x="34" y="394" fill="#8ba0b4" font-size="11">▸</text>
+  <circle cx="56" cy="390" r="5" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+  <text x="68" y="394" fill="#dbe6f1" font-size="11">raised LDL, untreated 2016</text>
+  <text x="556" y="394" fill="#c9a04a" font-size="11" text-anchor="end">+0.6</text>
+  <text x="570" y="394" fill="#7d8e9e" font-size="9">years lost</text>
+
+  <!-- group 5 collapsed, mixture -->
+  <line x1="34" y1="410" x2="626" y2="410" stroke="#171e26"/>
+  <text x="34" y="432" fill="#8ba0b4" font-size="11">▸</text>
+  <circle cx="56" cy="428" r="5" fill="none" stroke="#63ae7a" stroke-width="1.6"/>
+  <text x="68" y="432" fill="#dbe6f1" font-size="11">colorectal surveillance — mixture, c 0.985</text>
+  <text x="556" y="432" fill="#63ae7a" font-size="11" text-anchor="end">−0.1</text>
+  <text x="570" y="432" fill="#7d8e9e" font-size="9">years gained</text>
+
+  <!-- footer -->
+  <line x1="34" y1="452" x2="626" y2="452" stroke="#243040"/>
+  <text x="34" y="472" fill="#8ba0b4" font-size="10">total −3.3 years · five groups, three expanded · each number is the page computed without that row</text>
+  <text x="34" y="490" fill="#8ba0b4" font-size="10">switching a row off writes nothing to the document: it is this session's view</text>
+  <text x="34" y="512" fill="#8a7a4a" font-size="10">⚪ = switch (an input the reader may take out)   ▸ / ▾ = this group's children</text>
+
+  <!-- notes column -->
+  <rect x="660" y="66" width="300" height="470" rx="8" fill="#12181f" stroke="#2a333d"/>
+  <text x="674" y="90" fill="#e7eef6" font-size="11" font-weight="600">what a group is</text>
+  <text x="674" y="110" fill="#9fb0c0" font-size="10">One prognosis node: a strategy the</text>
+  <text x="674" y="126" fill="#9fb0c0" font-size="10">document declares, with its own form,</text>
+  <text x="674" y="142" fill="#9fb0c0" font-size="10">parameters and source. Its number is</text>
+  <text x="674" y="158" fill="#9fb0c0" font-size="10">what the page computes without it.</text>
+
+  <text x="674" y="186" fill="#e7eef6" font-size="11" font-weight="600">what a child is</text>
+  <text x="674" y="206" fill="#9fb0c0" font-size="10">The input that makes the group apply:</text>
+  <text x="674" y="222" fill="#9fb0c0" font-size="10">the diagnosis a ratio rides, the profile</text>
+  <text x="674" y="238" fill="#9fb0c0" font-size="10">property the table reads, the measurement</text>
+  <text x="674" y="254" fill="#9fb0c0" font-size="10">the diagnosis was made from. A child</text>
+  <text x="674" y="270" fill="#9fb0c0" font-size="10">switch takes that input out of <tspan font-style="italic">that</tspan> group.</text>
+
+  <text x="674" y="298" fill="#e7eef6" font-size="11" font-weight="600">why the children matter</text>
+  <text x="674" y="318" fill="#9fb0c0" font-size="10">“Diabetes costs 1.6 years” is a claim</text>
+  <text x="674" y="334" fill="#9fb0c0" font-size="10">about a diagnosis the reader can argue</text>
+  <text x="674" y="350" fill="#9fb0c0" font-size="10">with — it may be wrong, or driven by one</text>
+  <text x="674" y="366" fill="#9fb0c0" font-size="10">bad reading. Without children the list is</text>
+  <text x="674" y="382" fill="#9fb0c0" font-size="10">a black box with a toggle; with them it</text>
+  <text x="674" y="398" fill="#9fb0c0" font-size="10">is the document's own argument.</text>
+
+  <text x="674" y="426" fill="#e7eef6" font-size="11" font-weight="600">what it is not</text>
+  <text x="674" y="446" fill="#9fb0c0" font-size="10">Not a flat list of five rows, not a</text>
+  <text x="674" y="462" fill="#9fb0c0" font-size="10">section that swaps the whole panel,</text>
+  <text x="674" y="478" fill="#9fb0c0" font-size="10">and not a list of measurements with</text>
+  <text x="674" y="494" fill="#9fb0c0" font-size="10">“+0.0” beside each: a lab value is read</text>
+  <text x="674" y="510" fill="#9fb0c0" font-size="10">by a diagnosis, it does not weigh alone.</text>
+</svg>

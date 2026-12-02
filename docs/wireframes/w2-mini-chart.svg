@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 560" width="980" height="560" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3b7bd6"/><stop offset="0.55" stop-color="#c9b03f"/><stop offset="1" stop-color="#c9483f"/>
+    </linearGradient>
+  </defs>
+  <rect width="980" height="560" fill="#0d1117"/>
+  <text x="20" y="28" fill="#e7eef6" font-size="15" font-weight="600">W2 · mini-chart — the distribution behind the number</text>
+  <text x="20" y="47" fill="#8ba0b4">S(x): the chance of being alive at an age. Wide form on the left, short form on the right. The hazard is never drawn; the reader asks “how long”, not “what is my instantaneous risk”.</text>
+
+  <!-- wide -->
+  <rect x="20" y="66" width="620" height="330" rx="8" fill="#11161d" stroke="#2a333d"/>
+  <text x="34" y="90" fill="#cbd6e2" font-size="11">20 · forecast — wide</text>
+  <text x="34" y="112" fill="#93a4b5" font-size="10">2026-12-02 · 65 y</text>
+  <text x="34" y="150" fill="#fff" font-size="34" font-weight="600">70.7</text><text x="104" y="150" fill="#93a4b5" font-size="12">years</text>
+  <text x="150" y="150" fill="#8ba0b4" font-size="10">age at death · the expectation of this curve,</text>
+  <text x="150" y="164" fill="#8ba0b4" font-size="10">not a promise and not an interval</text>
+
+  <!-- plot frame -->
+  <rect x="60" y="180" width="540" height="170" fill="#0b0f14" stroke="#1b232c"/>
+  <!-- grid -->
+  <g stroke="#161d25">
+    <line x1="60" y1="200" x2="600" y2="200"/><line x1="60" y1="242" x2="600" y2="242"/>
+    <line x1="60" y1="285" x2="600" y2="285"/><line x1="60" y1="328" x2="600" y2="328"/>
+  </g>
+  <g fill="#6d7d8c" font-size="9">
+    <text x="20" y="182">1.0</text><text x="20" y="246">0.7</text><text x="20" y="290">0.5</text><text x="20" y="332">0.3</text><text x="20" y="350">0</text>
+    <text x="56" y="364">0</text><text x="176" y="364">25</text><text x="296" y="364">50</text><text x="416" y="364">75</text><text x="536" y="364">100</text>
+    <text x="300" y="380" fill="#8ba0b4">age</text>
+  </g>
+  <!-- then curve (solid) -->
+  <path d="M60 184 C 200 188, 330 205, 420 240 S 540 330, 600 344" fill="none" stroke="url(#g)" stroke-width="3"/>
+  <!-- now curve (dashed, lower: the conditions that landed) -->
+  <path d="M60 184 C 190 192, 310 218, 400 262 S 520 336, 600 346" fill="none" stroke="url(#g)" stroke-width="2" stroke-dasharray="5 4" stroke-opacity="0.75"/>
+  <!-- age hairline -->
+  <line x1="410" y1="180" x2="410" y2="350" stroke="#e7eef6" stroke-dasharray="2 3" stroke-opacity="0.5"/>
+  <text x="414" y="196" fill="#cbd6e2" font-size="9">you, 66</text>
+  <!-- legend -->
+  <g font-size="10">
+    <line x1="60" y1="392" x2="92" y2="392" stroke="#3b7bd6" stroke-width="3"/><text x="98" y="396" fill="#9fb0c0">as of the selected record (2006)</text>
+    <line x1="300" y1="392" x2="332" y2="392" stroke="#c9483f" stroke-width="2" stroke-dasharray="5 4"/><text x="338" y="396" fill="#9fb0c0">as of now</text>
+  </g>
+
+  <!-- short -->
+  <rect x="660" y="66" width="200" height="330" rx="8" fill="#11161d" stroke="#2a333d"/>
+  <text x="674" y="90" fill="#cbd6e2" font-size="11">20 · forecast — short</text>
+  <text x="674" y="112" fill="#93a4b5" font-size="10">2026-12-02</text>
+  <text x="674" y="146" fill="#fff" font-size="26" font-weight="600">70.7</text><text x="726" y="146" fill="#93a4b5" font-size="11">years</text>
+  <rect x="674" y="162" width="120" height="120" rx="4" fill="#0b0f14" stroke="#1b232c"/>
+  <path d="M680 172 C 720 178, 760 210, 786 276" fill="none" stroke="url(#g)" stroke-width="3"/>
+  <line x1="742" y1="162" x2="742" y2="282" stroke="#e7eef6" stroke-dasharray="2 3" stroke-opacity="0.45"/>
+  <text x="674" y="300" fill="#6d7d8c" font-size="9">shape only: no axes, no legend</text>
+  <text x="674" y="316" fill="#6d7d8c" font-size="9">the number carries the value</text>
+
+  <!-- notes -->
+  <rect x="20" y="410" width="840" height="130" rx="8" fill="#12181f" stroke="#2a333d"/>
+  <text x="34" y="432" fill="#e7eef6" font-size="11" font-weight="600">rules</text>
+  <text x="34" y="452" fill="#9fb0c0" font-size="10">· x is age from 0 to 110, not a rolling window: a curve that starts at the reader's age hides the part already lived.</text>
+  <text x="34" y="470" fill="#9fb0c0" font-size="10">· two lines at most, one per state (then / now); the “then” line is solid, “now” is dashed — never two solid lines.</text>
+  <text x="34" y="488" fill="#9fb0c0" font-size="10">· the gradient is decoration with a job: blue where survival is whole, red where it is short. Colour is never the only signal — the axis and the hairline carry the meaning.</text>
+  <text x="34" y="506" fill="#9fb0c0" font-size="10">· one hairline marks the age of the selected record; clicking a year on it is the timeline's job, not the chart's.</text>
+  <text x="34" y="524" fill="#9fb0c0" font-size="10">· the chart is drawn from the same curve the number is the expectation of: if they disagree, the page is lying somewhere.</text>
+</svg>
