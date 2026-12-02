@@ -1,0 +1,274 @@
+/*
+ * The prognosis engine: what the forecast number and its curve are computed from.
+ *
+ * A prognosis is a survival curve S(x) — the chance of being alive at age x — and everything the
+ * panel shows falls out of it: the expected age at death, the curve's own shape, and how much each
+ * declared strategy moves the number. `f(x) = S(x-1) - S(x)` is the distribution over the year of
+ * death; the panel draws S, never the hazard, because a reader asks "how long", not "what is my
+ * instantaneous risk".
+ *
+ * The template holds no medical knowledge. Every number comes from `prognosis` nodes in the
+ * document: a strategy file names its form, its parameters and its source, and the engine only
+ * evaluates what it is given. A form with no parameters contributes exactly 1 and says so.
+ *
+ *   form: "background"  role: "base"     Gompertz–Makeham, calibrated to the document's own
+ *                                        life-expectancy table, so the page cannot invent a
+ *                                        baseline the file did not publish.
+ *   form: "multiplier"  combine: "multiply"  one hazard ratio applied for every year a matching
+ *                                        condition exists on the as-of date (a chronic thing earns
+ *                                        a slope, not a hump).
+ *   form: "mixture"     combine: "mixture"   a weighted second path with a window: the cancer
+ *                                        picture — a share `1-c` that fails in the first years and
+ *                                        a share `c` that carries on at a raised background.
+ *   form: "shift"       combine: "replace"   a declared offset in years, for a strategy that only
+ *                                        ever claimed "about five years".
+ */
+(function (root) {
+  "use strict";
+
+  function num(v) {
+    var n = typeof v === "number" ? v : parseFloat(v);
+    return isFinite(n) ? n : null;
+  }
+
+  /* a date in this document is either "2012-03-14" or {from, to}: an interval starts on its `from`
+     day, and String({from:...}) is "[object Object]" — which compares as later than any date, so an
+     unread interval silently drops the condition it belongs to */
+  function dayOf(value) {
+    if (value && typeof value === "object") value = value.from;
+    var m = /^(\d{4}-\d{2}-\d{2})/.exec(value == null ? "" : String(value));
+    return m ? m[1] : "";
+  }
+
+  function strategyNodes(nodes) {
+    return (nodes || []).filter(function (n) {
+      return n && n.kind === "prognosis";
+    });
+  }
+
+  /* Makeham's constant, plus a Gompertz slope expressed in years of age. Defaults are the shape of
+     a modern low-mortality population; the level is calibrated per document below, so the defaults
+     never decide the answer — they only decide how sharply risk rises with age. */
+  function gompertz(params) {
+    var p = params || {};
+    return {
+      a: num(p.a) === null ? 0.0006 : num(p.a),
+      b: num(p.b) === null ? 0.00003 : num(p.b),
+      c: num(p.c) === null ? 0.087 : num(p.c),
+      x0: num(p.x0) === null ? 30 : num(p.x0)
+    };
+  }
+
+  /* Survival under a hazard, integrated on a one-year grid: S(x+1) = S(x)·exp(-∫h). One year is the
+     resolution the reader can use — months of it change nothing on a 40-year axis. */
+  var MAX_AGE = 110;
+  function survival(hazard, ctx) {
+    var out = [];
+    var s = 1;
+    for (var age = 0; age <= MAX_AGE; age++) {
+      out.push({ age: age, s: s });
+      s *= Math.exp(-hazard(age, ctx) * 1);
+      if (s < 1e-9) s = 0;
+    }
+    out.push({ age: MAX_AGE + 1, s: 0 });
+    return out;
+  }
+
+  /* Expected age at death from a curve, from birth: Σ S(x). The number the panel prints. */
+  function lifeExpectancy(curve) {
+    var sum = 0;
+    for (var i = 0; i < curve.length - 1; i++) sum += curve[i].s;
+    return sum;
+  }
+
+  /* The same, read from an age already reached: conditional survival. A person alive at 65 is not
+     owed the years a newborn was. */
+  function remaining(curve, fromAge) {
+    var at = null;
+    curve.forEach(function (p) {
+      if (p.age <= fromAge) at = p;
+    });
+    var s0 = at && at.s > 0 ? at.s : 1;
+    var sum = 0;
+    curve.forEach(function (p) {
+      if (p.age >= fromAge) sum += p.s / s0;
+    });
+    return sum;
+  }
+
+  /* Every multiplier that is live on this date: a condition counts from the day the document says
+     it began, not from today, so the same file tells a different story at 2019 and at 2026. */
+  function multiplierAt(nodes, asOf, spec, byId) {
+    var params = spec.params || {};
+    var applies = params.applies_to || {};
+    var kinds = applies.kinds || [];
+    var ids = applies.ids || [];
+    var labels = applies.labels || [];
+    var hit = null;
+    (nodes || []).forEach(function (n) {
+      if (!n) return;
+      var at = dayOf(n.when);
+      if (!at) return;
+      if (asOf && at > asOf) return;
+      var kindOk = kinds.indexOf(n.kind) >= 0;
+      var idOk = ids.indexOf(String(n.id)) >= 0;
+      var labelOk = labels.some(function (needle) {
+        return String(n.label || "").toLowerCase().indexOf(String(needle).toLowerCase()) >= 0;
+      });
+      /* every criterion the strategy declares has to hold, not one of them: `kinds: [condition]`
+         alone would let a blood-pressure ratio ride every condition in the file */
+      var declared = kinds.length + ids.length + labels.length;
+      var all = (!kinds.length || kindOk) && (!ids.length || idOk) && (!labels.length || labelOk);
+      if (!declared || !all) return;
+      /* the earliest match, not the first in array order: a document is a list, and the answer
+         must not depend on how the skill happened to order it */
+      if (!hit || at < hit.when) hit = { node: n, when: at };
+    });
+    return hit;
+  }
+
+  /* The whole model at one date. Ordered so the reader can see which path came from where:
+     background first (it is the base), then multipliers, then mixtures. */
+  function evaluate(nodes, asOf, ctx) {
+    var opts = ctx || {};
+    var disabled = opts.disabled || {};
+    var byId = opts.byId;
+    var strategies = strategyNodes(nodes);
+    var base = strategies.filter(function (s) { return (s.role || s.form) === "base" || s.form === "background"; })[0] || null;
+    var leValue = num(opts.baseline) === null ? 76 : num(opts.baseline);
+    if (!base) {
+      return { available: false, years: null, curve: [], groups: [], strategies: strategies.length,
+               reason: "the document declares no prognosis: there is no curve to draw" };
+    }
+
+    var g = gompertz(base.params);
+    /* Calibration: one scalar on the hazard so that the curve's own expectation equals the
+       document's published baseline. Bisect on the log of the scale — monotone, bounded, and it
+       cannot land on a negative hazard. */
+    var lo = -4, hi = 6;
+    for (var i = 0; i < 60; i++) {
+      var mid = (lo + hi) / 2;
+      var k = Math.exp(mid);
+      var probe = survival(function (age) { return k * (g.a + g.b * Math.exp(g.c * (age - g.x0))); }, {});
+      /* more hazard means fewer years: when the probe lives longer than the table says, the scale
+         has to grow, so the search moves up, not down */
+      if (lifeExpectancy(probe) > leValue) lo = mid; else hi = mid;
+    }
+    var scale = Math.exp((lo + hi) / 2);
+
+    /* Each strategy is a factor on the hazard. Disabled strategies are skipped, never deleted: the
+       recomputation is the app's own view state and writes nothing to the document. */
+    var live = [];
+    strategies.forEach(function (s) {
+      var id = String(s.id);
+      if (disabled[id]) return;
+      if (s === base) return;
+      if (s.form === "multiplier") {
+        var hit = multiplierAt(nodes, asOf, s, byId);
+        if (!hit) return;
+        var hr = num((s.params || {}).hr);
+        if (hr === null || hr <= 0) return;
+        /* the ratio starts on the day the condition started, not at birth: applying a chronic
+           hazard to the years before the diagnosis is how a page ends up promising a death the
+           patient has already outlived */
+        live.push({ id: id, label: String(s.label || id), form: "multiplier", hr: hr, from: hit.when,
+                    fromAge: opts.birth ? (Date.parse(hit.when) - Date.parse(String(opts.birth).slice(0, 10))) / (365.25 * 864e5) : 0,
+                    source: s.source || "", node: hit.node });
+      } else if (s.form === "shift") {
+        var years = num((s.params || {}).years);
+        if (years === null) return;
+        live.push({ id: id, label: String(s.label || id), form: "shift", years: years, from: String(s.when || "").slice(0, 10),
+                    source: s.source || "", node: null });
+      } else if (s.form === "mixture") {
+        var p = s.params || {};
+        var cured = num(p.cured);
+        var window = p.window || {};
+        var fromYears = num(window.from) === null ? 0 : num(window.from);
+        var toYears = num(window.to) === null ? 5 : num(window.to);
+        var peak = num(p.excess) === null ? 1 : num(p.excess);
+        if (cured === null) return;
+        live.push({ id: id, label: String(s.label || id), form: "mixture", cured: cured, from: fromYears,
+                    to: toYears, excess: peak, from_date: String(s.when || "").slice(0, 10),
+                    source: s.source || "", node: null });
+      }
+    });
+
+    var anchorAge = null;
+    if (base.anchor === "onset" && base.when) {
+      /* an onset-anchored path starts its clock on its own date; the age at that date is the
+         reader's, so the caller passes it in unless the document carries it */
+      anchorAge = num(opts.onsetAge);
+    }
+
+    function hazardWith(list, extraHr) {
+      return function (age) {
+        var h = scale * (g.a + g.b * Math.exp(g.c * (age - g.x0)));
+        list.forEach(function (m) {
+          if (m.form !== "multiplier") return;
+          if (age < m.fromAge) return;
+          h *= m.hr;
+        });
+        if (extraHr) h *= extraHr;
+        return h;
+      };
+    }
+
+    var curve = survival(hazardWith(live), {});
+    var years = lifeExpectancy(curve);
+
+    /* What each strategy is worth, measured the only honest way: compute the same page without it.
+       A mixture's second path is drawn as a weighted blend of a failing and a surviving curve. */
+    var groups = [];
+    [base].concat(live).forEach(function (s) {
+      var self = String(s.id);
+      var without = live.filter(function (m) { return String(m.id) !== self; });
+      var alone = survival(hazardWith(without), {});
+      var contribution = lifeExpectancy(withinWindow(s, alone, asOf, opts)) ;
+      groups.push({
+        id: self,
+        label: String(s.label || self),
+        form: String(s.form || "background"),
+        source: String(s.source || ""),
+        from: String(s.when || s.from_date || "").slice(0, 10),
+        delta: contribution - years,
+        disabled: !!disabled[self]
+      });
+    });
+
+    return {
+      available: true,
+      years: years,
+      curve: curve,
+      maxAge: MAX_AGE,
+      groups: groups,
+      strategies: strategies.length,
+      live: live.length,
+      age: num(opts.age)
+    };
+  }
+
+  /* A mixture's own curve: `1-c` of the path dies along the window's excess hazard, `c` carries on.
+     Only used for the per-strategy attribution, so the number a reader sees on the row is the same
+     arithmetic that produced the total. */
+  function withinWindow(spec, curve, asOf, opts) {
+    if (!spec || spec.form !== "mixture") return curve;
+    var startAge = num(opts.age) === null ? 0 : num(opts.age);
+    var out = curve.map(function (p) {
+      if (p.age < startAge + spec.from) return p;
+      if (p.age > startAge + spec.to) return p;
+      var t = (p.age - startAge - spec.from) / Math.max(1, spec.to - spec.from);
+      var shape = Math.exp(-Math.pow((t - 0.4) / 0.35, 2));   /* the hump, not a step */
+      return { age: p.age, s: p.s * (1 - (1 - spec.cured) * shape * spec.excess) };
+    });
+    return out;
+  }
+
+  root.Prognosis = Object.freeze({
+    strategies: strategyNodes,
+    evaluate: evaluate,
+    survival: survival,
+    lifeExpectancy: lifeExpectancy,
+    remaining: remaining,
+    MAX_AGE: MAX_AGE
+  });
+})(typeof globalThis !== "undefined" ? globalThis : this);

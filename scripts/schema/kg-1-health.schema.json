@@ -542,9 +542,10 @@
             "prediction",
             "immunization",
             "device",
-            "allergy"
+            "allergy",
+            "prognosis"
           ],
-          "description": "eight kinds, no free-form ones: the template has a layout for each and nothing for the rest. Six of them are events: condition, observation, encounter, medication, procedure, document"
+          "description": "eleven kinds, nine of them events: condition, observation, encounter, medication, procedure, document, immunization, device, allergy. A summary is a virtual marker and a prediction is a what-if lever; a prognosis is a declared survival model and is not a fact in the record."
         },
         "confirmed": {
           "type": "boolean",
@@ -572,6 +573,61 @@
               "type": "null"
             }
           ]
+        },
+        "form": {
+          "type": "string",
+          "enum": [
+            "background",
+            "multiplier",
+            "mixture",
+            "shift"
+          ],
+          "description": "how the prognosis enters the calculation: a base hazard, a hazard ratio on the years a matching condition exists, a weighted second path with a window, or a declared offset in years"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "base",
+            "add"
+          ],
+          "description": "exactly one strategy is the base: two baselines multiplied together is nonsense, and the engine refuses the page without one"
+        },
+        "params": {
+          "type": "object",
+          "description": "the strategy's own numbers; the engine evaluates what it finds and a strategy with none contributes exactly 1",
+          "properties": {
+            "a": {
+              "type": "number"
+            },
+            "b": {
+              "type": "number"
+            },
+            "c": {
+              "type": "number"
+            },
+            "x0": {
+              "type": "number"
+            },
+            "hr": {
+              "type": "number"
+            },
+            "years": {
+              "type": "number"
+            },
+            "cured": {
+              "type": "number"
+            },
+            "excess": {
+              "type": "number"
+            },
+            "applies_to": {
+              "type": "object"
+            },
+            "window": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
         }
       },
       "oneOf": [
@@ -843,6 +899,37 @@
           "required": [
             "when",
             "status",
+            "source"
+          ]
+        },
+        {
+          "description": "a prognosis is a survival curve the document declares: its form, its parameters and the source they came from. It carries no `value` — the engine computes what it yields.",
+          "properties": {
+            "kind": {
+              "const": "prognosis"
+            },
+            "form": {
+              "$ref": "#/$defs/node/properties/form"
+            },
+            "role": {
+              "$ref": "#/$defs/node/properties/role"
+            },
+            "params": {
+              "$ref": "#/$defs/node/properties/params"
+            },
+            "anchor": {
+              "type": "string",
+              "enum": [
+                "birth",
+                "onset",
+                "now"
+              ],
+              "description": "the clock the curve is anchored to"
+            }
+          },
+          "required": [
+            "form",
+            "params",
             "source"
           ]
         }

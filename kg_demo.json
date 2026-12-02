@@ -1686,6 +1686,118 @@
       "confirmed": true,
       "source": "doc-2009-05-20-lab",
       "text": "Widespread rash two days into a course; no swelling, no breathing trouble. Recorded as intolerance rather than anaphylaxis."
+    },
+    {
+      "id": "prog-background",
+      "kind": "prognosis",
+      "label": "Background survival — Gompertz–Makeham",
+      "when": "2006-04-18",
+      "anchor": "birth",
+      "role": "base",
+      "form": "background",
+      "origin": "self",
+      "params": {
+        "a": 0.0004,
+        "b": 2.5e-05,
+        "c": 0.09,
+        "x0": 30
+      },
+      "source": "doc-2006-04-18-checkup",
+      "note": "the document's own life-expectancy table (male 74 · female 80), shaped by a Gompertz–Makeham hazard",
+      "confirmed": true
+    },
+    {
+      "id": "prog-colorectal",
+      "kind": "prognosis",
+      "label": "Colorectal surveillance — mixture after polypectomy",
+      "when": "2023-05-16",
+      "role": "add",
+      "form": "mixture",
+      "combine": "mixture",
+      "origin": "self",
+      "params": {
+        "cured": 0.985,
+        "excess": 2.4,
+        "window": {
+          "from": 0,
+          "to": 6
+        }
+      },
+      "source": "doc-2023-05-16-colonoscopy",
+      "note": "declared and unused: a 6 mm tubular adenoma fully removed carries a surveillance curve, not a cancer path — the engine shows its weight only when it moves the number",
+      "confirmed": true
+    },
+    {
+      "id": "prog-hypertension",
+      "kind": "prognosis",
+      "label": "Raised blood pressure, stage 1",
+      "when": "2012-03-14",
+      "role": "add",
+      "form": "multiplier",
+      "combine": "multiply",
+      "origin": "self",
+      "confirmed": true,
+      "params": {
+        "hr": 1.12,
+        "applies_to": {
+          "kinds": [
+            "condition"
+          ],
+          "labels": [
+            "hypertension"
+          ]
+        }
+      },
+      "source": "doc-2012-03-14-gp",
+      "note": "a hazard ratio applied from the day the diagnosis landed, for every year after it"
+    },
+    {
+      "id": "prog-hyperlipidaemia",
+      "kind": "prognosis",
+      "label": "Raised LDL, untreated 2016",
+      "when": "2016-09-20",
+      "role": "add",
+      "form": "multiplier",
+      "combine": "multiply",
+      "origin": "self",
+      "confirmed": true,
+      "params": {
+        "hr": 1.08,
+        "applies_to": {
+          "kinds": [
+            "condition"
+          ],
+          "labels": [
+            "hyperlipidaemia"
+          ]
+        }
+      },
+      "source": "doc-2016-09-20-gp",
+      "note": "a smaller ratio: the same file records it and records the statin that followed"
+    },
+    {
+      "id": "prog-diabetes",
+      "kind": "prognosis",
+      "label": "Type 2 diabetes",
+      "when": "2021-04-08",
+      "role": "add",
+      "form": "multiplier",
+      "combine": "multiply",
+      "origin": "self",
+      "confirmed": true,
+      "params": {
+        "hr": 1.25,
+        "applies_to": {
+          "kinds": [
+            "condition"
+          ],
+          "labels": [
+            "diabetes"
+          ]
+        }
+      },
+      "source": "doc-2021-04-08-gp",
+      "note": "the heaviest of the three, and the one that lands latest, so the curve steps down at 2021"
     }
   ],
   "edges": [
@@ -2093,6 +2205,31 @@
     {
       "from": "allergy-penicillin",
       "to": "doc-2009-05-20-lab",
+      "label": "derived_from"
+    },
+    {
+      "from": "prog-background",
+      "to": "doc-2006-04-18-checkup",
+      "label": "derived_from"
+    },
+    {
+      "from": "prog-colorectal",
+      "to": "doc-2023-05-16-colonoscopy",
+      "label": "derived_from"
+    },
+    {
+      "from": "prog-hypertension",
+      "to": "doc-2012-03-14-gp",
+      "label": "derived_from"
+    },
+    {
+      "from": "prog-hyperlipidaemia",
+      "to": "doc-2016-09-20-gp",
+      "label": "derived_from"
+    },
+    {
+      "from": "prog-diabetes",
+      "to": "doc-2021-04-08-gp",
       "label": "derived_from"
     }
   ]

@@ -566,6 +566,53 @@
 
     var thenForecast = forecastAt(nodes, thenOn, leBySex, sex);
     var nowForecast = past ? forecastAt(nodes, nowOn, leBySex, sex) : thenForecast;
+
+    /* SCRUM-75: when the document declares prognoses, the number and its curve come from them, not
+       from a track's delta on a table constant. The engine is the document's own arithmetic: it
+       calibrates the background to the table this file publishes, multiplies the hazard for every
+       chronic condition that exists on the as-of date, and reports what each strategy is worth by
+       computing the same page without it. Disabled strategies are view state — nothing is written.
+       The table stays underneath as the fallback for a document that declares no prognosis, so the
+       old behaviour keeps its tests and an empty forecast still says "not enough data". */
+    var Prog = typeof root !== "undefined" ? root.Prognosis : (typeof Prognosis !== "undefined" ? Prognosis : null);
+    var birth = opts.birth || null;
+    var prog = null;
+    if (Prog) {
+      var baseLe = baseline(leBySex, sex);
+      prog = Prog.evaluate(nodes, thenOn, {
+        baseline: baseLe,
+        birth: birth,
+        age: birth ? (Date.parse(thenOn) - Date.parse(birth)) / (365.25 * 864e5) : null,
+        disabled: opts.disabled || {},
+        byId: byId
+      });
+      if (prog && prog.available) {
+        thenForecast = {
+          available: true,
+          years: prog.years,
+          records: prog.strategies,
+          drivers: prog.groups.map(function (g) {
+            return { track: g.id, label: g.label, date: g.from, delta: g.delta };
+          }),
+          curve: prog.curve,
+          maxAge: prog.maxAge,
+          groups: prog.groups,
+          age: prog.age
+        };
+        var progNow = Prog.evaluate(nodes, nowOn, {
+          baseline: baseLe,
+          birth: birth,
+          age: birth ? (Date.parse(nowOn) - Date.parse(birth)) / (365.25 * 864e5) : null,
+          disabled: opts.disabled || {},
+          byId: byId
+        });
+        nowForecast = past && progNow && progNow.available
+          ? { available: true, years: progNow.years, records: progNow.strategies,
+              drivers: progNow.groups.map(function (g) { return { track: g.id, label: g.label, date: g.from, delta: g.delta }; }),
+              curve: progNow.curve, maxAge: progNow.maxAge, groups: progNow.groups, age: progNow.age }
+          : thenForecast;
+      }
+    }
     var thenAdvice = adviceAt(nodes, edges, thenOn, byId);
     var nowAdvice = past ? adviceAt(nodes, edges, nowOn, byId) : thenAdvice;
     /* The gaps are computed for both states at once: a gap a later record closes reads "missing"

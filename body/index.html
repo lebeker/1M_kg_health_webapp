@@ -255,6 +255,26 @@
   #stateRows .scope .scopewhy { color:#8ba0b4; }
   #stateRows .scope .scopeback { margin-top:5px; font:inherit; color:#8fc0ff; background:none;
     border:0; padding:0; cursor:pointer; text-decoration:underline; }
+  /* widgets 20/21: the curve, the groups, and the short/wide pair (SCRUM-75/81) */
+  #rightBody .rpchart { margin:6px 0 4px; }
+  #rightBody .rpchart svg { display:block; }
+  /* short keeps a square of the curve, not a hidden one: the shape is the part that reads at a glance */
+  #rightBody .rpsec[data-form="short"] .rpchart svg { max-width:104px; }
+  #rightBody .rpsec[data-form="short"] .rpgroups { display:none; }
+  #rightBody .rpsec[data-form="short"] .rpcmp { gap:2px; }
+  #rightBody .rpmini { margin-left:auto; font:inherit; font-size:11px; line-height:1; color:#8ba0b4;
+    background:none; border:1px solid #2a333d; border-radius:4px; padding:2px 5px; cursor:pointer; }
+  #rightBody .rpmini:hover { color:#e7eef6; border-color:#3d4a57; }
+  #rightBody .rpgroups { margin:6px 0 2px; }
+  #rightBody .rpgroup { display:grid; grid-template-columns:14px 1fr auto auto; gap:6px;
+    align-items:baseline; padding:4px 0; border-bottom:1px solid #171e26; }
+  #rightBody .rpgroup:last-of-type { border-bottom:0; }
+  #rightBody .rptoggle { font:inherit; font-size:10px; color:#8fc0ff; background:none; border:0;
+    padding:0; cursor:pointer; line-height:1; }
+  #rightBody .rptoggle.on { color:#63ae7a; }
+  #rightBody .rpgroupname { color:#dbe6f1; font-size:11.5px; }
+  #rightBody .rpgroupval { color:#e7eef6; font-size:11.5px; font-variant-numeric:tabular-nums; }
+  #rightBody .rpgroupunit { color:#7d8e9e; font-size:10px; }
   #main .mrow .mrv .mdetail { display:block; color:#93a4b5; font-size:11.5px; margin-top:1px; }
   #main .mgroup { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:#a9b6c3;
     margin:10px 0 2px; }
@@ -711,6 +731,7 @@
 <script src="lib/d3-timer.min.js"></script>
 <script src="lib/d3-force-3d.min.js"></script>
 <script src="lib/timeline-step.js"></script>
+<script src="lib/prognosis.js"></script>
 <script src="lib/state-list.js"></script>
 <script src="lib/main-view.js"></script>
 <script src="lib/right-panel.js"></script>
@@ -3298,6 +3319,8 @@ let TL_META = {};
 let BIRTH = null;
 let DOC_BIRTH = null;        // the document's own birth date, before widget 30's knob moves the reading
 let LE_BY_SEX = { male: 74, female: 80 };
+/* which prognoses the reader switched off in this session: a view, never a change to the file */
+if (!state.prognosisOff) state.prognosisOff = {};
 let ANALYSES = [];
 let RECORDS = [];        // every dated record: the ruler's markers, and what a click on it snaps to
 /* every dated record of the document, whatever its kind: the left list reads this, the ruler and
@@ -4481,6 +4504,116 @@ function rpGroundsCell(row, value, key) {
   cell.appendChild(mk("span", "rpstate", String(value)));
   return cell;
 }
+/* ---- widget 20's curve (SCRUM-75): the distribution the number is the mean of ----------------
+   The reader asks "how long", so the chart draws S(x) — the chance of being alive at an age — and
+   not the hazard. One line per state: then solid, now paled, exactly like the two numbers above it.
+   The colour is decoration with a job: blue where survival is still whole, red where it is short,
+   so the shape of the threat reads before the axis does. Age zero is the left edge and the last
+   plotted age the right, because a curve that starts at the reader's age hides the part they
+   already lived. */
+function prognosisChart(f, panel) {
+  const W = 236, H = 92, padX = 3, padY = 4;
+  const NS = "http://www.w3.org/2000/svg";
+  const wrap = mk("div", "rpchart");
+  const states = [["then", f.then, "solid"], ...(panel.past && f.now ? [["now", f.now, "pale"]] : [])];
+  const maxAge = (f.then && f.then.maxAge) || 110;
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("role", "img");
+  const age = f.then && f.then.age != null ? Math.round(f.then.age) : null;
+  svg.setAttribute("aria-label", "survival by age" + (age != null ? ", the selected date is age " + age : ""));
+  const defs = document.createElementNS(NS, "defs");
+  const grad = document.createElementNS(NS, "linearGradient");
+  grad.setAttribute("id", "pgrad"); grad.setAttribute("x1", "0"); grad.setAttribute("x2", "1");
+  [["0", "#3b7bd6"], ["0.55", "#c9b03f"], ["1", "#c9483f"]].forEach(([off, col]) => {
+    const s = document.createElementNS(NS, "stop");
+    s.setAttribute("offset", off); s.setAttribute("stop-color", col);
+    grad.appendChild(s);
+  });
+  defs.appendChild(grad); svg.appendChild(defs);
+  const x = a => padX + (a / maxAge) * (W - 2 * padX);
+  const y = s => H - padY - s * (H - 2 * padY);
+  /* the ground: three decade ticks, so a curve without numbers still has a scale */
+  [0, 40, 80, 110].forEach(a => {
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("x1", x(a)); line.setAttribute("x2", x(a));
+    line.setAttribute("y1", padY); line.setAttribute("y2", H - padY);
+    line.setAttribute("stroke", "#1b232c"); line.setAttribute("stroke-width", "1");
+    svg.appendChild(line);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", x(a) + 1); t.setAttribute("y", H - 1);
+    t.setAttribute("fill", "#6d7d8c"); t.setAttribute("font-size", "7");
+    t.textContent = String(a);
+    svg.appendChild(t);
+  });
+  states.forEach(([key, state, shape]) => {
+    if (!state || !state.curve || !state.curve.length) return;
+    let d = "";
+    state.curve.forEach((p, i) => { d += (i ? "L" : "M") + x(p.age).toFixed(1) + " " + y(p.s).toFixed(1); });
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "url(#pgrad)");
+    path.setAttribute("stroke-width", shape === "solid" ? "2" : "1.4");
+    path.setAttribute("stroke-opacity", shape === "solid" ? "1" : "0.45");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("data-state", key);
+    svg.appendChild(path);
+  });
+  /* the age the panel is reading: a hairline, so the reader can find themselves on the curve */
+  if (age != null) {
+    const mark = document.createElementNS(NS, "line");
+    mark.setAttribute("x1", x(age)); mark.setAttribute("x2", x(age));
+    mark.setAttribute("y1", padY); mark.setAttribute("y2", H - padY);
+    mark.setAttribute("stroke", "#e7eef6"); mark.setAttribute("stroke-opacity", "0.55");
+    mark.setAttribute("stroke-dasharray", "2 2");
+    svg.appendChild(mark);
+  }
+  wrap.appendChild(svg);
+  return wrap;
+}
+
+/* ---- widget 21's groups (SCRUM-75): one group per prognosis, each switchable ------------------
+   The list is grouped by the strategy that produced the effect, because that is the only unit that
+   can be attributed: "diabetes costs 2.4 years" is the strategy's arithmetic, while a single lab
+   value inside it is an input. Turning a group off recomputes the curve and moves the number above;
+   nothing is written to the document, and the row says so. */
+function prognosisGroups(groups) {
+  const wrap = mk("div", "rpgroups");
+  groups.forEach(g => {
+    const row = mk("div", "rpgroup");
+    row.dataset.prognosis = g.id;
+    row.dataset.form = g.form;
+    const on = !g.disabled;
+    const box = mk("button", "rptoggle" + (on ? " on" : ""),
+      on ? "\u25c9" : "\u25cb");
+    box.type = "button";
+    box.title = on ? "stop reading this strategy" : "read this strategy again";
+    box.setAttribute("aria-pressed", on ? "true" : "false");
+    box.onclick = e => {
+      e.stopPropagation();
+      const next = Object.assign({}, state.prognosisOff || {});
+      if (next[g.id]) delete next[g.id]; else next[g.id] = true;
+      state.prognosisOff = next;
+      renderRightPanel();
+    };
+    row.appendChild(box);
+    const name = mk("span", "rpgroupname", String(g.label));
+    row.appendChild(name);
+    const val = mk("b", "rpgroupval",
+      (g.delta > 0 ? "+" : g.delta < 0 ? "\u2212" : "\u00b1") + Math.abs(g.delta).toFixed(1));
+    row.appendChild(val);
+    const unit = mk("span", "rpgroupunit", g.form === "background" ? "base" : (g.delta >= 0 ? "years lost" : "years gained"));
+    row.appendChild(unit);
+    wrap.appendChild(row);
+  });
+  const note = mk("p", "rpnote", "each row is what the page computes without that strategy · switching one off " +
+    "recomputes the curve above and writes nothing to the document");
+  wrap.appendChild(note);
+  return wrap;
+}
+
 function renderRightPanel() {
   const box = document.getElementById("rightCol");
   const body = document.getElementById("rightBody");
@@ -4497,7 +4630,11 @@ function renderRightPanel() {
     byId: docById,
     /* the profile is where the age comes from: widget 21 lists age as a factor, and a document
        carries a birth year, not an age — so the panel reads the year the page is reading */
-    meta: workingMeta()
+    meta: workingMeta(),
+    /* SCRUM-75: the engine needs the birth date to read the curve at the selected age, and the set
+       of prognoses the reader switched off — view state, never written to the document */
+    birth: BIRTH ? iso(BIRTH) : null,
+    disabled: state.prognosisOff || {}
   });
   box.dataset.past = panel.past ? "yes" : "no";
   /* the collapsed panel is the number itself: 26px, whole years, then (solid) over now (paled) */
@@ -4529,6 +4666,23 @@ function renderRightPanel() {
     const h = mk("h3");
     h.appendChild(mk("i", "", String(sec.n)));
     h.appendChild(mk("span", "", sec.title));
+    /* the mini-accordion (SCRUM-81): 20 and 21 sit in a row and only one of them is wide at a time.
+       Wide draws the curve and the rows; short keeps the numbers, which are the part a collapsed
+       panel already shows. The choice is view state and survives until the page is reloaded. */
+    if (sec.key === "forecast" || sec.key === "moves") {
+      const wide = (state.rpWide || "forecast") === sec.key;
+      section.dataset.form = wide ? "wide" : "short";
+      const flip = mk("button", "rpmini", wide ? "\u2013" : "\u25a1");
+      flip.type = "button";
+      flip.title = wide ? "shorten this widget" : "widen this widget";
+      flip.setAttribute("aria-label", (wide ? "shorten " : "widen ") + sec.title.toLowerCase());
+      flip.onclick = e => {
+        e.stopPropagation();
+        state.rpWide = state.rpWide === sec.key ? (sec.key === "forecast" ? "moves" : "forecast") : sec.key;
+        renderRightPanel();
+      };
+      h.appendChild(flip);
+    }
     section.appendChild(h);
 
     if (sec.key === "forecast") {
@@ -4555,6 +4709,7 @@ function renderRightPanel() {
         if (f.delta.because) d.appendChild(mk("span", "", f.delta.because));
         section.appendChild(d);
       }
+      if (f.then && f.then.curve && f.then.curve.length) section.appendChild(prognosisChart(f, panel));
       section.appendChild(mk("p", "rpnote", f.note));
     } else if (sec.key === "moves") {
       /* widget 21: the factors the estimate is explained by — LDL, blood pressure, age, statin,
@@ -4564,6 +4719,10 @@ function renderRightPanel() {
       rpHead(section, panel);
       const moves = panel.sections.moves;
       const rows = moves.rows;
+      /* the prognoses first: they are the arithmetic that produced the number, and the records
+         below them are what the arithmetic read */
+      const groups = (f.then && f.then.groups) || [];
+      if (groups.length) section.appendChild(prognosisGroups(groups));
       if (!rows.length) rpRow(section, panel,
         rpCell("no factor recorded", "then rpgap"), rpCell("no factor recorded", "now rpgap"));
       rows.forEach(row => {

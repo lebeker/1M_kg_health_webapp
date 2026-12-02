@@ -190,8 +190,10 @@ describe('kg_demo.json is the case the card names', () => {
     expect(2026 - Number(demo.meta?.profile?.year_of_birth)).toBe(65)
   })
 
-  test('72 events, and the case the card names — 5 conditions, 5 medications, 2 procedures, 3 immunizations', () => {
+  test('72 events and 5 prognoses, and the case the card names — 5 conditions, 5 medications, 2 procedures, 3 immunizations', () => {
     expect(events.length).toBe(72)
+    // a prognosis is a declared model, not a fact: it is in the document and not in the record
+    expect(nodes.filter((n) => n.kind === 'prognosis').length).toBe(5)
     expect(ofKind('condition').length).toBe(5)
     expect(ofKind('immunization').length).toBe(3)
     expect(ofKind('device').length).toBe(1)
@@ -202,7 +204,8 @@ describe('kg_demo.json is the case the card names', () => {
     expect(ofKind('observation').length).toBeGreaterThan(0)
     expect(ofKind('encounter').length).toBeGreaterThan(0)
     expect(ofKind('document').length).toBeGreaterThan(0)
-    expect(nodes.length).toBe(events.length) // a summary or a prediction would not be an event
+    // a summary, a prediction or a prognosis is in the document and is not a fact of the record
+    expect(nodes.length).toBe(events.length + nodes.filter((n) => n.kind === 'prognosis').length)
   })
 
   test('the records the demo page opens on: every dated event that is not provenance', () => {

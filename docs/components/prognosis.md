@@ -1,0 +1,60 @@
+# prognosis — the engine behind the number
+
+**What it is.** A survival curve `S(x)` — the chance of being alive at age `x` — built from `prognosis`
+nodes in the document. Everything the panel shows falls out of it: the expected age at death (the
+number in widget 20), the curve drawn under it, and how much each declared strategy is worth (the
+rows in widget 21). `f(x) = S(x-1) - S(x)` is the distribution over the year of death; the panel draws
+`S`, never the hazard, because a reader asks *how long*, not *what is my instantaneous risk*.
+
+**What it is not.** The template holds no medical knowledge. Every number comes from the file: a
+strategy names its form, its parameters and the source it came from. A document without a prognosis
+falls back to the old table-plus-track behaviour, and a document with no records still says
+*not enough data*.
+
+## the four forms
+
+| form | what it does | in the case document |
+|---|---|---|
+| `background` | Gompertz–Makeham `h(x) = a + b·exp(c·(x−x₀))`, **calibrated** so the curve's own expectation equals the life-expectancy table the file publishes. The defaults shape the slope; the file decides the level. | one, `role: base` |
+| `multiplier` | a hazard ratio applied **from the day the matching condition started**, for every year after it. `applies_to` must match *every* criterion it declares. | hypertension 1.12, hyperlipidaemia 1.08, type 2 diabetes 1.25 |
+| `mixture` | a weighted second path with a window: share `1−c` fails inside the window, share `c` carries on | declared and unused — a 6 mm tubular adenoma fully removed is surveillance, not a cancer path |
+| `shift` | a declared offset in years, for a strategy that only ever claimed "about five years" | none yet |
+
+**Disable ≠ delete.** Switching a row off is view state: the engine recomputes the curve without that
+strategy and writes nothing. The row's number is the honest attribution — the page computed itself
+without it.
+
+## the case document, measured
+
+| date | number | why |
+|---|---|---|
+| 2006-04-18 | **74.00** | the table's male baseline; no condition exists yet |
+| 2012-03-14 | **72.97** | hypertension lands |
+| 2016-09-20 | **72.33** | hyperlipidaemia lands |
+| 2021-04-08 | **70.69** | type 2 diabetes lands |
+| 2026-12-02 | **70.69** | nothing new since 2021 |
+| 2026-12-02, all strategies off | **74.00** | every row removed returns the page to its baseline |
+
+Each switch moves the number: type 2 diabetes off → 70.7 → 72.3 in the built page.
+
+## two defects this cost, both worth remembering
+
+1. **A hazard ratio that starts at birth is a lie.** Applying the multiplier to the whole life made
+   the page promise a death before the age the reader had already reached (63.4 years at 65). The
+   ratio now starts at the condition's own date; the curve cannot fall below where the reader stands.
+2. **`applies_to` is a conjunction, not a disjunction.** With `kinds: [condition]` OR-ed against
+   labels, every ratio rode every condition in the file — three strategies all matched blood pressure
+   and the curve dropped as if the page had one disease, not three. Every declared criterion must
+   hold. A related trap: a condition's `when` is `{from, to}`, and `String({from})` is
+   `"[object Object]"`, which compares as *later* than every date and silently dropped those
+   conditions; dates are read through one `dayOf()`.
+
+## scenarios
+
+| # | do this | expect |
+|---|---|---|
+| 1 | open the page on `today summary` | widget 20 prints ~70.7, the curve runs blue→red, a dashed hairline marks the reader's age |
+| 2 | click the 2006 check-up | the same widget prints 74.0 — no condition existed yet — and the curve sits higher |
+| 3 | widen *what moves it* | five rows: background ±0.0, colorectal −0.1 (gains), hypertension +1.0, LDL +0.6, diabetes +1.6 (loses) |
+| 4 | switch type 2 diabetes off | the number rises to ~72.3, the curve redraws, the row's circle empties; nothing is written to the document |
+| 5 | switch all four strategies off | the number returns to the 74.0 baseline — the table, nothing else |
