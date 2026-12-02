@@ -1,13 +1,11 @@
 {
-  "reviewer": "lia",
-  "when": "2026-12-02T07:55:01.282Z",
-  "passed": true,
-  "conclusions": "Scenarios 5-7 of docs/components/timeline.md pass on a page rendered by 1M_kg_skill@30d8971 from this head (72 nodes/80 edges, 303867 bytes, sha256 70893a15, 1280 px, 0 in-page JS errors): 66 markers against 66 record rows with identical id sets and same-day records fanned (2012-03-14 x5); a real pointer click on the ALT 2026-10-21 marker opens the analysis with its row marked, the panel at 2026-10-21 -> 2026-12-02 and a 9x9 accent marker as the only current one; the bare strip at a third of the width opens the nearest record (obs-lipids-2016 at 1 px), and the band right of the last record sets the day it landed on: 70 % -> 2028-03-01 and 95 % -> 2057-09-29, neither of them today, with the panel date and forecast read at that age (age 67 shown), so rule 7 holds again. Both findings of the previous review are fixed: documents/components/timeline.md is in the diff and matches the page, and the 2026-2065 band is a live control. A click 2 px off a marker opens a record, never \"no record on this date\". bun run test 965 pass / 0 fail, check:case current at 303359 bytes, branch name valid.",
-  "surface": "47c62a889438c593",
-  "tested_sha": "8b5a08643aab83b323a81ec954c54981de6d4bc5",
+  "reviewer": "right",
+  "when": "2026-12-02T08:26:50.790Z",
+  "passed": false,
+  "conclusions": "Rows 1-6 of docs/components/profile.md § Scenarios ran in dist/demo.html at 1280 px in the Hermes browser: rows 1,2,3,5,6 pass (0 input/select/textarea/contenteditable in #profileBody and 0 in the whole page; sex male, year 1961 as text, region not recorded; typing reaches BODY only and a reload changes nothing; region high reads high; ruler click closes the view onto 2016-09-14 and previous-event to 2014-06-03 with ages 65/55/53 from 1961 and 0 storage keys). Two defects fail it: (1) the page still keeps a second reading of the year — body/index.html:3261 makes the null branch dead for any document with meta.profile and dayOf(null) is new Date(null), so BIRTH is 1970-01-01; a document with a profile but no year prints '2026-12-02 · 56 y' in the record header while the profile view on the same page says 'year of birth: not recorded' and 'no age to read: the document carries no year of birth', against rule 4's one reading of the year. (2) with the row-4 document (year, no sex) the Lee row renders '— male sex / no sex in the document / 0 pts' because profile-view.js:388 sets points 0 for any sex that is not male: a default where the document has nothing, against rule 3, and the new test checks the state but not the points. bun run test 963 pass / 0 fail, lint exit 0 (1 warning), typecheck exit 0, check:case current at 298800 bytes.",
+  "surface": "416d5fde028f52ef",
+  "tested_sha": "dfe8e131846954ab3cb016bc074e53f3c930febe",
   "artifacts": [
-    "review/artifacts/2026-12-02/timeline-scenarios-scrum70b-r3.log",
-    "review/artifacts/2026-12-02/scrum70b-01-band-70pct-2028-03-01.png",
-    "review/artifacts/2026-12-02/scrum70b-02-alt-2026-10-21-marker.png"
+    "review/artifacts/2026-12-02/scrum77-profile-scenarios-1-6.log"
   ]
 }
