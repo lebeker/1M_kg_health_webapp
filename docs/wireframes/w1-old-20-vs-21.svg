@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 640" width="980" height="640" font-family="ui-sans-serif, -apple-system, Helvetica, Arial" font-size="11">
+  <rect width="980" height="640" fill="#0d1117"/>
+  <text x="20" y="28" fill="#e7eef6" font-size="15" font-weight="600">W1 · mini-accordion — two widgets in one row, one wide at a time</text>
+  <text x="20" y="47" fill="#8ba0b4">The pair lives inside the expanded right panel. Wide = the full widget. Short = one or two numbers, or a square of the chart. Never both wide, never both short.</text>
+
+  <!-- state A -->
+  <text x="20" y="82" fill="#8fc0ff" font-size="12" font-weight="600">state A · forecast wide, what-it-moves short</text>
+  <g>
+    <rect x="20" y="92" width="470" height="212" rx="8" fill="#11161d" stroke="#2a333d"/>
+    <rect x="30" y="102" width="450" height="24" fill="none" stroke="#243040" stroke-dasharray="3 3"/>
+    <text x="38" y="118" fill="#cbd6e2" font-size="11">20 · forecast</text>
+    <rect x="392" y="104" width="80" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <text x="399" y="117" fill="#e7eef6" font-size="10">wide ⤢</text>
+    <text x="38" y="140" fill="#93a4b5" font-size="10">today · 2026-12-02</text>
+    <text x="38" y="176" fill="#ffffff" font-size="34" font-weight="600">70.7</text>
+    <text x="104" y="176" fill="#93a4b5" font-size="12">years</text>
+    <rect x="38" y="190" width="300" height="86" rx="4" fill="#0b0f14" stroke="#1b232c"/>
+    <path d="M46 200 C 120 202, 190 214, 240 244 S 300 268, 330 270" fill="none" stroke="#3b7bd6" stroke-width="2.5"/>
+    <path d="M240 244 C 280 258, 300 266, 330 270" fill="none" stroke="#c9483f" stroke-width="2.5"/>
+    <text x="38" y="292" fill="#6d7d8c" font-size="9">0</text><text x="186" y="292" fill="#6d7d8c" font-size="9">55</text><text x="326" y="292" fill="#6d7d8c" font-size="9">110</text>
+    <text x="354" y="200" fill="#8ba0b4" font-size="9">the page's own</text>
+    <text x="354" y="212" fill="#8ba0b4" font-size="9">projection ·</text>
+    <text x="354" y="224" fill="#8ba0b4" font-size="9">not a promise</text>
+  </g>
+  <g>
+    <rect x="500" y="92" width="210" height="212" rx="8" fill="#11161d" stroke="#2a333d"/>
+    <text x="510" y="118" fill="#cbd6e2" font-size="11">21 · what moves it</text>
+    <rect x="626" y="104" width="72" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <text x="633" y="117" fill="#e7eef6" font-size="10">short ⤡</text>
+    <text x="510" y="140" fill="#93a4b5" font-size="10">today · 2026-12-02</text>
+    <text x="510" y="176" fill="#ffffff" font-size="24" font-weight="600">5</text>
+    <text x="528" y="176" fill="#93a4b5" font-size="11">prognoses read</text>
+    <text x="510" y="200" fill="#ffffff" font-size="18" font-weight="600">−3.3</text>
+    <text x="556" y="200" fill="#93a4b5" font-size="11">years since 2006</text>
+    <text x="510" y="228" fill="#6d7d8c" font-size="9">3 collapse to see why</text>
+  </g>
+
+  <!-- state B -->
+  <text x="20" y="332" fill="#8fc0ff" font-size="12" font-weight="600">state B · after one click on 21's control</text>
+  <g>
+    <rect x="20" y="342" width="210" height="212" rx="8" fill="#11161d" stroke="#2a333d"/>
+    <text x="30" y="368" fill="#cbd6e2" font-size="11">20 · forecast</text>
+    <rect x="146" y="354" width="72" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <text x="153" y="367" fill="#e7eef6" font-size="10">short ⤡</text>
+    <text x="30" y="392" fill="#93a4b5" font-size="10">today · 2026-12-02</text>
+    <text x="30" y="424" fill="#ffffff" font-size="24" font-weight="600">70.7</text>
+    <text x="86" y="424" fill="#93a4b5" font-size="11">years</text>
+    <rect x="30" y="436" width="96" height="96" rx="4" fill="#0b0f14" stroke="#1b232c"/>
+    <path d="M36 446 C 70 452, 92 470, 120 508" fill="none" stroke="#3b7bd6" stroke-width="2.5"/>
+    <text x="30" y="546" fill="#6d7d8c" font-size="9">square keeps the shape</text>
+  </g>
+  <g>
+    <rect x="240" y="342" width="470" height="212" rx="8" fill="#11161d" stroke="#2a333d"/>
+    <text x="250" y="368" fill="#cbd6e2" font-size="11">21 · what moves it</text>
+    <rect x="628" y="354" width="72" height="18" rx="4" fill="#1b232c" stroke="#3d4a57"/>
+    <text x="635" y="367" fill="#e7eef6" font-size="10">wide ⤢</text>
+    <!-- group rows with chevron + children -->
+    <g fill="#cbd6e2" font-size="11">
+      <text x="252" y="394">▾ ◉ background survival — Gompertz–Makeham</text><text x="650" y="394" text-anchor="end" fill="#8ba0b4">±0.0</text>
+      <text x="266" y="412" fill="#9fb0c0" font-size="10">· sex male · birth year 1961 · table 74</text>
+      <text x="252" y="434">▸ ◉ raised blood pressure, stage 1</text><text x="650" y="434" text-anchor="end" fill="#c9a04a">+1.0</text>
+      <text x="252" y="456">▾ ◉ type 2 diabetes</text><text x="650" y="456" text-anchor="end" fill="#c9a04a">+1.6</text>
+      <text x="266" y="474" fill="#9fb0c0" font-size="10">⚪ type 2 diabetes, diagnosed 2021-04-08 · ×1.25</text>
+      <text x="266" y="492" fill="#9fb0c0" font-size="10">   reads 3 measurements: HbA1c 7.5 · eGFR 77 · glucose 8.4</text>
+      <text x="252" y="514">▸ ◉ raised LDL, untreated 2016</text><text x="650" y="514" text-anchor="end" fill="#c9a04a">+0.6</text>
+      <text x="252" y="536">▸ ◉ colorectal surveillance — mixture</text><text x="650" y="536" text-anchor="end" fill="#63ae7a">−0.1</text>
+    </g>
+  </g>
+
+  <!-- annotation -->
+  <rect x="730" y="92" width="230" height="462" rx="8" fill="#12181f" stroke="#2a333d"/>
+  <text x="744" y="116" fill="#e7eef6" font-size="11" font-weight="600">what the control is</text>
+  <text x="744" y="138" fill="#9fb0c0" font-size="10">A labelled pair at the header right:</text>
+  <text x="744" y="154" fill="#9fb0c0" font-size="10">“wide ⤢” / “short ⤡”. Words, not</text>
+  <text x="744" y="170" fill="#9fb0c0" font-size="10">a 12-px glyph. It states the form</text>
+  <text x="744" y="186" fill="#9fb0c0" font-size="10">the widget is in and what one</text>
+  <text x="744" y="202" fill="#9fb0c0" font-size="10">click does to it.</text>
+  <text x="744" y="230" fill="#e7eef6" font-size="11" font-weight="600">what it is not</text>
+  <text x="744" y="252" fill="#9fb0c0" font-size="10">Not tabs. A tab swaps content</text>
+  <text x="744" y="268" fill="#9fb0c0" font-size="10">and hides the other; here both</text>
+  <text x="744" y="284" fill="#9fb0c0" font-size="10">widgets stay on screen, both</text>
+  <text x="744" y="300" fill="#9fb0c0" font-size="10">keep a readable form, and the</text>
+  <text x="744" y="316" fill="#9fb0c0" font-size="10">row never empties.</text>
+  <text x="744" y="344" fill="#e7eef6" font-size="11" font-weight="600">the rule</text>
+  <text x="744" y="366" fill="#9fb0c0" font-size="10">wide ∩ short = ∅ per row:</text>
+  <text x="744" y="382" fill="#9fb0c0" font-size="10">opening one shortens the other.</text>
+  <text x="744" y="398" fill="#9fb0c0" font-size="10">Short is never empty: numbers</text>
+  <text x="744" y="414" fill="#9fb0c0" font-size="10">or a square of the curve.</text>
+  <text x="744" y="442" fill="#e7eef6" font-size="11" font-weight="600">why</text>
+  <text x="744" y="464" fill="#9fb0c0" font-size="10">A collapsed panel shows 1–2</text>
+  <text x="744" y="480" fill="#9fb0c0" font-size="10">numbers; the expanded panel is</text>
+  <text x="744" y="496" fill="#9fb0c0" font-size="10">the only place with room for a</text>
+  <text x="744" y="512" fill="#9fb0c0" font-size="10">curve and a tree, and it cannot</text>
+  <text x="744" y="528" fill="#9fb0c0" font-size="10">show both at once.</text>
+</svg>
