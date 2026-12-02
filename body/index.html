@@ -245,6 +245,8 @@
   #main .mrow:last-child { border-bottom:0; }
   #main .mrow .mrl { color:#93a4b5; font-size:11px; min-width:74px; }
   #main .mrow .mrv { color:#dbe6f1; font-size:12.5px; }
+  /* a value the document carries, printed — no box around it, because a box invites typing */
+  #main .mrow .mrval { color:#dbe6f1; font-size:12.5px; }
   #main .mrow .mrv .mdetail { display:block; color:#93a4b5; font-size:11.5px; margin-top:1px; }
   #main .mgroup { font-size:11px; letter-spacing:.05em; text-transform:uppercase; color:#a9b6c3;
     margin:10px 0 2px; }
@@ -632,33 +634,29 @@
     <p class="mtext" id="pvBlind"></p>
     <p class="mno" id="pvBlindWhy"></p>
 
-    <div class="msec">what you may change</div>
+    <!-- SCRUM-77: the profile is a view of the document, never an editor of it. A year typed here
+         used to redraw the page and vanish on reload, a second copy of the truth that could only
+         disagree with the file. What the document does not carry says so, in the same words the
+         rest of the page uses for a gap. -->
+    <div class="msec">what the document says</div>
     <div class="mrow">
       <span class="mrl">sex</span>
       <span class="mrv">
-        <span class="seg" id="sex">
-          <button data-sex="female" title="female" aria-label="female">&#9792;</button>
-          <button data-sex="male" class="on" title="male" aria-label="male">&#9794;</button>
-        </span>
-        <span class="mdetail" id="sexNote">the forecast's baseline follows it; the document is not written</span>
+        <span class="mrval" id="sex">not recorded</span>
         <span class="mdetail" id="sexBase"></span>
       </span>
     </div>
     <div class="mrow">
       <span class="mrl">birth year</span>
       <span class="mrv">
-        <input class="pvyear" id="pvBorn" inputmode="numeric" size="5" aria-label="year of birth">
-        <button class="btn pvreset" id="pvBornDoc" title="read the year in the document again">the document's year</button>
+        <span class="mrval" id="pvBorn">not recorded</span>
         <span class="mdetail" id="bornNote"></span>
       </span>
     </div>
     <div class="mrow">
       <span class="mrl">smoker</span>
       <span class="mrv">
-        <span class="seg" id="pvSmoke">
-          <button data-smoke="no" title="non-smoker">no</button>
-          <button data-smoke="yes" title="smoker">yes</button>
-        </span>
+        <span class="mrval" id="pvSmoke">not recorded</span>
         <span class="mdetail" id="smokeNote"></span>
       </span>
     </div>
@@ -3167,19 +3165,8 @@ document.querySelectorAll("#sex button").forEach(b => b.onclick = () => {
   renderRightPanel();   // the baseline is the profile's sex: the forecast follows the switch
   buildProfile();       // and the profile view's knob row says which reading is on screen
 });
-/* widget 30's other knobs (SCRUM-16): the birth year moves the page's ages, the smoking switch
-   moves the reading the Lee rows state. Both are readings — `the document says … · reading as … ·
-   the file is not written` — and neither reaches the document. */
-document.getElementById("pvBorn").addEventListener("change", e => {
-  const year = Number(String(e.target.value).trim());
-  setBorn(Number.isInteger(year) && year > 0 ? year : null);
-});
-document.getElementById("pvBornDoc").onclick = () => setBorn(null);
-document.querySelectorAll("#pvSmoke button").forEach(b => b.onclick = () => {
-  const want = b.dataset.smoke === "yes";
-  state.smoker = state.smoker === want ? null : want;
-  buildProfile();
-});
+/* SCRUM-77: the knobs are gone. A view of a document does not edit it — every value here comes
+   from the file, and the only writer is the skill that owns it. */
 document.getElementById("collapse").onclick = e => {
   state.collapsed = !state.collapsed;
   document.getElementById("leftCol").classList.toggle("collapsed", state.collapsed);
@@ -4192,8 +4179,16 @@ function renderProfileBlocks(v) {
   const born = document.getElementById("pvBorn");
   if (born) {
     const year = workingYear();
-    if (document.activeElement !== born) born.value = year ? String(year) : "";
+    born.textContent = year ? String(year) : "not recorded";
     born.dataset.document = v.knobs.birth.documentValue ? String(v.knobs.birth.documentValue) : "";
+  }
+  /* the two facts the panel's baseline reads, printed as the document has them — or as a gap */
+  const sexVal = document.getElementById("sex");
+  if (sexVal) sexVal.textContent = (profileOf().sex || "") === "" ? "not recorded" : String(profileOf().sex);
+  const smokeVal = document.getElementById("pvSmoke");
+  if (smokeVal) {
+    const s = profileOf().smoker;
+    smokeVal.textContent = s === true ? "smoker" : s === false ? "non-smoker" : "not recorded";
   }
   const bornNote = document.getElementById("bornNote");
   if (bornNote) {
