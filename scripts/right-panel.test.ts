@@ -45,7 +45,6 @@ type Panel = {
     moves: { rows: Row[]; note: string }
     recommended: { rows: Row[] }
     unknown: { rows: GapRow[] }
-    grounds: { rows: Row[] }
   }
 }
 type RightPanel = {
@@ -109,9 +108,9 @@ describe('a past record: then solid, now paled', () => {
     expect(panel.states[1].date).toBe(TODAY)
   })
 
-  test('both states use the same five sections in the same order', () => {
-    expect(panel.order.map((s) => s.key)).toEqual(['forecast', 'moves', 'recommended', 'unknown', 'grounds'])
-    expect(panel.order.map((s) => s.n)).toEqual([20, 21, 22, 23, 24])
+  test('both states use the same four sections in the same order', () => {
+    expect(panel.order.map((s) => s.key)).toEqual(['forecast', 'moves', 'recommended', 'unknown'])
+    expect(panel.order.map((s) => s.n)).toEqual([20, 21, 22, 23])
   })
 
   test('then\'s forecast is the date\'s knowledge, not today\'s', () => {
@@ -207,11 +206,11 @@ describe('a past record: then solid, now paled', () => {
     expect(smoking?.now).toEqual({ known: false, text: 'missing' })
   })
 
-  test('on what grounds: same rows, the record count differs', () => {
-    const records = panel.sections.grounds.rows.find((r) => r.key === 'records')
-    expect(records?.then).not.toBe(records?.now)
-    expect(records?.then).toContain('1 record')
-    expect(records?.now).toContain('4 records')
+  test('"24 on what grounds" is retired: four sections, and no grounds table', () => {
+    /* the grounds moved onto the prediction's own page: a separate list of what the forecast stands
+       on was a second place to say the same thing, and the two could drift */
+    expect(panel.order.map((s) => s.key)).not.toContain('grounds')
+    expect(panel.sections).not.toHaveProperty('grounds')
   })
 })
 

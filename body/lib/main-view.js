@@ -39,7 +39,11 @@
     observation: "analysis",
     condition: "diagnosis",
     diagnosis: "diagnosis",
-    summary: "summary"
+    summary: "summary",
+    /* a prognosis is its own page: the ratio, the window, the inputs it reads and the papers it
+       stands on. It is opened from the list's "open" link, never from a date, because it is a
+       claim about the future and not an event. */
+    prognosis: "prediction"
   };
 
   var GROUP = { test: "tests", drug: "drugs", diet: "diet", activity: "activity", restriction: "restrictions" };

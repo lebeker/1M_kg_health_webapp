@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-02T11:24:59Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T23:14:33Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -564,6 +564,63 @@
   #layerAsk p { color:var(--mut); margin:0 0 14px; font-size:12.5px; line-height:1.5; }
   #layerAsk .abtns { display:flex; gap:8px; justify-content:flex-end; }
   #layerAsk button.yes { background:#1f3247; border-color:#3f5570; color:#e6edf3; }
+
+  /* widget 21: the predictions as a list (W4). One row per prediction, its sub-items under it when
+     it is open. The chevron shows the state; the ROW takes the click, because 18 px of a 600 px row
+     is not a hit area. The knob and the link stop the click — the two places the row must not fold. */
+  #rightBody .rpl { display:flex; flex-direction:column; }
+  #rightBody .rpli { display:flex; align-items:center; gap:7px; padding:7px 2px; border-radius:5px;
+    cursor:pointer; position:relative; }
+  #rightBody .rpli:hover { background:#141a21; }
+  #rightBody .rpli:focus-visible { outline:2px solid var(--accent, #8fc0ff); outline-offset:1px; }
+  #rightBody .rplchev { width:14px; flex:none; color:#cbd6e2; font-size:11px; line-height:1; text-align:center; }
+  #rightBody .rplchev.blank { visibility:hidden; }
+  #rightBody .rplknob { width:14px; height:14px; flex:none; border-radius:50%; padding:0; cursor:pointer;
+    border:1.5px solid #63ae7a; background:#63ae7a; }
+  #rightBody .rplknob.off { background:transparent; border-color:#5f6f7e; }
+  #rightBody .rplknob:hover { border-color:#8fc0ff; }
+  #rightBody .rplknob:focus-visible { outline:2px solid #8fc0ff; outline-offset:2px; }
+  #rightBody .rplmain { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  #rightBody .rplname { min-width:0; color:#dbe6f1; font-size:12px; line-height:1.25; }
+  #rightBody .rplmeta { display:flex; gap:8px; align-items:baseline; }
+  #rightBody .rplmeta .rplparam { color:#6f7f90; font-size:9px; }
+  #rightBody .rplmeta .rplpapers { color:#7d8e9e; font-size:9px; }
+  #rightBody .rpli.off .rplname { color:#6f7f90; }
+  #rightBody .rplparam { color:#6f7f90; font-size:9px; }
+  #rightBody .rplpapers { color:#7d8e9e; font-size:9px; }
+  #rightBody .rpleff { flex:none; color:#c9a04a; font-size:12px; font-variant-numeric:tabular-nums; min-width:34px; text-align:right; }
+  #rightBody .rpleff.off { color:#5f6f7e; }
+  #rightBody .rplunit { flex:none; color:#7d8e9e; font-size:9px; }
+  /* a switched-off prediction keeps its link, and the link keeps its colour: reading about a claim
+     is exactly what you want to do before switching it back on */
+  #rightBody .rplopen { flex:none; color:#8fc0ff; font-size:9px; text-decoration:none; opacity:.85; }
+  #rightBody .rplopen:hover { color:#cfe4ff; text-decoration:underline; opacity:1; }
+  #rightBody .rpli.off .rplopen { color:#6ea8d8; opacity:.9; }
+  #rightBody .rplkids { margin:0 0 5px 26px; display:flex; flex-direction:column; }
+  #rightBody .rplkid { display:flex; align-items:center; gap:7px; padding:3px 2px; }
+  #rightBody .rplkid .rplknob { width:11px; height:11px; }
+  #rightBody .rplkid-dot { width:11px; flex:none; display:grid; place-items:center; }
+  #rightBody .rplkid-dot::before { content:""; width:5px; height:5px; border-radius:50%; background:#3d4a57; }
+  #rightBody .rplkid-name { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    color:#9fb0c0; font-size:10.5px; }
+  #rightBody .rplkid.lever .rplkid-name { color:#c3d2e0; }
+  #rightBody .rplkid-date { flex:none; color:#7d8e9e; font-size:9px; }
+  #rightBody .rplkid-role { flex:none; color:#5f6f7e; font-size:9px; min-width:52px; text-align:right; }
+  #rightBody .rplkid-val { flex:none; color:#9fb0c0; font-size:9.5px; min-width:38px; text-align:right; }
+
+  /* the prediction's page (W5): the same skeleton as a record, with the curve it changes */
+  #main .meffect { display:flex; align-items:baseline; gap:8px; margin:10px 0 4px; }
+  #main .meffnum { font-size:26px; color:#c9a04a; font-variant-numeric:tabular-nums; }
+  #main .meffunit { font-size:11px; color:#7d8e9e; }
+  #main .meffnote { font-size:10px; color:#8ba0b4; margin-left:6px; }
+  #main .mchip { font-size:9px; color:#cbd6e2; border:1px solid #3d4a57; border-radius:9px; padding:1px 8px; }
+  #main .mcurve { background:#0b0f14; border:1px solid #243040; border-radius:6px; padding:8px 10px 6px; }
+  #main .mcurvesvg { width:100%; height:132px; display:block; }
+  #main .mc-with { fill:none; stroke:#c9a04a; stroke-width:1.6; }
+  #main .mc-without { fill:none; stroke:#63ae7a; stroke-width:1.4; stroke-dasharray:4 3; }
+  #main .mclegend { display:flex; gap:14px; margin-top:4px; font-size:9px; }
+  #main .mc-with-key { color:#c9a04a; }
+  #main .mc-without-key { color:#63ae7a; }
 </style>
 </head>
 <body>
@@ -608,7 +665,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-02T11:24:59Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T23:14:33Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -852,6 +909,8 @@ const state = {
   mainHidden:false,         // ✕ on the main view: closing it is not a deselection
   graph:false,              // the graph view (widget 1): a view of its own, never the main flow
   profile:false,            // the profile view (widget 2), in the centre column of the same shell
+  nodeOpen:null,            // a node opened by its own link (a prediction): a page without a date
+  movesOpen:new Set(),      // widget 21: which prediction's sub-items are unfolded
   born:null,                // widget 30's birth-year knob: the year the page reads, null = the document's
   smoker:null,              // widget 30's smoking reading: true/false, null = the document says nothing
   anatomy3d:false           // the 3D layer inside that view (T28): off until the reader asks for it
@@ -3514,6 +3573,7 @@ function selectDate(d, id) {
   state.event = id || null;     // a date picked on the ruler marks no single record, only its day
   state.mainHidden = false;     // navigating to a day asks for its column back: ✕ must not be a dead end
   state.profile = false;        // and so does the profile view: the reader asked for that day's record
+  state.nodeOpen = null;        // and so does a page opened by its own link: a day asks for that day
   document.body.classList.remove("profile-open");
   const profileBack = document.getElementById("profileBack");
   if (profileBack) profileBack.hidden = true;
@@ -4132,6 +4192,163 @@ function renderDiagnosis(body, node, row, context) {
   body.appendChild(linkedList(node, context));
 }
 
+/* ---- the prediction's own page (W5): a claim about the future, drawn like a record ---- */
+function curvePath(curve, w, h) {
+  if (!curve || !curve.length) return "";
+  const ages = curve.map(p => p.age), svals = curve.map(p => p.s);
+  const a0 = Math.min.apply(null, ages), a1 = Math.max.apply(null, ages);
+  const s0 = Math.min.apply(null, svals), s1 = Math.max.apply(null, svals);
+  const x = a => ((a - a0) / Math.max(1e-9, a1 - a0)) * (w - 2) + 1;
+  const y = v => (1 - (v - s0) / Math.max(1e-9, s1 - s0)) * (h - 2) + 1;
+  return curve.map((p, i) => (i ? "L" : "M") + x(p.age).toFixed(1) + " " + y(p.s).toFixed(1)).join(" ");
+}
+function predictionPageChart(panel) {
+  const box = mk("div", "mcurve");
+  const w = 320, h = 120;
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("class", "mcurvesvg");
+  const withText = panel.withCurve && panel.withCurve.length;
+  const without = panel.withoutCurve && panel.withoutCurve.length;
+  if (without) {
+    const p = document.createElementNS(svgNS, "path");
+    p.setAttribute("d", curvePath(panel.withoutCurve, w, h));
+    p.setAttribute("class", "mc-without");
+    svg.appendChild(p);
+  }
+  if (withText) {
+    const p = document.createElementNS(svgNS, "path");
+    p.setAttribute("d", curvePath(panel.withCurve, w, h));
+    p.setAttribute("class", "mc-with");
+    svg.appendChild(p);
+  }
+  box.appendChild(svg);
+  const legend = mk("div", "mclegend");
+  legend.appendChild(mk("span", "mc-with-key", "with"));
+  legend.appendChild(mk("span", "mc-without-key", "without"));
+  box.appendChild(legend);
+  return box;
+}
+function renderPrediction(body, node, context) {
+  const byId = context.byId || docById;
+  const at = nodeDay(node);
+  const today = iso(new Date());
+  const base = LE_BY_SEX && (state.sex || "male") === "female" ? LE_BY_SEX.female : (LE_BY_SEX ? LE_BY_SEX.male : 76);
+
+  /* the page computes the same forecast twice: with this prediction and without it. The difference
+     is the effect printed under the title — the only honest way to price one claim out of six. */
+  let withYears = null, withoutYears = null, group = null, withCurve = null, withoutCurve = null;
+  if (window.Prognosis) {
+    const readAt = today;
+    /* the page prices the prediction whatever its switch currently says: the switch is a view
+       state, and a reader who opened a page about a claim wants the claim's price, not zero */
+    const onMap = Object.assign({}, state.prognosisOff || {});
+    delete onMap[String(node.id)];
+    const on = Prognosis.evaluate(DOC_NODES, readAt, {
+      baseline: base, birth: BIRTH ? iso(BIRTH) : null, disabled: onMap, byId
+    });
+    const offMap = Object.assign({}, state.prognosisOff || {});
+    offMap[String(node.id)] = true;
+    const off = Prognosis.evaluate(DOC_NODES, readAt, {
+      baseline: base, birth: BIRTH ? iso(BIRTH) : null, disabled: offMap, byId
+    });
+    if (on && on.available) { withYears = on.years; withCurve = on.curve; }
+    if (off && off.available) { withoutYears = off.years; withoutCurve = off.curve; }
+    group = ((on && on.groups) || []).filter(g => String(g.id) === String(node.id))[0] || null;
+  }
+  const delta = withYears != null && withoutYears != null ? withYears - withoutYears : (group ? group.delta : null);
+
+  body.appendChild(mk("h2", "mtitle", node.label || node.id));
+  const sub = mk("div", "msub",
+    (at || "no date") + " \u00b7 a claim about the future, not an event in the record" +
+    (node.confirmed ? " \u00b7 confirmed" : " \u00b7 not confirmed"));
+  body.appendChild(sub);
+
+  const head = mk("div", "mverdict");
+  head.appendChild(mk("span", "mbadge", "prediction"));
+  if (group) head.appendChild(mk("span", "mbadge", group.form === "multiplier" ? "multiplier" : group.form));
+  const docs = predictionDocuments(node.id);
+  if (docs.length) head.appendChild(mk("span", "mchip", docs.length + (docs.length === 1 ? " document" : " documents")));
+  body.appendChild(head);
+
+  /* the effect, in the same shape the list prints it */
+  const eff = mk("div", "meffect");
+  eff.appendChild(mk("b", "meffnum", effectText(delta)));
+  eff.appendChild(mk("span", "meffunit", "yr"));
+  eff.appendChild(mk("span", "meffnote", delta == null ? "the page cannot price this one"
+    : "what this prediction costs the number \u00b7 off " +
+      (withoutYears != null ? withoutYears.toFixed(1) : "\u2014") + " \u00b7 on " +
+      (withYears != null ? withYears.toFixed(1) : "\u2014") + " as of " + today +
+      ((state.prognosisOff || {})[String(node.id)] ? " \u00b7 currently switched off" : "")));
+  body.appendChild(eff);
+
+  body.appendChild(mk("div", "msec", "what it does to the curve"));
+  body.appendChild(predictionPageChart({ withCurve, withoutCurve }));
+  body.appendChild(mk("p", "mno", "the gap between the two lines is the effect; it opens at onset and never closes"));
+
+  body.appendChild(mk("div", "msec", "what it says, in the document's words"));
+  const params = node.params || {};
+  const rows = [];
+  rows.push(["form", group && group.form === "multiplier" ? "multiplier on the hazard" :
+    (group ? group.form : String(node.form || ""))]);
+  if (params.hr != null) rows.push(["ratio", "\u00d7" + Number(params.hr).toFixed(2)]);
+  if (params.cured != null) rows.push(["cure fraction", Number(params.cured).toFixed(3)]);
+  if (params.window) rows.push(["window", Number(params.window.from || 0) + " \u2192 " + Number(params.window.to || 0) + " years after onset"]);
+  if (params.excess != null) rows.push(["excess hazard", "\u00d7" + Number(params.excess).toFixed(2)]);
+  if (params.a != null) rows.push(["hazard", "Gompertz\u2013Makeham a " + params.a + " b " + params.b + " c " + params.c]);
+  rows.push(["anchor", String(node.anchor || (group && group.form === "multiplier" ? "onset" : "birth"))]);
+  rows.push(["from", at || "\u2014"]);
+  if (node.role) rows.push(["role", String(node.role)]);
+  rows.forEach(([k, v]) => {
+    const line = mk("div", "mrow");
+    line.appendChild(mk("span", "mrl", k));
+    line.appendChild(mk("span", "mrv", v));
+    body.appendChild(line);
+  });
+  if (node.note) body.appendChild(mk("p", "mtext", String(node.note)));
+
+  body.appendChild(mk("div", "msec", "what it reads"));
+  const fake = { id: String(node.id), input: group && group.input ? group.input : "", disabled: !!(state.prognosisOff || {})[String(node.id)] };
+  const kids = predictionKids(fake);
+  if (!kids.length) body.appendChild(mk("div", "mno", "this prediction reads the document's baseline alone"));
+  kids.forEach(k => {
+    const line = mk("div", "mrow");
+    line.appendChild(mk("span", "mrl", nodeDay(k.node)));
+    const v = mk("span", "mrv");
+    v.appendChild(mk("span", "mlabel", k.node.label || k.node.id));
+    /* inline, not a block detail: a block put "read" under the link and broke the row's line */
+    v.appendChild(document.createTextNode(k.role === "lever" ? " \u00b7 the lever" : " \u00b7 read"));
+    line.appendChild(v);
+    const go = mk("a", "rplopen", "open \u2192");
+    go.href = "#";
+    go.addEventListener("click", ev => { ev.preventDefault(); openPrediction(k.node.id); });
+    line.appendChild(go);
+    body.appendChild(line);
+  });
+
+  body.appendChild(mk("div", "msec", docs.length ? (docs.length + (docs.length === 1 ? " document" : " documents") + " \u2014 where this is asserted") : "documents"));
+  if (!docs.length) body.appendChild(mk("div", "mno", "the document carries no source for this prediction"));
+  docs.forEach(d => {
+    const line = mk("div", "mrow");
+    line.appendChild(mk("span", "mrl", nodeDay(d)));
+    const v = mk("span", "mrv");
+    v.appendChild(mk("span", "mlabel", d.label || d.id));
+    if (d.note) v.appendChild(mk("span", "mdetail", String(d.note)));
+    line.appendChild(v);
+    if (d.link) {
+      const l = linkEl("source", d.link);
+      if (l) line.appendChild(l);
+    }
+    body.appendChild(line);
+  });
+
+  body.appendChild(mk("div", "msec", "provenance"));
+  body.appendChild(mk("div", "mrow", "asserted in " + ((docs[0] && docs[0].label) || node.source || "the document") +
+    " \u00b7 nothing on this page is editable \u00b7 the knob in widget 21 is its only switch"));
+}
+
 function summaryBlock(body, title, lines, empty, note) {
   body.appendChild(mk("div", "msec", title));
   if (lines.length) {
@@ -4442,6 +4659,25 @@ function renderMain() {
   if (pbody) pbody.hidden = true;
   body.hidden = false;
   box.hidden = false;
+  /* a page opened by its own link (a prediction, from widget 21): it has no date of its own, so it
+     is not a row of the timeline — it is the record the reader asked for, drawn in the same column */
+  if (state.nodeOpen) {
+    const one = docById(state.nodeOpen);
+    if (one) {
+      box.classList.remove("bare");
+      body.innerHTML = "";
+      renderPrediction(body, one, { nodes: DOC_NODES, edges: DOC_EDGES, byId: docById, today: iso(new Date()) });
+      const kicker = document.getElementById("mainKicker");
+      if (kicker) kicker.textContent = (nodeDay(one) || "no date") + " \u00b7 prediction";
+      const rt = document.getElementById("railCentreType");
+      if (rt) rt.textContent = "prediction";
+      updateRails();
+      box.dataset.view = "prediction";
+      box.dataset.record = one.id;
+      return;
+    }
+    state.nodeOpen = null;
+  }
   const row = currentRow();
   if (!row) {
     // the date carries no record — an empty stretch between two events. The centre column keeps its
@@ -4717,6 +4953,168 @@ function prognosisGroups(groups) {
   return wrap;
 }
 
+/* ---- widget 21: the predictions as a list, with what each one reads under it (W4) ---- */
+function nodeDay(n) {
+  if (!n) return "";
+  const w = n.when;
+  const raw = w && typeof w === "object" ? (w.from || w.to) : (w || n.date || "");
+  return String(raw || "").slice(0, 10);
+}
+function effectText(delta) {
+  if (delta == null || !isFinite(delta)) return "\u2014";
+  const v = Math.abs(delta);
+  if (v < 0.05) return "0.0";
+  return (delta < 0 ? "\u2212" : "+") + v.toFixed(1);
+}
+/* the documents this prediction was asserted in, by the document's own edges */
+function predictionDocuments(id) {
+  const out = [];
+  (DOC_EDGES || []).forEach(e => {
+    if (!e || String(e.from) !== String(id)) return;
+    if (String(e.label) !== "derived_from") return;
+    const n = docById(e.to);
+    if (n && String(n.kind || "") === "document") out.push(n);
+  });
+  return out;
+}
+/* what the row reads: the condition it rides (a lever) and the records that condition was made
+   from (read). A lever can be switched; a lab result cannot, and drawing the two the same would
+   lie about what the reader is allowed to change. */
+function predictionKids(g) {
+  const kids = [];
+  const input = g.input ? docById(g.input) : null;
+  if (input) kids.push({ role: "lever", node: input });
+  if (input) {
+    (DOC_EDGES || []).forEach(e => {
+      if (!e || String(e.to) !== String(input.id)) return;
+      if (String(e.label) !== "tracks") return;
+      const n = docById(e.from);
+      if (n) kids.push({ role: "read", node: n });
+    });
+  }
+  return kids;
+}
+function togglePrediction(id) {
+  const next = Object.assign({}, state.prognosisOff || {});
+  if (next[id]) delete next[id]; else next[id] = true;
+  state.prognosisOff = next;
+  renderRightPanel();
+}
+function openPrediction(id) {
+  state.nodeOpen = String(id);
+  state.profile = false;
+  state.mainHidden = false;
+  renderMain();
+}
+function predictionKnob(g, label) {
+  const on = !g.disabled;
+  const b = mk("button", "rplknob" + (on ? "" : " off"));
+  b.type = "button";
+  b.dataset.id = g.id;
+  b.setAttribute("role", "switch");
+  b.setAttribute("aria-checked", on ? "true" : "false");
+  b.setAttribute("aria-label", (on ? "switch off " : "switch on ") + label);
+  b.title = on ? "switch off — it leaves the number and the curve" : "switch on";
+  b.addEventListener("click", ev => { ev.stopPropagation(); togglePrediction(g.id); });
+  return b;
+}
+function predictionList(panel, f) {
+  const wrap = mk("div", "rpl");
+  const groups = (f && f.then && f.then.groups) || [];
+  if (!groups.length) {
+    wrap.appendChild(mk("p", "rpnote", "this document declares no prediction: the number comes from " +
+      "the table alone and there is nothing to switch"));
+    return wrap;
+  }
+  groups.forEach(g => {
+    const kids = predictionKids(g);
+    const id = String(g.id);
+    const open = state.movesOpen.has(id);
+    const row = mk("div", "rpli" + (g.disabled ? " off" : ""));
+    row.dataset.id = id;
+    row.tabIndex = 0;
+    row.setAttribute("role", "button");
+    row.setAttribute("aria-expanded", open ? "true" : "false");
+
+    row.appendChild(mk("span", "rplchev" + (kids.length ? "" : " blank"), open ? "\u25be" : "\u25b8"));
+    row.appendChild(predictionKnob(g, g.label));
+    /* the name gets its own line, and everything that is not a number sits under it: at 400 px the
+       one-line row clipped every name to "Background survival…", which is the graph list's failure
+       repeated. The effect and the link keep their columns on the right. */
+    const main = mk("div", "rplmain");
+    main.appendChild(mk("span", "rplname", g.label));
+    const meta = mk("div", "rplmeta");
+    const param = (g.form === "multiplier" && g.hr ? "\u00d7" + g.hr.toFixed(2) :
+                   g.form === "mixture" ? "mixture" :
+                   g.form === "shift" ? "shift" :
+                   g.form === "background" ? "base" : g.form || "");
+    meta.appendChild(mk("span", "rplparam", param + (g.from ? " \u00b7 " + g.from.slice(0, 4) : "")));
+    const docs = predictionDocuments(id);
+    if (docs.length) meta.appendChild(mk("span", "rplpapers", docs.length + (docs.length === 1 ? " document" : " documents")));
+    main.appendChild(meta);
+    row.appendChild(main);
+
+    const eff = mk("b", "rpleff" + (g.disabled ? " off" : ""), effectText(g.delta));
+    row.appendChild(eff);
+    row.appendChild(mk("span", "rplunit", "yr"));
+
+    /* the way out to the page: a link, always drawn and always live — a prediction that is switched
+       off can still be read about, which is the one thing you want before switching it back on */
+    const go = mk("a", "rplopen", "open \u2192");
+    go.href = "#";
+    go.dataset.open = id;
+    go.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); openPrediction(id); });
+    row.appendChild(go);
+
+    if (kids.length) {
+      row.addEventListener("click", () => {
+        if (state.movesOpen.has(id)) state.movesOpen.delete(id); else state.movesOpen.add(id);
+        renderRightPanel();
+      });
+      row.addEventListener("keydown", ev => {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); row.click(); }
+        if (ev.key === "\u2318" || ev.metaKey) return;
+      });
+    }
+
+    wrap.appendChild(row);
+
+    if (kids.length && open) {
+      const box = mk("div", "rplkids");
+      kids.forEach(k => {
+        const line = mk("div", "rplkid" + (k.role === "lever" ? " lever" : ""));
+        if (k.role === "lever") {
+          line.appendChild(predictionKnob(g, k.node.label || k.node.id));
+        } else {
+          line.appendChild(mk("span", "rplkid-dot"));
+        }
+        line.appendChild(mk("span", "rplkid-name", k.node.label || k.node.id));
+        line.appendChild(mk("span", "rplkid-date", nodeDay(k.node)));
+        line.appendChild(mk("span", "rplkid-role", k.role === "lever" ? "the lever" : "read"));
+        const val = k.node.value != null ? String(k.node.value) + (k.node.unit ? " " + k.node.unit : "") : "";
+        line.appendChild(mk("span", "rplkid-val", val));
+        const l = mk("a", "rplopen", "open \u2192");
+        l.href = "#";
+        l.addEventListener("click", ev => { ev.preventDefault(); ev.stopPropagation(); openPrediction(k.node.id); });
+        line.appendChild(l);
+        box.appendChild(line);
+      });
+      wrap.appendChild(box);
+    }
+  });
+
+  const off = groups.filter(g => g.disabled);
+  const note = mk("p", "rpnote moves");
+  const lost = off.reduce((a, g) => a + (g.disabled ? -g.delta : 0), 0);
+  note.textContent = off.length
+    ? off.length + " of " + groups.length + " off \u00b7 " +
+      (Math.abs(lost) < 0.05 ? "no years withheld" : Math.abs(lost).toFixed(1) + " yr " + (lost > 0 ? "put back" : "withheld")) +
+      " \u00b7 the number above is computed from the ones that are on"
+    : "each row is what the page measures without it \u00b7 switching one off recomputes the number and the curve, and writes nothing";
+  wrap.appendChild(note);
+  return wrap;
+}
+
 function renderRightPanel() {
   const box = document.getElementById("rightCol");
   const body = document.getElementById("rightBody");
@@ -4842,23 +5240,12 @@ function renderRightPanel() {
       section.appendChild(fc);
       watchWidth(fc);
     } else if (sec.key === "moves") {
-      /* widget 21: the factors the estimate is explained by — LDL, blood pressure, age, statin,
-         smoking, steps — each with what the document says about it and the record it says it in,
-         in both states. A lab panel that records no effect is not a driver and is not drawn; a
-         factor the document records without an effect size shows a dash, never "+0.0". */
-      rpHead(section, panel);
-      const moves = panel.sections.moves;
-      const rows = moves.rows;
-      /* the prognoses first: they are the arithmetic that produced the number, and the records
-         below them are what the arithmetic read */
-      const groups = (f.then && f.then.groups) || [];
-      if (groups.length) section.appendChild(prognosisGroups(groups));
-      if (!rows.length) rpRow(section, panel,
-        rpCell("no factor recorded", "then rpgap"), rpCell("no factor recorded", "now rpgap"));
-      rows.forEach(row => {
-        rpRow(section, panel, rpFactorCell(row, row.then, "then"), rpFactorCell(row, row.now, "now"));
-      });
-      if (moves.note) section.appendChild(mk("p", "rpnote moves", moves.note));
+      /* widget 21, drawn in docs/wireframes/w4-what-moves-it.svg: a list of predictions. Each row
+         is one prognosis the page computed with, carrying its signed effect; under it sit the
+         things it reads — the condition a ratio rides (a lever, with its own knob) and the records
+         that condition was made from (read, no knob). The row expands; "open →" goes to the page.
+         Nothing here is an "ON WHAT GROUNDS" list: the grounds live on that page. */
+      section.appendChild(predictionList(panel, f));
     } else if (sec.key === "recommended") {
       rpHead(section, panel);
       const rows = panel.sections.recommended.rows;

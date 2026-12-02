@@ -159,10 +159,11 @@
     /* Each strategy is a factor on the hazard. Disabled strategies are skipped, never deleted: the
        recomputation is the app's own view state and writes nothing to the document. */
     var live = [];
+    var skipped = [];
     strategies.forEach(function (s) {
       var id = String(s.id);
-      if (disabled[id]) return;
       if (s === base) return;
+      var entry = null;
       if (s.form === "multiplier") {
         var hit = multiplierAt(nodes, asOf, s, byId);
         if (!hit) return;
@@ -171,14 +172,14 @@
         /* the ratio starts on the day the condition started, not at birth: applying a chronic
            hazard to the years before the diagnosis is how a page ends up promising a death the
            patient has already outlived */
-        live.push({ id: id, label: String(s.label || id), form: "multiplier", hr: hr, from: hit.when,
-                    fromAge: opts.birth ? (Date.parse(hit.when) - Date.parse(String(opts.birth).slice(0, 10))) / (365.25 * 864e5) : 0,
-                    source: s.source || "", node: hit.node });
+        entry = { id: id, label: String(s.label || id), form: "multiplier", hr: hr, from: hit.when,
+                  fromAge: opts.birth ? (Date.parse(hit.when) - Date.parse(String(opts.birth).slice(0, 10))) / (365.25 * 864e5) : 0,
+                  source: s.source || "", node: hit.node };
       } else if (s.form === "shift") {
         var years = num((s.params || {}).years);
         if (years === null) return;
-        live.push({ id: id, label: String(s.label || id), form: "shift", years: years, from: String(s.when || "").slice(0, 10),
-                    source: s.source || "", node: null });
+        entry = { id: id, label: String(s.label || id), form: "shift", years: years, from: String(s.when || "").slice(0, 10),
+                  source: s.source || "", node: null };
       } else if (s.form === "mixture") {
         var p = s.params || {};
         var cured = num(p.cured);
@@ -187,10 +188,15 @@
         var toYears = num(window.to) === null ? 5 : num(window.to);
         var peak = num(p.excess) === null ? 1 : num(p.excess);
         if (cured === null) return;
-        live.push({ id: id, label: String(s.label || id), form: "mixture", cured: cured, from: fromYears,
-                    to: toYears, excess: peak, from_date: String(s.when || "").slice(0, 10),
-                    source: s.source || "", node: null });
+        entry = { id: id, label: String(s.label || id), form: "mixture", cured: cured, from: fromYears,
+                  to: toYears, excess: peak, from_date: String(s.when || "").slice(0, 10),
+                  source: s.source || "", node: null };
       }
+      if (!entry) return;
+      /* A switched-off strategy leaves the arithmetic but not the list: the reader has to be able to
+         see what they switched off and switch it back on. It is carried here, flagged, and priced
+         as "what switching it on would do". */
+      if (disabled[id]) { entry.off = true; skipped.push(entry); } else live.push(entry);
     });
 
     var anchorAge = null;
@@ -219,19 +225,32 @@
     /* What each strategy is worth, measured the only honest way: compute the same page without it.
        A mixture's second path is drawn as a weighted blend of a failing and a surviving curve. */
     var groups = [];
-    [base].concat(live).forEach(function (s) {
+    [base].concat(live).concat(skipped).forEach(function (s) {
       var self = String(s.id);
-      var without = live.filter(function (m) { return String(m.id) !== self; });
-      var alone = survival(hazardWith(without), {});
-      var contribution = lifeExpectancy(withinWindow(s, alone, asOf, opts)) ;
+      var off = !!s.off;
+      /* the opposite state, whichever way the row is sitting: for a row that is on, the page
+         without it; for a row that is off, the page with it. The difference is then the same
+         quantity in both cases — what this prediction takes from the number. */
+      var list = off ? live.concat([s]) : live.filter(function (m) { return String(m.id) !== self; });
+      var alone = survival(hazardWith(list), {});
+      var contribution = lifeExpectancy(withinWindow(s, alone, asOf, opts));
+      var delta = off ? contribution - years : years - contribution;
       groups.push({
         id: self,
         label: String(s.label || self),
         form: String(s.form || "background"),
         source: String(s.source || ""),
-        from: String(s.when || s.from_date || "").slice(0, 10),
-        delta: contribution - years,
-        disabled: !!disabled[self]
+        from: String(s.when || s.from || s.from_date || "").slice(0, 10),
+        /* the signed effect, not a magnitude: this page minus the same page without the strategy.
+           A multiplied hazard can only take years, so a risk always reads negative here — the plus
+           sign is reserved for a strategy that gives time back (a treatment, a surveillance path). */
+        delta: delta,
+        disabled: off,
+        /* what the strategy rides, when it rides something: the condition a ratio is applied to.
+           The list draws it as the row's lever, and the page draws it as the first input. */
+        input: s.node ? String(s.node.id) : "",
+        hr: s.form === "multiplier" ? num(s.hr) : null,
+        window: s.form === "mixture" ? { from: s.from, to: s.to, cured: s.cured, excess: s.excess } : null
       });
     });
 

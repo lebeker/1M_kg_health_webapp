@@ -511,31 +511,11 @@
     });
   }
 
-  /* On what grounds: the table, the projection's rule, and how many records each state stands on.
-     The same section in both columns; only the count differs. */
-  function groundsRows(thenForecast, nowForecast, leBySex, sex) {
-    var base = baseline(leBySex, sex);
-    var table = sex === "female" || sex === "male" ? sex : "male (default)";
-    return [
-      { key: "table", label: "baseline", then: table + " " + base + " years", now: table + " " + base + " years" },
-      { key: "model", label: "projection",
-        then: "the newest record per track, each capped at \u00b12 years",
-        now: "the newest record per track, each capped at \u00b12 years" },
-      { key: "records", label: "records behind it",
-        then: thenForecast.records + (thenForecast.records === 1 ? " record" : " records"),
-        now: nowForecast.records + (nowForecast.records === 1 ? " record" : " records") },
-      { key: "rule", label: "the rule",
-        then: "every number carries a source or it is not shown",
-        now: "every number carries a source or it is not shown" }
-    ];
-  }
-
   var ORDER = [
     { key: "forecast", n: 20, title: "forecast" },
     { key: "moves", n: 21, title: "what moves it" },
     { key: "recommended", n: 22, title: "recommended on this date" },
-    { key: "unknown", n: 23, title: "what we do not know" },
-    { key: "grounds", n: 24, title: "on what grounds" }
+    { key: "unknown", n: 23, title: "what we do not know" }
   ];
 
   /**
@@ -655,8 +635,7 @@
           note: moveNote(thenRows, nowRows)
         },
         recommended: { rows: recommendedRows(thenAdvice, nowAdvice) },
-        unknown: { rows: gapRows },
-        grounds: { rows: groundsRows(thenForecast, nowForecast, leBySex, sex) }
+        unknown: { rows: gapRows }
       }
     };
   }
