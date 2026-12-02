@@ -1,0 +1,75 @@
+SCRUM-75 re-review — lia, 2026-12-02
+====================================
+
+Subject: commit 107ce82 "feat(SCRUM-75): the number moves — a prognosis engine, a curve, and a grouped
+what-it-moves" on feat/SCRUM-76_relative-left-panel (pushed after PR #68 had already merged at 3fe6e0f).
+
+Build under test
+----------------
+worktree: /Users/denistatarenko/.hermes/kanban/boards/health/workspaces/t_0ac285fd/repo @ 107ce82 (detached)
+bun install --frozen-lockfile  → 80 packages
+bun run build:demo             → dist/demo.html <- kg_demo.json (318448 bytes)
+opened as file:// in the Hermes browser at 1280 px. 0 console errors.
+
+Method: every number read from the rendered page; where the page prints one decimal, the underlying
+value was read from the same in-page engine (window.Prognosis.evaluate) with the exact inputs the page
+passes: baseline 74 (meta.life_expectancy absent → {male:74, female:80}), birth "1961-01-01" (birthOf()
+reads meta.profile.year_of_birth = 1961), age from that birth, disabled = state.prognosisOff.
+
+What passed
+-----------
+1. today (2026-12-02): widget 20 prints 70.7 years, engine value 70.6912214020793 (70.69).
+   Curve is one path with stroke url(#pgrad), stops #3b7bd6 → #c9b03f → #c9483f (blue→red).
+   Dashed hairline (stroke-dasharray 2 2) at x=141 → age 66 on the 0..110 axis = the reader's age.
+2. 2006-04-18 (Annual check-up): then column 74.0 (engine 74.00000000000001), now column 70.7,
+   delta −3.3 years. Curve is higher than today's at every sampled x: y(149.4) 31.9 vs 35.2,
+   y(170.3) 41.8 vs 48.7, y(189.1) 55.7 vs 65.1 (y grows downward → 2006 sits above today).
+   Hairline at x=97.09 → age 45 on that date. List narrowed to "related to Annual check-up, 18 Apr
+   2006 · 3 of 66 records" with a working "show everything".
+3. 2012-03-14: page prints 73.0; engine value 72.97088844085272 (= 72.97 in the PR-body table; 73.0
+   is the one-decimal rendering of it). groups then: background ±0.0, colorectal −0.1, hypertension +1.0.
+4. 2021-04-08: page prints 70.7; engine value 70.6912214020793 (= 70.69). List narrowed to 37 of 66.
+5. "what moves it" widened → exactly five rows, matching the PR table:
+   Background survival ±0.0 base | Colorectal −0.1 years gained | Raised blood pressure +1.0 years lost
+   | Raised LDL +0.6 years lost | Type 2 diabetes +1.6 years lost.
+6. Type 2 diabetes switched off → 72.3 (engine 72.32733449043579) and the curve redrew
+   (y(170.3) 48.7 → 45.0). Hypertension off → 73.4; LDL off → 74.0 (engine 74.00000000000001) with
+   the curve back on the baseline (y(170.3) 41.8, identical to the 2006 curve).
+7. Record list: 66 painted rows out of 67 children (the 67th is the hidden #listScope). Kinds:
+   analysis 27, summary 11, visit 10, diagnosis 5, medication 5, immunization 3, procedure 2,
+   allergy 1, device 1, today 1. No row has data-kind="prognosis" and no row text mentions a prognosis.
+8. Timeline: #tl .mark = 66 markers, all painted, titles are record titles; no prognosis among them.
+9. Nothing written when a strategy is switched off: the inline application/json document is unchanged
+   (44169 chars), localStorage and sessionStorage are both empty.
+
+What failed (the reason for this verdict)
+-----------------------------------------
+FAIL — a row's toggle does not move the number (card step 3, fail rule 2).
+
+The colorectal (mixture) row prints −0.1 years gained, but switching it off changes the total by exactly 0:
+
+  today, nothing disabled       70.7 printed / 70.6912214020793 computed
+  colorectal row toggled off    70.7 printed / 70.6912214020793 computed   (Δ = 0)
+
+Evidence in the page (real click on the row's toggle, screenshots 01 and 02):
+  before: five rows, 70.7;  after: four rows, 70.7.
+Root cause, read from body/lib/prognosis.js: `hazardWith()` applies only entries with
+form === "multiplier"; a mixture never enters the total curve. Its −0.1 comes from `withinWindow()`,
+which is applied to a copy of the curve only when computing that row's own delta. So the row reports a
+weight the page never carried — the opposite of the PR body's "its row is what the page computes
+without it". The PR-body table and docs/components/prognosis.md also print −0.1 for the row, so the
+table agrees with the row and disagrees with the total.
+
+Secondary defect (not the reason for the verdict, but it makes the same toggle irreversible):
+switching a strategy off removes its row from the DOM entirely (4 .rpgroup rows, no [data-prognosis=
+"prog-colorectal"], 4 toggles left) instead of emptying its circle. There is no control left to switch
+it back on; only a page reload restores it. docs/components/prognosis.md scenario 4 asks for "the
+row's circle empties" and the "Disable ≠ delete" section promises the strategy stays in view.
+
+Not defects
+-----------
+- 2012-03-14 prints 73.0 while the table says 72.97: the widget prints one decimal everywhere and
+  73.0 is 72.97 rounded; the underlying value is 72.97088844085272.
+- In wide form the old factor rows (LDL —, age 65, blood pressure —, statin since 2016-10-11) are
+  still drawn under the five prognosis rows with the note "no record here carries an effect size".
+  That note describes those factor rows, not the prognosis rows above them.

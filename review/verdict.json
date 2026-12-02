@@ -1,16 +1,15 @@
 {
   "author": "default",
   "reviewer": "lia",
-  "when": "2026-12-02T09:25:59.321Z",
-  "passed": true,
-  "conclusions": "Scenarios 1-6 of docs/components/record-list.md plus the SCRUM-77 profile hold on dist/demo.html built from this head (307097 bytes, sha256 1e4c66d1, 1280 px, 0 js errors), counted by getComputedStyle, not el.hidden: today 66 painted rows with no scope note; Colonoscopy with polypectomy 3 of 66, all 2023-05-16, note reads 3 of 66; Hypertension, stage 1 37 of 66 with the colonoscopy absent; show everything back to 66 with the today summary; a year row (annual:2019) widens to 66 again; collapse takes the records column to a 43 px rail, widens the centre 585 to 696 and the rail's own control restores 235 px and 66 rows. The profile has 0 input/select/textarea/contenteditable, and prints sex male, birth year 1961 from meta.profile with smoker 'not recorded' because the document is silent. bun run test 967 pass / 0 fail, check:case current, branch name valid. One doc caveat, not a defect: scenario 5's year row cannot be clicked while narrowed because a year row is a summary node and the filter hides it - the widening itself is verified.",
-  "surface": "5aebcfa06d6153c1",
-  "tested_sha": "d9a31cdb2856a8b61c886251178a5461d63f4a4b",
+  "when": "2026-12-02T09:57:56.420Z",
+  "passed": false,
+  "conclusions": "FAIL on the colorectal row: it prints -0.1 years gained, yet switching it off leaves the number at exactly 70.6912214020793 (70.7 shown before and after, delta 0), so a row's toggle does not move the number. Everything else in the card held; the full walk and the root cause are in review/artifacts/2026-12-02/scrum75-prognosis-lia.log",
+  "surface": "4c9a5cd13db20e21",
+  "tested_sha": "107ce82d41e2f5ce7ddaa87fa1beb3d9132b2a89",
   "artifacts": [
-    "review/artifacts/2026-12-02/scrum76-scenarios-lia.log",
-    "review/artifacts/2026-12-02/scrum76-01-list-collapsed-rail.png",
-    "review/artifacts/2026-12-02/scrum76-02-colonoscopy-3of66.png",
-    "review/artifacts/2026-12-02/scrum76-03-today-66.png",
-    "review/artifacts/2026-12-02/scrum77-04-profile-read-only.png"
+    "review/artifacts/2026-12-02/scrum75-prognosis-lia.log",
+    "review/artifacts/2026-12-02/scrum75-01-today-five-rows-70.7.png",
+    "review/artifacts/2026-12-02/scrum75-02-colorectal-off-still-70.7.png",
+    "review/artifacts/2026-12-02/scrum75-03-2006-checkup-74.0.png"
   ]
 }
