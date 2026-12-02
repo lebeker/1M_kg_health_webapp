@@ -1,13 +1,13 @@
 {
-  "reviewer": "lia",
-  "when": "2026-12-02T07:55:01.282Z",
-  "passed": true,
-  "conclusions": "Scenarios 5-7 of docs/components/timeline.md pass on a page rendered by 1M_kg_skill@30d8971 from this head (72 nodes/80 edges, 303867 bytes, sha256 70893a15, 1280 px, 0 in-page JS errors): 66 markers against 66 record rows with identical id sets and same-day records fanned (2012-03-14 x5); a real pointer click on the ALT 2026-10-21 marker opens the analysis with its row marked, the panel at 2026-10-21 -> 2026-12-02 and a 9x9 accent marker as the only current one; the bare strip at a third of the width opens the nearest record (obs-lipids-2016 at 1 px), and the band right of the last record sets the day it landed on: 70 % -> 2028-03-01 and 95 % -> 2057-09-29, neither of them today, with the panel date and forecast read at that age (age 67 shown), so rule 7 holds again. Both findings of the previous review are fixed: documents/components/timeline.md is in the diff and matches the page, and the 2026-2065 band is a live control. A click 2 px off a marker opens a record, never \"no record on this date\". bun run test 965 pass / 0 fail, check:case current at 303359 bytes, branch name valid.",
-  "surface": "47c62a889438c593",
-  "tested_sha": "8b5a08643aab83b323a81ec954c54981de6d4bc5",
+  "reviewer": "mex",
+  "when": "2026-12-02T09:16:55.235Z",
+  "passed": false,
+  "conclusions": "FAILS on the US pack conventional units: the card converts every mmol/L marker at the cholesterol factor 38.67, so the recorded fasting glucose 8.4 mmol/L prints as 324.8 mg/dL where 151.4 is correct at 18.018, and triglycerides 2.0 mmol/L print as 77.3 mg/dL where 177.1 is correct at 88.57; on that same line the row is flagged high against a reference of 0.4 to 1.7 mmol/L, so the printed number contradicts the flag drawn beside it. The rest of docs/components/card.md holds in the built page: one click on the notepad opens the card in the centre column with left 236, centre 585 and panel 423 px unchanged, and the card has zero inputs; all eight sections carry rows 1,5,5,3,2,13,3,1 while Social history prints not recorded; the header reads region not recorded - IPS assumed; the card link on cond-hypertension closes the card and leaves view diagnosis, record cond-hypertension, date 2012-03-14 and that row marked in the left list; the download is text/markdown, 7473 bytes, named medical-card-2026-12-02.md, its third line says Format: Markdown, all nine section titles present, no prognos or forecast, MISSING last with all 8 gaps; with meta.profile.region us injected the pack is us, the header says region: us - US Core patient summary, the order starts with Problem list and the dates read MM/DD/YYYY. The fix belongs in data and the doc line: per substance factors in card-profiles/us.json and the sentence in docs/components/card.md that states 38.67 for the pair, plus a card-view test case per substance, since the current test only matches mg/dL at the end.",
+  "surface": "7b6fef08e00c7364",
+  "tested_sha": "11ac667cca6d5f2dee0fa968cd0152947e666477",
   "artifacts": [
-    "review/artifacts/2026-12-02/timeline-scenarios-scrum70b-r3.log",
-    "review/artifacts/2026-12-02/scrum70b-01-band-70pct-2028-03-01.png",
-    "review/artifacts/2026-12-02/scrum70b-02-alt-2026-10-21-marker.png"
+    "review/artifacts/2026-12-02/scrum78-card-scenarios.log",
+    "review/artifacts/2026-12-02/scrum78-01-ips-card-centre-column.png",
+    "review/artifacts/2026-12-02/scrum78-02-us-card-region-us.png"
   ]
 }
