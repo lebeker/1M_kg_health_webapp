@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-02T11:16:58Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-02T11:24:59Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -264,29 +264,32 @@
   #rightBody .rpchart svg { display:block; }
   #rightBody .rpfc { position:relative; display:flex; gap:8px; align-items:stretch; height:178px; }
   #rightBody .rpfc[data-layout="col"] { display:block; height:auto; }
-  #rightBody .rpcell { min-width:0; display:flex; flex-direction:column; overflow:hidden;
-    background:#0b0f14; border:1px solid #243040; border-radius:7px; padding:6px 8px 7px; }
+  #rightBody .rpcell { position:relative; min-width:0; display:flex; flex-direction:column;
+    overflow:hidden; background:#0b0f14; border:1px solid #243040; border-radius:7px;
+    padding:6px 8px 7px; }
   #rightBody .rpfc[data-layout="row"][data-form="numbers"] .rpcell-num { flex:62 1 0; }
   #rightBody .rpfc[data-layout="row"][data-form="numbers"] .rpcell-chart { flex:38 1 0; }
   #rightBody .rpfc[data-layout="row"][data-form="chart"] .rpcell-num { flex:38 1 0; }
   #rightBody .rpfc[data-layout="row"][data-form="chart"] .rpcell-chart { flex:62 1 0; }
-  /* the wide cell is the one drawn in blue; the short one is dimmed, which is what "emphasis by
-     width" looks like when the widths already say it */
-  #rightBody .rpfc[data-layout="row"][data-form="numbers"] .rpcell-num,
-  #rightBody .rpfc[data-layout="row"][data-form="chart"] .rpcell-chart { border-color:#8fc0ff; }
+  /* no highlight: width is the emphasis. Both cells keep the same border, so nothing shouts "this
+     one is selected" — the accordion is not a selection, it is a proportion. */
   #rightBody .rpfc[data-layout="col"] .rpcell { border:0; background:none; padding:0; }
   #rightBody .rpfc[data-layout="col"] .rpcell + .rpcell { margin-top:8px; }
   #rightBody .rpcell-h { display:flex; align-items:center; gap:6px; margin:0 0 3px; min-height:0; }
   #rightBody .rpcell-t { font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:#6f7f90; }
   /* the button: 28x28, radius 7, on the SHORT cell only — the wide cell carries none */
-  /* pinned to the block's own top-right corner — the button must NOT move when the widths trade */
+  /* the button is pinned to ITS OWN cell's top-right corner, and only the short cell shows it */
   #rightBody .rpbtn { position:absolute; top:6px; right:8px; width:28px; height:28px; padding:0;
     display:grid; place-items:center; border:1px solid #3d4a57; border-radius:7px;
     background:#1b232c; color:#cbd6e2; cursor:pointer; z-index:2; }
+  #rightBody .rpcell-num .rpbtn, #rightBody .rpcell-chart .rpbtn { display:none; }
+  #rightBody .rpfc[data-form="numbers"] .rpcell-chart .rpbtn,
+  #rightBody .rpfc[data-form="chart"] .rpcell-num .rpbtn { display:grid; }
   #rightBody .rpbtn:hover { background:#16304d; border-color:#8fc0ff; color:#ffffff; }
   #rightBody .rpbtn:focus-visible { outline:2px solid #8fc0ff; outline-offset:3px; }
   #rightBody .rpbtn:active { background:#0b0f14; border-color:#8fc0ff; color:#8fc0ff; }
   #rightBody .rpfc[data-layout="col"] .rpbtn { display:none; }
+  #rightBody .rpcell-h { padding-right:32px; }
   /* the unit and the “no change” memo belong to the wide numbers only: the short cell is a number,
      and the inline form is a glance */
   #rightBody .rpfc[data-form="chart"] .rpun,
@@ -605,7 +608,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-02T11:16:58Z">My health story</b>
+  <b class="only-main" title="built 2026-12-02T11:24:59Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -4779,38 +4782,33 @@ function renderRightPanel() {
       fc.dataset.form = state.rpForm === "chart" ? "chart" : "numbers";
       fc.dataset.layout = "row";
 
-      /* ONE button for the block, pinned to the block's top-right corner: it must not jump when the
-         widths trade, and it always means "expand the cell that is short". */
-      const expand = () => (fc.dataset.form === "numbers" ? "chart" : "numbers");
-      const btn = expandButton("the " + "numbers", () => {
-        const next = expand();
-        fc.dataset.form = next;
-        state.rpForm = next;
-        btn.title = "expand the " + expand();
-        btn.setAttribute("aria-label", "expand the " + expand());
-        btn.focus();
-      });
-      const label = () => {
-        btn.title = "expand the " + expand();
-        btn.setAttribute("aria-label", "expand the " + expand());
-      };
-      label();
-
-      const cell = (key, title) => {
-        const c = mk("div", "rpcell rpcell-" + key);
+      /* EACH cell carries its own button in its own top-right corner, and only the SHORT cell shows
+         it — so the button always sits in the corner of the half it will widen, never stuck over the
+         chart. Nothing is absolutely placed against the block: the corner is the cell's. */
+      /* key is the form value ("numbers" | "chart"); cls is the cell's own class suffix, because
+         "rpcell-num" and form "numbers" are not the same word and using one for the other silently
+         hides both buttons — the trap this hit on the first run */
+      const cell = (key, cls, title) => {
+        const c = mk("div", "rpcell rpcell-" + cls);
         const head = mk("div", "rpcell-h");
         head.appendChild(mk("span", "rpcell-t", title));
+        head.appendChild(expandButton("the " + title, () => {
+          if (fc.dataset.form === key) return;
+          fc.dataset.form = key;
+          state.rpForm = key;
+          const again = c.querySelector(".rpbtn");
+          if (again) again.focus();
+        }));
         c.appendChild(head);
         c.addEventListener("dblclick", () => {
           if (fc.dataset.layout !== "row" || fc.dataset.form === key) return;
           fc.dataset.form = key;
           state.rpForm = key;
-          label();
         });
         return c;
       };
 
-      const numCell = cell("num", "numbers");
+      const numCell = cell("numbers", "num", "numbers");
       const nums = mk("div", "rpnum");
       [["then", f.then], ...(panel.past ? [["now", f.now]] : [])].forEach(([key, st], i) => {
         if (i) nums.appendChild(mk("span", "rparrow", "\u2192"));
@@ -4835,13 +4833,12 @@ function renderRightPanel() {
         numCell.appendChild(d);
       }
 
-      const chCell = cell("chart", "chart");
+      const chCell = cell("chart", "chart", "chart");
       if (f.then && f.then.curve && f.then.curve.length) chCell.appendChild(prognosisChart(f, panel));
       chCell.appendChild(mk("p", "rpnote", f.note));
 
       fc.appendChild(numCell);
       fc.appendChild(chCell);
-      fc.appendChild(btn);
       section.appendChild(fc);
       watchWidth(fc);
     } else if (sec.key === "moves") {
