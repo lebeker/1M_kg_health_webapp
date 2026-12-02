@@ -3403,6 +3403,24 @@ function labelX(x, width) { return Math.max(16, Math.min(width - 16, x)); }
    Outside the window a year is a few pixels wide and a day is under one, which is the whole point
    of having a window at all. */
 function daysInMonth(d) { return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); }
+/* The inverse of `xOf`: the day under a pixel. Only the future band needs it — left of the last
+   record every click snaps to a record, but right of it there is nothing to snap to and the band
+   exists to read the projection at a future age, so there a click must choose the day it landed on. */
+function dateAtX(x) {
+  if (!TL.winFrom || !isFinite(x)) return null;
+  if (x < TL.xw0) {
+    const years = x / (TL.stepY || 1);
+    return new Date(+BIRTH + years * 365.25 * 864e5);
+  }
+  if (x <= TL.xw1) {
+    const months = Math.round((x - TL.xw0) / (TL.stepM || 1));
+    const d = new Date(TL.winFrom.getFullYear(), TL.winFrom.getMonth(), 1);
+    d.setMonth(d.getMonth() + months);
+    return d;
+  }
+  const years = (x - TL.xw1) / (TL.stepY || 1);
+  return new Date(+TL.winTo + years * 365.25 * 864e5);
+}
 function xOf(d) {
   if (+d < +TL.winFrom) return (+d - +BIRTH) / (365.25 * 864e5) * TL.stepY;
   if (+d <= +TL.winTo) {
@@ -3520,6 +3538,15 @@ function buildTimeline() {
       const x = e.clientX - r.left;
       const list = TL.marks || [];
       if (!list.length) return;
+      /* Right of the last record there is nothing to snap to, and that band is the only place the
+         panel can be read at a future age: a projection is exactly a date with no record on it. So a
+         click past the last marker picks its day; a click among the records snaps to the nearest. */
+      const lastX = list.reduce((m, r2) => Math.max(m, xOf(r2.at)), -Infinity);
+      if (x > lastX + 2) {
+        const d = dateAtX(x);
+        if (d) selectDate(d);
+        return;
+      }
       let best = null, bestD = Infinity;
       list.forEach(m => {
         const dist = Math.abs(xOf(m.at) - x);
