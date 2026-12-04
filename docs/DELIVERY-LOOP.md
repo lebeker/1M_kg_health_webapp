@@ -57,6 +57,13 @@ Rules that make it a loop and not a queue with extra steps:
    as a successful build, which is why the stamp and the size are both read. Work done on a branch is
    rebuilt on `main` after the merge, never only in a worktree — a build in `.worktrees/<card>/dist/`
    is a file the owner will never open.
+
+   Opening it in the preview pane: pass a **bare path with no query string**, or a full `file://`
+   URL. Never a path with `?v=…` bolted on as a cache-buster — the pane treats a path as a path (a
+   `?` is a legal character in a macOS filename), so the query is percent-encoded into the name and
+   the tab opens `…/demo.html%3Fv%3D1349`, which does not exist and renders blank. To beat the pane's
+   cache, close the tab and open it again; the query does nothing. The stamp in the artifact, not the
+   URL, is what proves freshness.
 7. **A UI card is written against a wireframe, not against a plan.** The card names the exact
    wireframe file(s) it implements, by path; its PR attaches a screenshot of the built page beside
    that wireframe (G4 reads both); and anything the wireframe does not settle is a comment on the
