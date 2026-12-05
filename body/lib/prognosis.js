@@ -203,7 +203,11 @@
          see what they switched off and switch it back on. It is carried here, flagged, and priced
          as "what switching it on would do". A strategy whose diagnosis has not happened yet is the
          same shape of thing — carried, flagged, priced, and kept out of today's number. */
-      if (entry.pending) pending.push(entry);
+      if (entry.pending) {
+        /* switched off AND not started is a real state: the row must be able to say both */
+        if (disabled[id]) entry.off = true;
+        pending.push(entry);
+      }
       else if (disabled[id]) { entry.off = true; skipped.push(entry); }
       else live.push(entry);
     });
@@ -228,27 +232,31 @@
       };
     }
 
-    var curve = survival(hazardWith(live), {});
+    /* One curve builder for every question the page asks: the hazard carries the ratios, and the
+       mixtures ride on top of it. A mixture that never reached the curve was priced but not counted,
+       which is how the colorectal row could claim +0.1 year for something that costs life. */
+    function curveFor(list) {
+      var c = survival(hazardWith(list), {});
+      list.forEach(function (m) { if (m.form === "mixture") c = withinWindow(m, c, asOf, opts); });
+      return c;
+    }
+
+    var curve = curveFor(live);
     var years = lifeExpectancy(curve);
 
-    /* What each strategy is worth, measured the only honest way: compute the same page without it.
-       A mixture's second path is drawn as a weighted blend of a failing and a surviving curve. */
+    /* What each strategy is worth, measured the only honest way: the same page with it and without
+       it. The difference is the same quantity in every state — on, off, or not started yet — so a
+       click never changes the number on the row, and the page and the list cannot disagree. */
     var groups = [];
     [base].concat(live).concat(skipped).concat(pending).forEach(function (s) {
       var self = String(s.id);
       var off = !!s.off;
-      /* the opposite state, whichever way the row is sitting: for a row that is on, the page
-         without it; for a row that is off, the page with it. The difference is then the same
-         quantity in both cases — what this prediction takes from the number. */
-      var list;
-      if (s.pending) list = live.concat([s]);
-      else list = off ? live.concat([s]) : live.filter(function (m) { return String(m.id) !== self; });
-      var alone = survival(hazardWith(list), {});
-      var contribution = lifeExpectancy(withinWindow(s, alone, asOf, opts));
-      /* the same sign in every state: what this prediction takes from the number. A pending one is
-         priced as what it will take once it starts, so the row does not flip its sign on the day
-         the diagnosis lands. */
-      var delta = s.pending ? contribution - years : (off ? contribution - years : years - contribution);
+      var delta = 0;
+      if (s !== base) {
+        var withoutList = live.filter(function (m) { return String(m.id) !== self; });
+        var withList = withoutList.concat([s]);
+        delta = lifeExpectancy(curveFor(withList)) - lifeExpectancy(curveFor(withoutList));
+      }
       groups.push({
         id: self,
         label: String(s.label || self),

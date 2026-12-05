@@ -579,19 +579,22 @@
   #rightBody .rpli:focus-visible { outline:2px solid var(--accent, #8fc0ff); outline-offset:1px; }
   #rightBody .rplchev { width:14px; flex:none; color:#cbd6e2; font-size:11px; line-height:1; text-align:center; }
   #rightBody .rplchev.blank { visibility:hidden; }
-  /* the knob has SIX states: two colours × three shapes.
+  /* the knob has SIX states: two colours × three shapes, and the two colours pale together with the
+     shapes — a border is never full strength on a prediction that has not started.
      colour   green = the diagnosis it rests on is confirmed; yellow = it is not
-     shape    filled disc = on · transparent ring = off · paled disc = the prediction has not
-              started yet (its onset is after the date being read), so it cannot move today's number
-     Six states, because "on/off" is a switch and "confirmed/not" is a fact about the evidence: a
-     yellow knob is still switchable, and a paled one still shows what it would cost when it starts. */
+     shape    filled disc = on · hollow ring = off · paled disc = not started yet
+     off AND not started = a hollow ring in the paled colour: a thing that is both switched off and
+     not yet true must read as both, not as one of them. */
   #rightBody .rplknob { width:14px; height:14px; flex:none; border-radius:50%; padding:0; cursor:pointer;
     border:1.5px solid #63ae7a; background:#63ae7a; }
-  #rightBody .rplknob.off { background:transparent; border-color:#63ae7a; }
-  #rightBody .rplknob.future { background:rgba(99,174,122,.28); border-color:rgba(99,174,122,.55); }
-  #rightBody .rplknob.unconfirmed { border-color:#c9a04a; background:#c9a04a; }
-  #rightBody .rplknob.unconfirmed.off { background:transparent; border-color:#c9a04a; }
-  #rightBody .rplknob.unconfirmed.future { background:rgba(201,160,74,.28); border-color:rgba(201,160,74,.55); }
+  #rightBody .rplknob.k-on { background:#63ae7a; border-color:#63ae7a; }
+  #rightBody .rplknob.k-off { background:transparent; border-color:#63ae7a; }
+  #rightBody .rplknob.k-fut { background:rgba(99,174,122,.30); border-color:rgba(99,174,122,.55); }
+  #rightBody .rplknob.k-off-fut { background:transparent; border-color:rgba(99,174,122,.55); }
+  #rightBody .rplknob.k-on-y { background:#c9a04a; border-color:#c9a04a; }
+  #rightBody .rplknob.k-off-y { background:transparent; border-color:#c9a04a; }
+  #rightBody .rplknob.k-fut-y { background:rgba(201,160,74,.30); border-color:rgba(201,160,74,.55); }
+  #rightBody .rplknob.k-off-fut-y { background:transparent; border-color:rgba(201,160,74,.55); }
   #rightBody .rplknob:hover { border-color:#8fc0ff; }
   #rightBody .rplknob:focus-visible { outline:2px solid #8fc0ff; outline-offset:2px; }
   #rightBody .rplmain { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
@@ -4256,7 +4259,10 @@ function renderPrediction(body, node, context) {
      is the effect printed under the title — the only honest way to price one claim out of six. */
   let withYears = null, withoutYears = null, group = null, withCurve = null, withoutCurve = null;
   if (window.Prognosis) {
-    const readAt = today;
+    /* the page prices the prediction at the same date the panel is reading, so the number under the
+       title and the number on the row are the same number — a page that quietly priced at today
+       disagreed with the list the moment the reader moved the timeline */
+    const readAt = state.date || today;
     /* the page prices the prediction whatever its switch currently says: the switch is a view
        state, and a reader who opened a page about a claim wants the claim's price, not zero */
     const onMap = Object.assign({}, state.prognosisOff || {});
@@ -4273,13 +4279,20 @@ function renderPrediction(body, node, context) {
     if (off && off.available) { withoutYears = off.years; withoutCurve = off.curve; }
     group = ((on && on.groups) || []).filter(g => String(g.id) === String(node.id))[0] || null;
   }
-  const delta = withYears != null && withoutYears != null ? withYears - withoutYears : (group ? group.delta : null);
+  /* the row's own number is the authority: the engine prices every strategy the same way, including
+     one that has not started yet, and the page must print that number rather than re-derive it from
+     two totals that cannot differ while the prediction is still in the future */
+  const delta = group ? group.delta
+    : (withYears != null && withoutYears != null ? withYears - withoutYears : null);
 
   body.appendChild(mk("h2", "mtitle", node.label || node.id));
-  const sub = mk("div", "msub",
+  /* a prognosis has no `confirmed` of its own: what can be confirmed is the diagnosis it rests on,
+     so the sub-line says that instead of calling every claim "not confirmed" */
+  const restsOn = group && group.input ? docById(group.input) : null;
+  body.appendChild(mk("div", "msub",
     (at || "no date") + " \u00b7 a claim about the future, not an event in the record" +
-    (node.confirmed ? " \u00b7 confirmed" : " \u00b7 not confirmed"));
-  body.appendChild(sub);
+    (restsOn ? (String(restsOn.confirmed) === "false" ? " \u00b7 rests on an unconfirmed diagnosis" :
+      " \u00b7 rests on " + (restsOn.label || restsOn.id)) : " \u00b7 rests on the document's own table")));
 
   const head = mk("div", "mverdict");
   head.appendChild(mk("span", "mbadge", "prediction"));
@@ -5050,11 +5063,13 @@ function openPrediction(id) {
   renderMain();
 }
 function predictionKnob(o, label) {
-  /* o = { id, disabled, unconfirmed, future } */
+  /* o = { id, disabled, unconfirmed, future }
+     one class, one state: k-on · k-off · k-fut · k-off-fut, suffixed -y when the evidence behind it
+     is unconfirmed. Composing two independent classes let `.future` beat `.off` and drew a switched-off
+     prediction as a filled paled disc — a combination, not a state. */
   const on = !o.disabled;
-  const shape = o.future ? " future" : "";
-  const colour = o.unconfirmed ? " unconfirmed" : "";
-  const b = mk("button", "rplknob" + (on ? "" : " off") + shape + colour);
+  const shape = o.future ? (on ? "k-fut" : "k-off-fut") : (on ? "k-on" : "k-off");
+  const b = mk("button", "rplknob " + shape + (o.unconfirmed ? "-y" : ""));
   b.type = "button";
   b.dataset.id = o.id;
   b.setAttribute("role", "switch");
