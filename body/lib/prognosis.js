@@ -198,6 +198,10 @@
         entry = { id: id, label: String(s.label || id), form: "mixture", cured: cured, from: fromYears,
                   to: toYears, excess: peak, from_date: String(s.when || "").slice(0, 10),
                   source: s.source || "", node: null,
+                  /* the age the window opens at, read off the event's own date */
+                  anchorAge: (opts.birth && s.when)
+                    ? (Date.parse(String(s.when).slice(0, 10)) - Date.parse(String(opts.birth).slice(0, 10))) / (365.25 * 864e5)
+                    : null,
                   /* a mixture that starts after the date being read has not started either: the
                      polypectomy of 2023 cannot shape a curve read in 2016, and the row must be
                      paled there exactly like a ratio whose diagnosis has not happened */
@@ -300,7 +304,11 @@
      arithmetic that produced the total. */
   function withinWindow(spec, curve, asOf, opts) {
     if (!spec || spec.form !== "mixture") return curve;
-    var startAge = num(opts.age) === null ? 0 : num(opts.age);
+    /* the window starts where the EVENT started, not where the reader stands. Using the reader's age
+       put the hump immediately after today on every date, so a polypectomy performed in 2023 threw
+       its bump straight ahead of 2026 and wandered with the timeline. */
+    var startAge = spec.anchorAge != null ? spec.anchorAge
+      : (num(opts.age) === null ? 0 : num(opts.age));
     var out = curve.map(function (p) {
       if (p.age < startAge + spec.from) return p;
       if (p.age > startAge + spec.to) return p;

@@ -5024,6 +5024,17 @@ function predictionKids(g) {
   const kids = [];
   const input = g.input ? docById(g.input) : null;
   if (input && String(input.kind || "") === "condition") kids.push({ role: "lever", node: input });
+  if (!kids.length) {
+    /* a mixture rests on an EVENT, not on a condition: the polypectomy is what defines the curve, so
+       the document names it in `applies_to.ids` and the row shows it in its own kind's clothes — a
+       procedure is drawn as a procedure, never relabelled as a diagnosis */
+    const n = docById(g.id);
+    const ids = (n && n.params && n.params.applies_to && n.params.applies_to.ids) || [];
+    ids.forEach(id => {
+      const k = docById(id);
+      if (k) kids.push({ role: "rests", node: k });
+    });
+  }
   return kids;
 }
 /* the date a prediction is filed under: its own date, else the diagnosis' date, else the birth date.
@@ -5183,7 +5194,7 @@ function predictionList(panel, f) {
         line.appendChild(mk("span", "rplkid-dot"));
         line.appendChild(mk("span", "rplkid-name", k.node.label || k.node.id));
         line.appendChild(mk("span", "rplkid-date", nodeDay(k.node)));
-        line.appendChild(mk("span", "rplkid-role", k.role === "lever" ? "the diagnosis" : "read"));
+        line.appendChild(mk("span", "rplkid-role", k.role === "lever" ? "the diagnosis" : (k.node.kind || "record")));
         if (String(k.node.confirmed) === "false") line.appendChild(mk("span", "rplkid-flag", "not confirmed"));
         const val = k.node.value != null ? String(k.node.value) + (k.node.unit ? " " + k.node.unit : "") : "";
         line.appendChild(mk("span", "rplkid-val", val));

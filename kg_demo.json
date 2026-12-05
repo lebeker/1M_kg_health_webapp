@@ -1760,6 +1760,11 @@
         "window": {
           "from": 0,
           "to": 6
+        },
+        "applies_to": {
+          "ids": [
+            "proc-colonoscopy-2023"
+          ]
         }
       },
       "source": "doc-2023-05-16-colonoscopy",
