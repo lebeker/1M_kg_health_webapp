@@ -5104,7 +5104,10 @@ function predictionList(panel, f) {
       "the table alone and there is nothing to switch"));
     return wrap;
   }
-  const asOf = (panel && (panel.today || panel.asOf)) || iso(new Date());
+  /* the date the reader is on decides what has started: panel.asOf is the date being read, and
+     panel.today only repeats it when the reader is at the end. Taking `today` first made every row
+     look started on every date. */
+  const asOf = (panel && (panel.asOf || panel.today)) || iso(new Date());
   /* ALWAYS by date, oldest first, the future below — the list is a line of the document's own time,
      not a ranking by how much something matters */
   groups.sort((a, b) => {

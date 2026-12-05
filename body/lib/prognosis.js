@@ -185,7 +185,8 @@
         var years = num((s.params || {}).years);
         if (years === null) return;
         entry = { id: id, label: String(s.label || id), form: "shift", years: years, from: String(s.when || "").slice(0, 10),
-                  source: s.source || "", node: null };
+                  source: s.source || "", node: null,
+                  pending: !!(s.when && String(s.when).slice(0, 10) > asOf) };
       } else if (s.form === "mixture") {
         var p = s.params || {};
         var cured = num(p.cured);
@@ -196,7 +197,11 @@
         if (cured === null) return;
         entry = { id: id, label: String(s.label || id), form: "mixture", cured: cured, from: fromYears,
                   to: toYears, excess: peak, from_date: String(s.when || "").slice(0, 10),
-                  source: s.source || "", node: null };
+                  source: s.source || "", node: null,
+                  /* a mixture that starts after the date being read has not started either: the
+                     polypectomy of 2023 cannot shape a curve read in 2016, and the row must be
+                     paled there exactly like a ratio whose diagnosis has not happened */
+                  pending: !!(s.when && String(s.when).slice(0, 10) > asOf) };
       }
       if (!entry) return;
       /* A switched-off strategy leaves the arithmetic but not the list: the reader has to be able to
