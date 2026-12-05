@@ -4327,7 +4327,14 @@ function renderPrediction(body, node, context) {
   body.appendChild(mk("div", "msec", "what it reads"));
   const fake = { id: String(node.id), input: group && group.input ? group.input : "", disabled: !!(state.prognosisOff || {})[String(node.id)] };
   const kids = predictionKids(fake);
-  if (!kids.length) body.appendChild(mk("div", "mno", "this prediction reads the document's baseline alone"));
+  if (!kids.length) {
+    /* a general curve has no diagnosis under it: it is a function of the document's own table and of
+       the papers that defined it, and the page says so in words instead of leaving a blank */
+    body.appendChild(mk("div", "mno",
+      "no diagnosis: this prediction is a function of the document's table, not of a condition — " +
+      "what it rests on is the source named above and the papers behind it, and the curve stands " +
+      "whether or not any diagnosis in this record is true"));
+  }
   kids.forEach(k => {
     const line = mk("div", "mrow");
     line.appendChild(mk("span", "mrl", nodeDay(k.node)));

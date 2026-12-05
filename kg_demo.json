@@ -1707,7 +1707,7 @@
     {
       "id": "prog-ckd",
       "kind": "prognosis",
-      "label": "Chronic kidney disease, if it is one",
+      "label": "Kidney-disease hazard ratio, ×1.45 — if it is one",
       "when": "2026-11-12",
       "role": "add",
       "form": "multiplier",
@@ -1748,7 +1748,7 @@
     {
       "id": "prog-colorectal",
       "kind": "prognosis",
-      "label": "Colorectal surveillance — mixture after polypectomy",
+      "label": "Post-polypectomy surveillance — mixture, 98.5 % cured",
       "when": "2023-05-16",
       "role": "add",
       "form": "mixture",
@@ -1768,7 +1768,7 @@
     {
       "id": "prog-hypertension",
       "kind": "prognosis",
-      "label": "Raised blood pressure, stage 1",
+      "label": "Blood-pressure hazard ratio, ×1.12",
       "when": "2012-03-14",
       "role": "add",
       "form": "multiplier",
@@ -1791,7 +1791,7 @@
     {
       "id": "prog-hyperlipidaemia",
       "kind": "prognosis",
-      "label": "Raised LDL, untreated 2016",
+      "label": "LDL hazard ratio, ×1.08 — untreated",
       "when": "2016-09-20",
       "role": "add",
       "form": "multiplier",
@@ -1814,7 +1814,7 @@
     {
       "id": "prog-diabetes",
       "kind": "prognosis",
-      "label": "Type 2 diabetes",
+      "label": "Diabetes hazard ratio, ×1.25",
       "when": "2021-04-08",
       "role": "add",
       "form": "multiplier",
