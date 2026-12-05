@@ -1688,6 +1688,46 @@
       "text": "Widespread rash two days into a course; no swelling, no breathing trouble. Recorded as intolerance rather than anaphylaxis."
     },
     {
+      "id": "cond-ckd-hypothetical",
+      "kind": "condition",
+      "label": "Chronic kidney disease (what if)",
+      "when": {
+        "from": "2026-11-12"
+      },
+      "status": "suspected",
+      "origin": "self",
+      "hypothetical": true,
+      "confirmed": false,
+      "code": "N18.2",
+      "source": "doc-2026-11-19-cardio",
+      "organ": "kidney",
+      "text": "Not a diagnosis anybody made: two eGFR readings below 90 nine years apart are a number to watch, not kidney disease. This node exists so the reader can ask what it would cost if it were one.",
+      "summary": "A hypothetical diagnosis, drawn with a yellow knob everywhere it is used: the evidence is a trend, not a finding."
+    },
+    {
+      "id": "prog-ckd",
+      "kind": "prognosis",
+      "label": "Chronic kidney disease, if it is one",
+      "when": "2026-11-12",
+      "role": "add",
+      "form": "multiplier",
+      "combine": "multiply",
+      "origin": "self",
+      "params": {
+        "hr": 1.45,
+        "applies_to": {
+          "kinds": [
+            "condition"
+          ],
+          "labels": [
+            "kidney"
+          ]
+        }
+      },
+      "source": "doc-2026-11-19-cardio",
+      "note": "a published hazard ratio for stage-3 chronic kidney disease, applied from the day the hypothetical diagnosis would land; the yellow knob is the honest part — nothing in this document confirms it"
+    },
+    {
       "id": "prog-background",
       "kind": "prognosis",
       "label": "Background survival — Gompertz–Makeham",
@@ -1703,8 +1743,7 @@
         "x0": 30
       },
       "source": "doc-2006-04-18-checkup",
-      "note": "the document's own life-expectancy table (male 74 · female 80), shaped by a Gompertz–Makeham hazard",
-      "confirmed": true
+      "note": "the document's own life-expectancy table (male 74 · female 80), shaped by a Gompertz–Makeham hazard"
     },
     {
       "id": "prog-colorectal",
@@ -1724,8 +1763,7 @@
         }
       },
       "source": "doc-2023-05-16-colonoscopy",
-      "note": "declared and unused: a 6 mm tubular adenoma fully removed carries a surveillance curve, not a cancer path — the engine shows its weight only when it moves the number",
-      "confirmed": true
+      "note": "declared and unused: a 6 mm tubular adenoma fully removed carries a surveillance curve, not a cancer path — the engine shows its weight only when it moves the number"
     },
     {
       "id": "prog-hypertension",
@@ -1736,7 +1774,6 @@
       "form": "multiplier",
       "combine": "multiply",
       "origin": "self",
-      "confirmed": true,
       "params": {
         "hr": 1.12,
         "applies_to": {
@@ -1760,7 +1797,6 @@
       "form": "multiplier",
       "combine": "multiply",
       "origin": "self",
-      "confirmed": true,
       "params": {
         "hr": 1.08,
         "applies_to": {
@@ -1784,7 +1820,6 @@
       "form": "multiplier",
       "combine": "multiply",
       "origin": "self",
-      "confirmed": true,
       "params": {
         "hr": 1.25,
         "applies_to": {
@@ -2230,6 +2265,16 @@
     {
       "from": "prog-diabetes",
       "to": "doc-2021-04-08-gp",
+      "label": "derived_from"
+    },
+    {
+      "from": "prog-ckd",
+      "to": "doc-2026-11-19-cardio",
+      "label": "derived_from"
+    },
+    {
+      "from": "cond-ckd-hypothetical",
+      "to": "doc-2026-11-19-cardio",
       "label": "derived_from"
     }
   ]

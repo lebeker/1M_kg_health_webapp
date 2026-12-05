@@ -160,21 +160,27 @@
        recomputation is the app's own view state and writes nothing to the document. */
     var live = [];
     var skipped = [];
+    var pending = [];
     strategies.forEach(function (s) {
       var id = String(s.id);
       if (s === base) return;
       var entry = null;
       if (s.form === "multiplier") {
         var hit = multiplierAt(nodes, asOf, s, byId);
-        if (!hit) return;
+        /* a prediction whose diagnosis has not happened yet is not gone: it is a line of the list
+           that has not started. Look the same thing up on an open horizon so the row can still say
+           what it will cost, and flag it — the list draws it paled, and it is not in today's number */
+        var later = hit ? null : multiplierAt(nodes, "9999-12-31", s, byId);
+        if (!hit && !later) return;
+        var anchor = hit || later;
         var hr = num((s.params || {}).hr);
         if (hr === null || hr <= 0) return;
         /* the ratio starts on the day the condition started, not at birth: applying a chronic
            hazard to the years before the diagnosis is how a page ends up promising a death the
            patient has already outlived */
-        entry = { id: id, label: String(s.label || id), form: "multiplier", hr: hr, from: hit.when,
-                  fromAge: opts.birth ? (Date.parse(hit.when) - Date.parse(String(opts.birth).slice(0, 10))) / (365.25 * 864e5) : 0,
-                  source: s.source || "", node: hit.node };
+        entry = { id: id, label: String(s.label || id), form: "multiplier", hr: hr, from: anchor.when,
+                  fromAge: opts.birth ? (Date.parse(anchor.when) - Date.parse(String(opts.birth).slice(0, 10))) / (365.25 * 864e5) : 0,
+                  source: s.source || "", node: anchor.node, pending: !hit };
       } else if (s.form === "shift") {
         var years = num((s.params || {}).years);
         if (years === null) return;
@@ -195,8 +201,11 @@
       if (!entry) return;
       /* A switched-off strategy leaves the arithmetic but not the list: the reader has to be able to
          see what they switched off and switch it back on. It is carried here, flagged, and priced
-         as "what switching it on would do". */
-      if (disabled[id]) { entry.off = true; skipped.push(entry); } else live.push(entry);
+         as "what switching it on would do". A strategy whose diagnosis has not happened yet is the
+         same shape of thing — carried, flagged, priced, and kept out of today's number. */
+      if (entry.pending) pending.push(entry);
+      else if (disabled[id]) { entry.off = true; skipped.push(entry); }
+      else live.push(entry);
     });
 
     var anchorAge = null;
@@ -225,16 +234,21 @@
     /* What each strategy is worth, measured the only honest way: compute the same page without it.
        A mixture's second path is drawn as a weighted blend of a failing and a surviving curve. */
     var groups = [];
-    [base].concat(live).concat(skipped).forEach(function (s) {
+    [base].concat(live).concat(skipped).concat(pending).forEach(function (s) {
       var self = String(s.id);
       var off = !!s.off;
       /* the opposite state, whichever way the row is sitting: for a row that is on, the page
          without it; for a row that is off, the page with it. The difference is then the same
          quantity in both cases — what this prediction takes from the number. */
-      var list = off ? live.concat([s]) : live.filter(function (m) { return String(m.id) !== self; });
+      var list;
+      if (s.pending) list = live.concat([s]);
+      else list = off ? live.concat([s]) : live.filter(function (m) { return String(m.id) !== self; });
       var alone = survival(hazardWith(list), {});
       var contribution = lifeExpectancy(withinWindow(s, alone, asOf, opts));
-      var delta = off ? contribution - years : years - contribution;
+      /* the same sign in every state: what this prediction takes from the number. A pending one is
+         priced as what it will take once it starts, so the row does not flip its sign on the day
+         the diagnosis lands. */
+      var delta = s.pending ? contribution - years : (off ? contribution - years : years - contribution);
       groups.push({
         id: self,
         label: String(s.label || self),
@@ -246,6 +260,8 @@
            sign is reserved for a strategy that gives time back (a treatment, a surveillance path). */
         delta: delta,
         disabled: off,
+        /* it has not started on the date being read: listed and priced, out of today's number */
+        pending: !!s.pending,
         /* what the strategy rides, when it rides something: the condition a ratio is applied to.
            The list draws it as the row's lever, and the page draws it as the first input. */
         input: s.node ? String(s.node.id) : "",

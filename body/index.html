@@ -470,6 +470,10 @@
   .rpsec h3 { margin:0 0 5px; font-size:10px; letter-spacing:.09em; text-transform:uppercase;
     color:#7f8b98; font-weight:600; display:flex; gap:6px; align-items:baseline; }
   .rpsec h3 i { font-style:normal; color:#4d5b6a; font-size:9px; }
+  /* a section that folds: the header is the hit area, the chevron states which way it is */
+  .rpsec h3.rpfold { cursor:pointer; user-select:none; }
+  .rpsec h3.rpfold:hover { color:#a9b8c7; }
+  .rpsec h3 .rpfoldchev { margin-left:auto; color:#7f8b98; font-size:10px; line-height:1; }
   /* every block is the same two-track grid: the left half is `then`, the right half is `now`, so a
      value in 20 stands in the same column as the same factor's value in 21 and the two states read
      against each other down the panel. Today's record drops the second track. */
@@ -575,9 +579,19 @@
   #rightBody .rpli:focus-visible { outline:2px solid var(--accent, #8fc0ff); outline-offset:1px; }
   #rightBody .rplchev { width:14px; flex:none; color:#cbd6e2; font-size:11px; line-height:1; text-align:center; }
   #rightBody .rplchev.blank { visibility:hidden; }
+  /* the knob has SIX states: two colours × three shapes.
+     colour   green = the diagnosis it rests on is confirmed; yellow = it is not
+     shape    filled disc = on · transparent ring = off · paled disc = the prediction has not
+              started yet (its onset is after the date being read), so it cannot move today's number
+     Six states, because "on/off" is a switch and "confirmed/not" is a fact about the evidence: a
+     yellow knob is still switchable, and a paled one still shows what it would cost when it starts. */
   #rightBody .rplknob { width:14px; height:14px; flex:none; border-radius:50%; padding:0; cursor:pointer;
     border:1.5px solid #63ae7a; background:#63ae7a; }
-  #rightBody .rplknob.off { background:transparent; border-color:#5f6f7e; }
+  #rightBody .rplknob.off { background:transparent; border-color:#63ae7a; }
+  #rightBody .rplknob.future { background:rgba(99,174,122,.28); border-color:rgba(99,174,122,.55); }
+  #rightBody .rplknob.unconfirmed { border-color:#c9a04a; background:#c9a04a; }
+  #rightBody .rplknob.unconfirmed.off { background:transparent; border-color:#c9a04a; }
+  #rightBody .rplknob.unconfirmed.future { background:rgba(201,160,74,.28); border-color:rgba(201,160,74,.55); }
   #rightBody .rplknob:hover { border-color:#8fc0ff; }
   #rightBody .rplknob:focus-visible { outline:2px solid #8fc0ff; outline-offset:2px; }
   #rightBody .rplmain { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:1px; }
@@ -911,6 +925,7 @@ const state = {
   profile:false,            // the profile view (widget 2), in the centre column of the same shell
   nodeOpen:null,            // a node opened by its own link (a prediction): a page without a date
   movesOpen:new Set(),      // widget 21: which prediction's sub-items are unfolded
+  movesSect:false,          // widget 21 itself: folded until asked for (a list of five claims is not the forecast)
   born:null,                // widget 30's birth-year knob: the year the page reads, null = the document's
   smoker:null,              // widget 30's smoking reading: true/false, null = the document says nothing
   anatomy3d:false           // the 3D layer inside that view (T28): off until the reader asks for it
@@ -4896,6 +4911,9 @@ function prognosisChart(f, panel) {
     path.setAttribute("stroke", "url(#pgrad)");
     path.setAttribute("stroke-width", shape === "solid" ? "2" : "1.4");
     path.setAttribute("stroke-opacity", shape === "solid" ? "1" : "0.45");
+    /* the second curve is dashed as well as paler: two numbers are two curves, and when they happen
+       to coincide the dashes crossing the solid line are the only evidence that both were drawn */
+    if (shape !== "solid") path.setAttribute("stroke-dasharray", "4 3");
     path.setAttribute("stroke-linecap", "round");
     path.setAttribute("data-state", key);
     svg.appendChild(path);
@@ -4977,22 +4995,27 @@ function predictionDocuments(id) {
   });
   return out;
 }
-/* what the row reads: the condition it rides (a lever) and the records that condition was made
-   from (read). A lever can be switched; a lab result cannot, and drawing the two the same would
-   lie about what the reader is allowed to change. */
+/* what the row reads: the DIAGNOSIS it rests on. A prediction is a parametrized function (a paper,
+   a table, a model) and its existence rests on a diagnosis — real or hypothetical — that consolidates
+   the evidence. A diagnosis may rest on analyses, but it speaks for them: those readings are inside
+   it and are not repeated here. A general curve (Gompertz) has no diagnosis at all and says what it
+   is based on on its own page. */
 function predictionKids(g) {
   const kids = [];
   const input = g.input ? docById(g.input) : null;
-  if (input) kids.push({ role: "lever", node: input });
-  if (input) {
-    (DOC_EDGES || []).forEach(e => {
-      if (!e || String(e.to) !== String(input.id)) return;
-      if (String(e.label) !== "tracks") return;
-      const n = docById(e.from);
-      if (n) kids.push({ role: "read", node: n });
-    });
-  }
+  if (input && String(input.kind || "") === "condition") kids.push({ role: "lever", node: input });
   return kids;
+}
+/* the date a prediction is filed under: its own date, else the diagnosis' date, else the birth date.
+   General curves are dated from birth — that is why they sit at the top of the list and stay there. */
+function predictionDate(g) {
+  const n = docById(g.id);
+  const own = (g.from || (n && nodeDay(n)) || "").slice(0, 10);
+  if (own) return own;
+  const d = g.input ? docById(g.input) : null;
+  const fromDiag = d ? nodeDay(d).slice(0, 10) : "";
+  if (fromDiag) return fromDiag;
+  return BIRTH ? iso(BIRTH).slice(0, 10) : "";
 }
 function togglePrediction(id) {
   const next = Object.assign({}, state.prognosisOff || {});
@@ -5001,43 +5024,88 @@ function togglePrediction(id) {
   renderRightPanel();
 }
 function openPrediction(id) {
+  const n = docById(id);
+  if (!n) return;
+  if (String(n.kind || "") !== "prognosis") {
+    /* a diagnosis or an analysis is a record with a date: it opens as a record, on its own day.
+       Rendering it through the prediction template is what once priced a diagnosis at 0.0 yr. */
+    const d = nodeDay(n);
+    state.nodeOpen = null;
+    state.profile = false;
+    state.mainHidden = false;
+    if (d) { selectDate(new Date(d + "T00:00:00"), n.id); return; }
+    renderMain();
+    return;
+  }
   state.nodeOpen = String(id);
   state.profile = false;
   state.mainHidden = false;
   renderMain();
 }
-function predictionKnob(g, label) {
-  const on = !g.disabled;
-  const b = mk("button", "rplknob" + (on ? "" : " off"));
+function predictionKnob(o, label) {
+  /* o = { id, disabled, unconfirmed, future } */
+  const on = !o.disabled;
+  const shape = o.future ? " future" : "";
+  const colour = o.unconfirmed ? " unconfirmed" : "";
+  const b = mk("button", "rplknob" + (on ? "" : " off") + shape + colour);
   b.type = "button";
-  b.dataset.id = g.id;
+  b.dataset.id = o.id;
   b.setAttribute("role", "switch");
   b.setAttribute("aria-checked", on ? "true" : "false");
   b.setAttribute("aria-label", (on ? "switch off " : "switch on ") + label);
-  b.title = on ? "switch off — it leaves the number and the curve" : "switch on";
-  b.addEventListener("click", ev => { ev.stopPropagation(); togglePrediction(g.id); });
+  b.title = (o.unconfirmed ? "the diagnosis it rests on is not confirmed · " : "") +
+            (o.future ? "it has not started yet on this date · " : "") +
+            (on ? "switch off — it leaves the number and the curve" : "switch on");
+  b.addEventListener("click", ev => { ev.stopPropagation(); togglePrediction(o.id); });
   return b;
+}
+/* the six states of one prediction's knob, read off the document and the date being read */
+function predictionState(g, asOf) {
+  const node = docById(g.id);
+  const diag = g.input ? docById(g.input) : null;
+  const date = predictionDate(g);
+  return {
+    id: String(g.id),
+    disabled: !!g.disabled,
+    /* a prediction is not "confirmed" — it is a claim. What can be confirmed is the diagnosis it
+       rests on; yellow says that one is not. */
+    unconfirmed: (diag && diag.confirmed === false) || (g.hypothetical === true) || false,
+    future: !!(g.pending || (date && asOf && date > asOf)),
+    date: date
+  };
 }
 function predictionList(panel, f) {
   const wrap = mk("div", "rpl");
-  const groups = (f && f.then && f.then.groups) || [];
+  const groups = ((f && f.then && f.then.groups) || []).slice();
   if (!groups.length) {
     wrap.appendChild(mk("p", "rpnote", "this document declares no prediction: the number comes from " +
       "the table alone and there is nothing to switch"));
     return wrap;
   }
+  const asOf = (panel && (panel.today || panel.asOf)) || iso(new Date());
+  /* ALWAYS by date, oldest first, the future below — the list is a line of the document's own time,
+     not a ranking by how much something matters */
+  groups.sort((a, b) => {
+    const da = predictionDate(a), db = predictionDate(b);
+    if (!da && !db) return 0;
+    if (!da) return 1;
+    if (!db) return -1;
+    return da < db ? -1 : da > db ? 1 : 0;
+  });
   groups.forEach(g => {
     const kids = predictionKids(g);
     const id = String(g.id);
+    const st = predictionState(g, asOf);
     const open = state.movesOpen.has(id);
-    const row = mk("div", "rpli" + (g.disabled ? " off" : ""));
+    const row = mk("div", "rpli" + (st.disabled ? " off" : "") + (st.future ? " future" : ""));
     row.dataset.id = id;
+    row.dataset.date = st.date;
     row.tabIndex = 0;
     row.setAttribute("role", "button");
     row.setAttribute("aria-expanded", open ? "true" : "false");
 
     row.appendChild(mk("span", "rplchev" + (kids.length ? "" : " blank"), open ? "\u25be" : "\u25b8"));
-    row.appendChild(predictionKnob(g, g.label));
+    row.appendChild(predictionKnob(st, g.label));
     /* the name gets its own line, and everything that is not a number sits under it: at 400 px the
        one-line row clipped every name to "Background survival…", which is the graph list's failure
        repeated. The effect and the link keep their columns on the right. */
@@ -5048,13 +5116,15 @@ function predictionList(panel, f) {
                    g.form === "mixture" ? "mixture" :
                    g.form === "shift" ? "shift" :
                    g.form === "background" ? "base" : g.form || "");
-    meta.appendChild(mk("span", "rplparam", param + (g.from ? " \u00b7 " + g.from.slice(0, 4) : "")));
+    /* the date is a property of the node and the sub-item already carries it: printing it again in
+       the meta line was a second place to say one thing, and it hid which one is the prediction's */
+    meta.appendChild(mk("span", "rplparam", param));
     const docs = predictionDocuments(id);
     if (docs.length) meta.appendChild(mk("span", "rplpapers", docs.length + (docs.length === 1 ? " document" : " documents")));
     main.appendChild(meta);
     row.appendChild(main);
 
-    const eff = mk("b", "rpleff" + (g.disabled ? " off" : ""), effectText(g.delta));
+    const eff = mk("b", "rpleff" + (st.disabled || st.future ? " off" : ""), effectText(g.delta));
     row.appendChild(eff);
     row.appendChild(mk("span", "rplunit", "yr"));
 
@@ -5083,14 +5153,13 @@ function predictionList(panel, f) {
       const box = mk("div", "rplkids");
       kids.forEach(k => {
         const line = mk("div", "rplkid" + (k.role === "lever" ? " lever" : ""));
-        if (k.role === "lever") {
-          line.appendChild(predictionKnob(g, k.node.label || k.node.id));
-        } else {
-          line.appendChild(mk("span", "rplkid-dot"));
-        }
+        /* no knob on a sub-item: the diagnosis is not a second switch beside the prediction — it is
+           what the prediction rests on, and the prediction's own knob is the one that moves */
+        line.appendChild(mk("span", "rplkid-dot"));
         line.appendChild(mk("span", "rplkid-name", k.node.label || k.node.id));
         line.appendChild(mk("span", "rplkid-date", nodeDay(k.node)));
-        line.appendChild(mk("span", "rplkid-role", k.role === "lever" ? "the lever" : "read"));
+        line.appendChild(mk("span", "rplkid-role", k.role === "lever" ? "the diagnosis" : "read"));
+        if (String(k.node.confirmed) === "false") line.appendChild(mk("span", "rplkid-flag", "not confirmed"));
         const val = k.node.value != null ? String(k.node.value) + (k.node.unit ? " " + k.node.unit : "") : "";
         line.appendChild(mk("span", "rplkid-val", val));
         const l = mk("a", "rplopen", "open \u2192");
@@ -5240,12 +5309,18 @@ function renderRightPanel() {
       section.appendChild(fc);
       watchWidth(fc);
     } else if (sec.key === "moves") {
-      /* widget 21, drawn in docs/wireframes/w4-what-moves-it.svg: a list of predictions. Each row
-         is one prognosis the page computed with, carrying its signed effect; under it sit the
-         things it reads — the condition a ratio rides (a lever, with its own knob) and the records
-         that condition was made from (read, no knob). The row expands; "open →" goes to the page.
-         Nothing here is an "ON WHAT GROUNDS" list: the grounds live on that page. */
-      section.appendChild(predictionList(panel, f));
+      /* widget 21, drawn in docs/wireframes/w4-what-moves-it.svg: a list of PREDICTIONS. Each row is
+         one prognosis the page computed with, carrying its signed effect; under it sits the
+         diagnosis it rests on. The row expands; "open →" goes to the page.
+         The section itself is folded until asked for: the forecast is the number, not a list of five
+         claims, and the number above already says what they add up to. */
+      const collapsed = !state.movesSect;
+      h.classList.add("rpfold");
+      h.dataset.collapsed = collapsed ? "yes" : "no";
+      h.appendChild(mk("span", "rpfoldchev", collapsed ? "\u25b8" : "\u25be"));
+      h.addEventListener("click", () => { state.movesSect = collapsed; renderRightPanel(); });
+      section.dataset.collapsed = collapsed ? "yes" : "no";
+      if (!collapsed) section.appendChild(predictionList(panel, f));
     } else if (sec.key === "recommended") {
       rpHead(section, panel);
       const rows = panel.sections.recommended.rows;

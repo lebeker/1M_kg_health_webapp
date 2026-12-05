@@ -28,28 +28,40 @@ the prediction page.
 |---|---|
 | `▸ ▾` | the app's own chevron in the 18×20 box. It **states** whether the sub-items are open. |
 | row | the click target: expands or folds the sub-items. A chevron alone is 18 px of a 400 px row, and that hit area is the mistake the record list already made once. |
-| knob | **three states, not two**: filled disc = on and every input confirmed; hollow ring = off; **yellow disc = on, but the diagnosis it rests on is unconfirmed**. A prediction inherits the weakest input it stands on. |
+| knob | **six states: two colours × three shapes.** Colour: green = the diagnosis it rests on is confirmed; **yellow = it is not** (a prediction inherits the weakest input it stands on). Shape: filled disc = on · transparent ring = off · **paled disc = it has not started yet** on the date being read — still listed, still priced, and it cannot move today's number because it begins later. |
 | name | the prediction's label, on its own line, never truncated — the meta line sits under it. |
-| meta | `×1.25 · 2021` (form and onset) and `1 document` (the documents it is asserted in), muted. |
+| meta | `×1.25` (form and ratio) and `1 document` (the documents it is asserted in), muted. **Not the date**: the date is a property of the node and the sub-item under it already carries it. |
 | `−1.6 yr` | **the signed effect**: `LE(all on) − LE(this one off)`. A ratio on the hazard can only take years, so a risk always reads `−`; the `+` is reserved for something that gives time back (surveillance, a treatment). `0.0` is a measurement, not a missing value. |
 | `open →` | the link to the prediction's own page. Same idiom as the links inside the page; always drawn, always live — **including on a switched-off prediction**, which is exactly the moment you want to read the claim before switching it back on. |
 
 The knob and the link stop the click, so neither folds the row. Keyboard: Enter expands,
 ⌘Enter follows the link, Space is the knob when it has focus.
 
-## Never hidden
+## Never hidden, always by date
 
 A switched-off prediction stays in the list at its price, drawn with **less accent** — a dimmed
-name, a hollow knob, the effect still printed. A prediction whose onset is in the future is drawn
-the same way: present, quieter, price shown. Nothing is removed from this list because it is off or
-because it has not started yet.
+name, a hollow knob, the effect still printed. A prediction that has not started yet is drawn with
+a **paled** knob and the same price. Nothing is removed from this list because it is off or because
+it has not begun.
+
+The list is **ordered by date, oldest first, the future below** — it is a line of the document's own
+time, not a ranking by size. A prediction's date is its own `when`; if it has none, the date of the
+diagnosis it rests on; if there is neither, the birth date. That is why the general curves sit at the
+top: a curve dated from birth is the oldest thing in the list and stays there.
+
+## Folded by default
+
+The section header is a hit area and states which way it is (`▸` closed, `▾` open), and it **starts
+closed**: the forecast is the number, and the number already says what the five claims add up to.
+Rows inside it start folded too — a row opens on click, not on arrival.
 
 ## The sub-items
 
 Under a prediction sit **diagnoses**, not readings:
 
-- a diagnosis has its own knob — switching it off switches the prediction off, because the ratio
-  is applied *to* that diagnosis;
+- a diagnosis **carries no knob of its own**: it is not a second switch beside the prediction — it is
+  what the prediction rests on, and the prediction's knob is the one that moves. The diagnosis line
+  shows its own name, its date, its role and, when it is unconfirmed, the words "not confirmed";
 - it is drawn in the diagnosis format (label, date, its own confirmation state), never re-labelled
   as a prediction;
 - an analysis appears here **only if it contributes directly to the prediction and is not already
@@ -80,7 +92,20 @@ the note under the number.
 
 Widget 20 carries two numbers (then and now). The mini chart therefore draws **two curves** —
 `with` and `without` the thing that was selected — exactly as the prediction page does. One line
-against two numbers is a chart that cannot show the difference it advertises.
+against two numbers is a chart that cannot show the difference it advertises. The second curve is
+**dashed and paler**: the dashes are the whole label, and no legend is drawn — a legend under a
+92-pixel chart costs a line of text to say what a dash already says.
+
+## The hypothetical diagnosis
+
+A diagnosis that nobody made — a trend two readings suggest, a what-if the reader wants priced —
+is still a **diagnosis**, with `status: "suspected"`, `confirmed: false` and a note in the document's
+words. It is drawn in the record list like any other diagnosis, and every prediction resting on it
+takes the **yellow** knob. The demo carries one (`cond-ckd-hypothetical`, from two eGFR readings
+below 90) so the colour exists on screen instead of only in this file.
+
+A prognosis is not "confirmed": the contract no longer demands that field of it. What can be
+confirmed is the evidence a prediction stands on, and that is where the colour comes from.
 
 ## What this retired
 

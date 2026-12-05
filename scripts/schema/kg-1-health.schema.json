@@ -518,10 +518,9 @@
       "type": "object",
       "required": [
         "id",
-        "kind",
-        "confirmed"
+        "kind"
       ],
-      "description": "eight kinds, six of them events. An event is a fact in the record with a date in `when` and, unless it is the document itself, a `source` naming the document it came from. A summary is a virtual marker and a prediction is a simulation: both are visible, neither is an event. Fields outside this list are carried through untouched, which is how the viewer gains a key without the contract changing — and a field the contract puts on one kind (an observation's value, a condition's status) is typed only where the contract puts it.",
+      "description": "eleven kinds. An event is a fact in the record with a date in `when` and, unless it is the document itself, a `source` naming the document it came from. A summary is a virtual marker and a prediction is a simulation: both are visible, neither is an event. A prognosis is a declared model, not an assertion about the patient — so `confirmed` is required of the kinds that assert evidence (a condition, an observation) and is not demanded of a claim. Fields outside this list are carried through untouched, which is how the viewer gains a key without the contract changing — and a field the contract puts on one kind (an observation's value, a condition's status) is typed only where the contract puts it.",
       "properties": {
         "id": {
           "$ref": "#/$defs/nonEmptyText",
@@ -660,7 +659,8 @@
           "required": [
             "when",
             "status",
-            "source"
+            "source",
+            "confirmed"
           ]
         },
         {

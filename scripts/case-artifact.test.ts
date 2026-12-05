@@ -190,11 +190,11 @@ describe('kg_demo.json is the case the card names', () => {
     expect(2026 - Number(demo.meta?.profile?.year_of_birth)).toBe(65)
   })
 
-  test('72 events and 5 prognoses, and the case the card names — 5 conditions, 5 medications, 2 procedures, 3 immunizations', () => {
-    expect(events.length).toBe(72)
+  test('73 events and 6 prognoses, and the case the card names — 6 conditions, 5 medications, 2 procedures, 3 immunizations', () => {
+    expect(events.length).toBe(73)
     // a prognosis is a declared model, not a fact: it is in the document and not in the record
-    expect(nodes.filter((n) => n.kind === 'prognosis').length).toBe(5)
-    expect(ofKind('condition').length).toBe(5)
+    expect(nodes.filter((n) => n.kind === 'prognosis').length).toBe(6)
+    expect(ofKind('condition').length).toBe(6)
     expect(ofKind('immunization').length).toBe(3)
     expect(ofKind('device').length).toBe(1)
     expect(ofKind('allergy').length).toBe(1)
@@ -209,11 +209,11 @@ describe('kg_demo.json is the case the card names', () => {
   })
 
   test('the records the demo page opens on: every dated event that is not provenance', () => {
-    // the left list is `StateList.rows`, which drops documents from the record list: 72 events
+    // the left list is `StateList.rows`, which drops documents from the record list: 73 events
     // minus the 18 papers behind them is what the SCRUM-48 acceptance names, now including the
     // immunizations, the hearing aid and the penicillin intolerance.
     expect(ofKind('document').length).toBe(18)
-    expect(events.length - ofKind('document').length).toBe(54)
+    expect(events.length - ofKind('document').length).toBe(55)
   })
 
   test('twenty years: the first visit in 2006, the last note in 2026', () => {
