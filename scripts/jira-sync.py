@@ -69,6 +69,25 @@ Three things this does that the old version did not:
 * **Read-back.** Every write is followed by a read of the field it changed. A write that Jira
   accepted but did not apply is an error here, not a success.
 
+**Reads are the expensive part.** A run used to read every card's issue on every tick — 50+ sequential
+MCP round trips, about 2.5 minutes, and more than 12 minutes (then `rc=124` against the wrapper's cap,
+applying nothing) whenever the Atlassian proxy was slow. That amplification, not the ledger, is what
+produced two multi-hour failure streaks and a dozen red ticks. So the sync keeps a small state file
+next to the cron's run log —
+`~/.hermes/cache/scratch/health-watchdog/jira-sync-state.json`, `JIRA_SYNC_STATE` or `--state PATH`
+to put it elsewhere — holding, per card, the fingerprint it last synced (card state, assignee, branch,
+ticket, a digest of the body and comments, and the Done gate's verdict) and the issue state observed
+at that read: status, assignee, and the sync markers already on it. A card whose fingerprint is
+unchanged is re-planned from that cache alone: **no read at all** when the cached plan is a no-op, one
+read when it is not — the cache says work is needed there, so Jira is asked rather than trusted, and a
+failed write is never recorded. An issue shared by several cards is read once per run, not once per
+card. The run log gets one line with the counts (examined / read / skipped), so a slow window is
+visible before it becomes a timeout. A missing or unreadable state file is not an error: the run falls
+back to reading everything and writes a fresh one. `--re-read` ignores what the cache remembers for
+the cards that run examines — a repair run, or a hand edit in Jira that the board has not noticed yet —
+reads their issues, and rewrites the file with what this run saw. It keeps the fingerprints of the
+cards it did not examine, so repairing one card does not cost the board a cold read next tick.
+
 Every comment carries `[sync:<state>:<digest>]`, where the digest covers the body, so re-running
 never repeats a comment and a *new* block reason or a new review summary still posts.
 """
@@ -126,6 +145,26 @@ ARCHIVED = "archived"
 STEP_ASSIGN = "assign"
 STEP_TRANSITION = "transition"
 STEP_COMMENT = "comment"
+
+# Every comment the sync posts opens with this marker, so the state file only has to remember the
+# markers an issue already carries, not the comments themselves. `[a-z_]+` covers `changes_requested`
+# and the `held` stand-in comment.
+MARKER_RE = re.compile(r"sync:[a-z_]+:[0-9a-f]{8}")
+
+
+def default_state_path() -> str:
+    """Where the skip cache lives when nothing names it: next to the cron wrapper's run log.
+
+    `~/.hermes/scripts/health-jira-sync.sh` writes its log to
+    `~/.hermes/cache/scratch/health-watchdog/jira-sync.log`, and the state file belongs beside it so
+    one directory holds everything about a tick. `JIRA_SYNC_STATE` or `--state PATH` overrides it —
+    which is what the selftest and a repair run use, so nothing outside that directory ever has to
+    be touched to get a cold start.
+    """
+    named = os.environ.get("JIRA_SYNC_STATE")
+    if named:
+        return named
+    return os.path.expanduser("~/.hermes/cache/scratch/health-watchdog/jira-sync-state.json")
 
 
 class StepFailed(RuntimeError):
@@ -601,6 +640,224 @@ class JiraState:
     comments: str  # every existing comment body, concatenated: only used for marker lookup
 
 
+# ---------------------------------------------------------------------------------------------
+# The skip cache: what the last sync knew about each issue, so a tick only asks about the cards
+# that moved.
+#
+# A run reads each card's issue over the MCP proxy, and that read is the whole cost of a tick: 50
+# of them is about two and a half minutes against a healthy proxy and over twelve against a slow
+# one, which is how a transport wobble became `rc=124` on run after run. Most ticks change one or
+# two cards, so 48 of those reads are asking a question the previous tick already answered.
+#
+# The cache answers it instead, but only for a card whose *fingerprint* is unchanged — everything
+# `build_plan` reads: card state, assignee (through the identity map), branch, ticket, a digest of
+# the body and comments, and the Done gate's verdict. With that fingerprint matching, the plan is
+# re-computed from the cached observation and nothing is read; if that plan is not a no-op, the
+# cache is not trusted and the issue is read as before. A write that failed is never recorded, so
+# a failed tick repeats rather than going quiet for ever.
+# ---------------------------------------------------------------------------------------------
+
+STATE_VERSION = 1
+
+
+def card_fingerprint(card: dict, detail: dict, key: str, identities: dict[str, str | None],
+                     evidence: MergeEvidence | None = None) -> str:
+    """A digest of everything the plan for this card depends on *except* Jira's own answer.
+
+    Same fingerprint means the previous tick's observation of the issue still answers this tick's
+    question exactly. `evidence` is included because the Done gate's verdict is an input to the
+    plan — a PR that was open last tick and merged this one must not be skipped.
+    """
+    task = detail.get("task") or {}
+    run = detail.get("run") or {}
+    profile = task.get("assignee") or card.get("assignee")
+    body = str(task.get("body") or card.get("body") or "")
+    blob = {
+        "id": str(card.get("id")),
+        "state": str(card.get("status")),
+        "key": key,
+        "branch": str(task.get("branch_name") or card.get("branch_name") or ""),
+        "account": identities.get(profile) if profile else None,
+        "block": str(task.get("block_reason") or ""),
+        "failure": str(task.get("last_failure_error") or ""),
+        "body": hashlib.sha256(body.encode("utf-8")).hexdigest(),
+        "run": [run.get("status"), str(run.get("summary") or "")],
+        "comments": [str(comment.get("body") or "") for comment in detail.get("comments") or []],
+        "evidence": evidence.log_line() if evidence else "",
+    }
+    encoded = json.dumps(blob, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()[:32]
+
+
+@dataclass(frozen=True)
+class CardMemory:
+    """What the issue for one card looked like the last time the sync looked at it."""
+
+    fingerprint: str
+    jira_status: str | None
+    assignee_id: str | None
+    markers: tuple[str, ...] = ()
+
+    def state(self) -> JiraState:
+        """The cached observation as a `JiraState` — `comments` carries only the markers.
+
+        `build_plan` uses the comments blob for one thing, `marker not in state.comments`, so a blob
+        of the markers already on the issue answers that question and keeps no ticket text on disk.
+        """
+        return JiraState(status=self.jira_status, assignee_id=self.assignee_id,
+                         comments=json.dumps(list(self.markers)))
+
+    def as_dict(self) -> dict:
+        return {"fingerprint": self.fingerprint, "jira_status": self.jira_status,
+                "assignee_id": self.assignee_id, "markers": list(self.markers)}
+
+
+class SyncMemory:
+    """The state file: per card, the last synced fingerprint and the issue state seen with it.
+
+    Deliberately forgiving, because it is a cache and not a ledger. A missing file, a truncated
+    one, a different board, or a version it does not know all mean the same thing: nothing is
+    remembered, every card is read, and a fresh file is written at the end. Nothing the sync writes
+    to Jira depends on this file being right — only on how much it has to read.
+    """
+
+    def __init__(self, path: str | None = None, board: str = BOARD,
+                 cards: dict[str, CardMemory] | None = None):
+        self.path = path
+        self.board = board
+        self._cards: dict[str, CardMemory] = dict(cards or {})
+
+    @classmethod
+    def load(cls, path: str | None = None, board: str = BOARD) -> SyncMemory:
+        path = path or default_state_path()
+        try:
+            with open(path, encoding="utf-8") as handle:
+                raw = json.load(handle)
+        except (FileNotFoundError, NotADirectoryError):
+            return cls(path, board)
+        except (OSError, ValueError):
+            # `OSError` is unreadable (permissions, a directory); `ValueError` is unparseable, and it
+            # is also what `UnicodeDecodeError` raises — a state file whose bytes are not UTF-8 is a
+            # truncated-file case too, not a traceback that takes the tick down applying nothing.
+            return cls(path, board)
+        if not isinstance(raw, dict) or raw.get("version") != STATE_VERSION:
+            return cls(path, board)
+        if raw.get("board") not in (None, board):
+            return cls(path, board)
+        cards: dict[str, CardMemory] = {}
+        for card_id, entry in (raw.get("cards") or {}).items():
+            if not isinstance(entry, dict) or not entry.get("fingerprint"):
+                continue
+            markers = entry.get("markers")
+            cards[str(card_id)] = CardMemory(
+                fingerprint=str(entry["fingerprint"]),
+                jira_status=entry.get("jira_status"),
+                assignee_id=entry.get("assignee_id"),
+                markers=tuple(str(m) for m in markers) if isinstance(markers, list) else (),
+            )
+        return cls(path, board, cards)
+
+    def get(self, card_id: str) -> CardMemory | None:
+        return self._cards.get(str(card_id))
+
+    def record(self, card_id: str, fingerprint: str, state: JiraState) -> None:
+        """Remember this card as synced. Only called when the plan was a no-op or landed in full."""
+        self._cards[str(card_id)] = CardMemory(
+            fingerprint=fingerprint,
+            jira_status=state.status,
+            assignee_id=state.assignee_id,
+            markers=tuple(dict.fromkeys(MARKER_RE.findall(state.comments or ""))),
+        )
+
+    def forget(self, card_ids: Iterable[str]) -> None:
+        """Drop what is remembered for these cards, so the next read of them goes to Jira.
+
+        `--re-read` uses it for the cards the run is about to examine, and only those. Emptying the
+        whole file would be the easy version and the wrong one: `retain(board_cards)` prunes against
+        the board, so a repair aimed at one card would rewrite the file with that one entry and turn
+        the *next* tick back into the fifty reads this cache exists to remove. A card whose entry is
+        dropped here and not re-recorded — a failed write, an unreadable card — is simply read again
+        next tick, which is what a card with no entry has always meant.
+        """
+        for card_id in card_ids:
+            self._cards.pop(str(card_id), None)
+
+    def retain(self, card_ids: Iterable[str]) -> None:
+        """Forget cards that are no longer on the board, so the file cannot grow without bound."""
+        keep = {str(card_id) for card_id in card_ids}
+        self._cards = {card_id: entry for card_id, entry in self._cards.items() if card_id in keep}
+
+    def __len__(self) -> int:
+        return len(self._cards)
+
+    def as_dict(self) -> dict:
+        return {"version": STATE_VERSION, "board": self.board,
+                "cards": {card_id: entry.as_dict() for card_id, entry in sorted(self._cards.items())}}
+
+    def save(self, log: Callable[[str], None] = print) -> bool:
+        """Write the file atomically. A failure is a warning, never a failed run.
+
+        The cache only decides how much is read next time; a read-only home directory must not turn
+        a healthy ledger into a red tick. The next run then simply reads everything again.
+        """
+        if not self.path:
+            return False
+        try:
+            directory = os.path.dirname(os.path.abspath(self.path))
+            os.makedirs(directory, exist_ok=True)
+            tmp = f"{self.path}.tmp"
+            with open(tmp, "w", encoding="utf-8") as handle:
+                json.dump(self.as_dict(), handle, indent=1, sort_keys=True)
+                handle.write("\n")
+            os.replace(tmp, self.path)
+            return True
+        except OSError as exc:
+            log(f"  WARNING cannot write the sync state file {self.path}: {exc} — every card is read again next run")
+            return False
+
+
+class JiraReads:
+    """One read per issue per run, and the counters the run summary prints.
+
+    Cards do share an issue — a card and its review card, a rework pair — and the reads are the only
+    expensive thing here, so the second card asking about `SCRUM-76` reuses the first card's answer.
+    A write invalidates the entry before it happens, so the read-back that follows a write is always
+    a real read of Jira rather than a replay of the answer the write was meant to change.
+    """
+
+    def __init__(self, client: Any):
+        self.client = client
+        self.reads = 0
+        self.reused = 0
+        self._by_key: dict[str, JiraState] = {}
+
+    def peek(self, key: str) -> JiraState | None:
+        return self._by_key.get(key)
+
+    def read(self, key: str) -> JiraState:
+        cached = self._by_key.get(key)
+        if cached is not None:
+            self.reused += 1
+            return cached
+        state = self.client.read(key)
+        self.reads += 1
+        self._by_key[key] = state
+        return state
+
+    def set_assignee(self, key: str, account: str) -> None:
+        self._by_key.pop(key, None)
+        self.client.set_assignee(key, account)
+
+    def transition(self, key: str, target: str) -> None:
+        self._by_key.pop(key, None)
+        self.client.transition(key, target)
+
+    def comment(self, key: str, body: str) -> None:
+        self._by_key.pop(key, None)
+        self.client.comment(key, body)
+
+
+
 def build_plan(card: dict, detail: dict, state: JiraState, identities: dict[str, str | None],
                key: str, evidence: MergeEvidence | None = None) -> Plan:
     """What this card needs, decided without touching Jira. Pure: no network, no clock.
@@ -711,7 +968,7 @@ def _failed(out: Any) -> bool:
     return '"operations_failed"' in blob and '"operations_failed": []' not in blob
 
 
-def apply_plan(client: JiraClient, plan: Plan, log: Callable[[str], None] = print) -> bool:
+def apply_plan(client: JiraClient | JiraReads, plan: Plan, log: Callable[[str], None] = print) -> bool:
     """Run the plan and read every write back. Returns True only if Jira agrees with all of it."""
     ok = True
     for step in plan.steps:
@@ -975,7 +1232,8 @@ def evidence_for(card_id: str, card_state: str, card: dict, detail: dict,
 
 def run(apply: bool, strict: bool, cards: Iterable[dict], detail_of: Callable[[str], dict],
         client: JiraClient, identities: dict[str, str | None], log: Callable[[str], None] = print,
-        evidence_of: Callable[[dict, dict], MergeEvidence] | None = None) -> int:
+        evidence_of: Callable[[dict, dict], MergeEvidence] | None = None,
+        memory: SyncMemory | None = None) -> int:
     """Sync every card and return the process exit code.
 
     Keys are resolved for the whole board before anything is written, because ambiguity is a
@@ -987,6 +1245,9 @@ def run(apply: bool, strict: bool, cards: Iterable[dict], detail_of: Callable[[s
     Done at all: the gate fails closed, because the alternative is an unearned Done that cannot be
     undone.
 
+    `memory` is the skip cache. With none supplied every issue is read, which is the behaviour of a
+    cold start — the difference is one read fewer than fifty per tick, never a different decision.
+
     The exit code counts transport and write trouble only, so a healthy ledger is never red because of
     a card it refuses to mirror: a refusal (`pending-merge`, `no-merge-evidence`, `unverifiable`,
     `status-not-moved-backwards`) is counted apart from `failures` and `warnings` and is not fatal
@@ -996,6 +1257,9 @@ def run(apply: bool, strict: bool, cards: Iterable[dict], detail_of: Callable[[s
     failures = 0
     warnings = 0
     refusals = 0
+    examined = 0
+    skipped = 0
+    reads = client if isinstance(client, JiraReads) else JiraReads(client)
     cards = list(cards)  # two passes: resolve every key, then write
 
     details: dict[str, dict] = {}
@@ -1044,19 +1308,41 @@ def run(apply: bool, strict: bool, cards: Iterable[dict], detail_of: Callable[[s
         if key in contested:
             continue  # already logged and counted
 
-        try:
-            state = client.read(key)
-        except StepFailed as exc:
-            log(f"  {card_id} {card_state:<9} {key} — {exc}")
-            failures += 1
-            continue
+        examined += 1
+        evidence = evidence_for(card_id, card_state, card, detail, evidence_of)
+        fingerprint = card_fingerprint(card, detail, key, identities, evidence)
+        remembered = memory.get(card_id) if memory is not None else None
 
-        plan = build_plan(card, detail, state, identities, key, evidence=evidence_for(card_id, card_state, card, detail, evidence_of))
+        prepared: tuple[Plan, JiraState] | None = None
+        from_cache = False
+        if remembered is not None and remembered.fingerprint == fingerprint:
+            # Nothing the plan reads has moved since the last tick, so the observation that tick
+            # recorded still answers for this one. Re-plan from it, and only ask Jira when that plan
+            # is not a no-op — a cache is allowed to save a read, never to decide a write.
+            cached = remembered.state()
+            planned = build_plan(card, detail, cached, identities, key, evidence=evidence)
+            if not planned.actionable:
+                prepared = (planned, cached)
+                from_cache = True
+                skipped += 1
+
+        if prepared is None:
+            try:
+                observed = reads.read(key)
+            except StepFailed as exc:
+                log(f"  {card_id} {card_state:<9} {key} — {exc}")
+                failures += 1
+                continue
+            prepared = (build_plan(card, detail, observed, identities, key, evidence=evidence), observed)
+        plan, state = prepared
+
         for hold in plan.holds:
             # A refusal is not a failure and not a warning: nothing was written, nothing is wrong,
             # and a ledger with a card it cannot mirror yet is a normal state, not a red cron job.
             # It gets its own count so the run summary can say so, and its own line (keeping the
-            # token first, so `grep no-merge-evidence` still finds every refusal).
+            # token first, so `grep no-merge-evidence` still finds every refusal). Logged on a
+            # skipped card too: the run log names everything the ledger is waiting on, whatever
+            # the cache saved.
             refusals += 1
             log(f"  {card_id} {card_state:<9} {key} — {hold} (refusal: nothing was written, not a failure)")
         for warning in plan.warnings:
@@ -1064,23 +1350,44 @@ def run(apply: bool, strict: bool, cards: Iterable[dict], detail_of: Callable[[s
             warnings += 1
 
         if not plan.actionable:
+            if from_cache:
+                log(f"  {card_id} {card_state:<9} {key} — unchanged since the last sync "
+                    f"({state.status}), read skipped")
+                continue
             log(f"  {card_id} {card_state:<9} {key} — in step ({state.status})")
+            if memory is not None:
+                memory.record(card_id, fingerprint, state)
+                memory.save(log)
             continue
 
         summary = ", ".join(f"{step.kind} {step.note}" for step in plan.steps)
         log(f"  {card_id} {card_state:<9} {key} — {summary}")
         actions += len(plan.steps)
         if not apply:
+            if memory is not None:
+                # A dry run records what it observed, not a write it did not make: the plan it says
+                # is pending is still actionable, so the next apply run reads the issue again.
+                memory.record(card_id, fingerprint, state)
+                memory.save(log)
             continue
         try:
-            if not apply_plan(client, plan, log):
+            if not apply_plan(reads, plan, log):
                 failures += 1
+                continue  # a write that did not land is not a card that is in step: read it again next tick
         except StepFailed as exc:
             log(f"    FAIL {exc}")
             failures += 1
+            continue
+        if memory is not None:
+            # The read-backs inside `apply_plan` left the last observed state in the cache, so this
+            # costs nothing extra and records what Jira now says rather than what was asked for.
+            memory.record(card_id, fingerprint, reads.peek(key) or state)
+            memory.save(log)
 
     verb = "applied" if apply else "would be applied"
-    log(f"\n{actions} step(s) {verb}, {failures} failure(s), {warnings} warning(s), {refusals} refusal(s)")
+    log(f"\n{examined} card(s) examined, {reads.reads} Jira read(s), {skipped} read(s) skipped "
+        f"as unchanged")
+    log(f"{actions} step(s) {verb}, {failures} failure(s), {warnings} warning(s), {refusals} refusal(s)")
     if failures:
         return 1
     if strict and warnings:
@@ -1099,6 +1406,17 @@ def main(argv: list[str] | None = None) -> int:
         help="sync only this card (repeatable). Use it to verify the gate or repair one card without "
              "touching the Jira mapping of every other card on the board",
     )
+    parser.add_argument(
+        "--state", default=None, metavar="PATH",
+        help="the skip cache (default: $JIRA_SYNC_STATE, else "
+             "~/.hermes/cache/scratch/health-watchdog/jira-sync-state.json)",
+    )
+    parser.add_argument(
+        "--re-read", action="store_true",
+        help="ignore the skip cache for the cards this run examines and read their issues (a repair "
+             "run, or after a hand edit in Jira the board has not noticed), all of them or just the "
+             "ones --card named. The cache is rewritten as usual, keeping every card it did not examine",
+    )
     args = parser.parse_args(argv)
 
     apply = args.apply and not args.dry_run
@@ -1115,17 +1433,35 @@ def main(argv: list[str] | None = None) -> int:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 2
 
+    state_path = args.state or default_state_path()
+    # Always load: `--re-read` narrows what is *re-observed* below, it does not throw the file away.
+    memory = SyncMemory.load(state_path, board=board)
+    if len(memory) and not args.re_read:
+        print(f"skip cache: {len(memory)} card(s) remembered in {state_path}")
+
+    board_cards = {str(c.get("id")) for c in cards}
     if args.card:
         wanted = {card_id.strip() for entry in args.card for card_id in entry.split(",") if card_id.strip()}
-        missing = wanted - {str(c.get("id")) for c in cards}
+        missing = wanted - board_cards
         if missing:
             print(f"FAIL: not on board '{board}': {', '.join(sorted(missing))}", file=sys.stderr)
             return 2
         cards = [c for c in cards if str(c.get("id")) in wanted]
 
+    if args.re_read:
+        # A repair run re-reads the cards it is about to examine — every one of them, or the ones
+        # `--card` named — and keeps every other card's fingerprint. It still *records* what it saw,
+        # because a `--re-read` that read everything and then left the stale observation in place
+        # would be no repair at all: the next tick would skip the same card on the same stale
+        # picture. But forgetting the other cards would rewrite the file with just this run's subset
+        # and turn the next tick back into the full cold read this cache exists to remove.
+        examined = [str(c.get("id")) for c in cards]
+        memory.forget(examined)
+        print(f"skip cache: --re-read, reading the issue of {len(examined)} card(s) and rewriting {state_path}")
+
     evidence_of = MergeResolver(log=print) if any(str(c.get("status")) == "done" for c in cards) else None
 
-    return run(
+    code = run(
         apply=apply,
         strict=args.strict,
         cards=cards,
@@ -1133,7 +1469,15 @@ def main(argv: list[str] | None = None) -> int:
         client=client,
         identities=identities,
         evidence_of=evidence_of,
+        memory=memory,
     )
+    # `memory` is always a SyncMemory here — `--re-read` forgets only the cards it examined rather
+    # than discarding the file — so the file is rewritten on every path, including the repair run.
+    # Pruned against the *board*, not the `--card` filter, so syncing one card does not forget every
+    # other card's fingerprint and turn the next tick back into fifty reads.
+    memory.retain(board_cards)
+    memory.save()
+    return code
 
 
 if __name__ == "__main__":
