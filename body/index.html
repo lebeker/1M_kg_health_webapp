@@ -559,7 +559,16 @@
      layer of the map, not the map, and no model is fetched before the question is answered. */
   #layer3d { padding:5px 10px; }
   #layer3d[aria-pressed="true"] { color:#dbe6f2; border-color:#3f5570; background:#1b2532; }
-  body.graph-open:not(.anatomy-open) #leftCol { display:none; }   /* nothing to take out of a body that is not there */
+  /* the panel lists the document's nodes as well as the atlas's layers, so it is there whether or
+     not a body has been downloaded. Sized by what it holds: a fixed full-height box left three
+     quarters of nothing under a collapsed section. */
+  body.graph-open #leftCol { top:122px; bottom:auto; max-height:calc(100vh - 140px); width:236px;
+    overflow:auto; background:rgba(9,12,16,.94); border-radius:0 0 8px 0; }
+  /* the box is as tall as its rows and no taller: a grid with a spare height stretches its rows to
+     fill it, which is how a folded section kept a quarter of the screen. */
+  body.graph-open #leftCol { height:max-content; }
+  body.graph-open #leftCol .legend { max-height:none; flex:0 0 auto; }
+  body.graph-open #leftCol .legend .rows { overflow:visible; max-height:none; align-content:start; }
   #layerAsk { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); z-index:21;
     width:min(440px, calc(100vw - 40px)); background:var(--panel); border:1px solid var(--line);
     border-radius:10px; padding:16px 18px; box-shadow:0 18px 48px #0009; }
@@ -920,6 +929,7 @@ const state = {
   nodeOut:new Set(),        // anything that left its parent: a group id, or "m:<mesh>"
   treeOpen:false, openGroups:new Set(),
   analysisOpen:true, analysisHidden:new Set(), layersOpen:true,
+  kgHidden:false,            // the document's own nodes, drawn around the set
   edgeOff:new Set(),         // edge types the user has hidden
   date:null,                // the day the timeline is pointing at: analyses fade with distance
   event:null,               // the record the reader picked in the left list, if any
@@ -1189,10 +1199,11 @@ function sectionRow(title, open, onToggle) {
   return h;
 }
 
-/* T28: the list offers the layers that are in the scene. Before the 3D layer is loaded nothing is
-   in it, and the list is not on screen at all (the graph view hides it while the layer is off). */
+/* Every layer the atlas declares is listed, whether or not its file has been downloaded: a list
+   that hides what exists is a lie about the atlas. A layer whose geometry is not in the scene yet
+   shows its declared count and its eye does nothing until the layer lands. */
 function shownLayers() {
-  return LAYERS.filter(l => !l.graphOnly && (!viewerStarted || !!groups[l.id]));
+  return LAYERS.filter(l => !l.graphOnly);
 }
 
 function buildLegend() {
@@ -1234,6 +1245,18 @@ function buildLegend() {
     rows.appendChild(row);
     if (isOrgans && state.treeOpen) organRows(rows);
   });
+
+  // every node the file holds, under one row: the map is not only the analyses
+  if (state.layersOpen) {
+    const kg = document.createElement("div");
+    kg.className = "row" + (state.kgHidden ? " out" : "");
+    kg.dataset.layer = "kg";
+    kg.innerHTML = `<span class="chev blank"></span><span class="dot" style="background:#c9a04a"></span>` +
+      `<span class="nm">records</span><span class="cnt">${(DOC_NODES || []).length}</span>` +
+      `<button class="eye" title="${state.kgHidden ? "put the records back" : "hide the records"}">${state.kgHidden ? EYE_SHUT : EYE_OPEN}</button>`;
+    kg.onclick = () => { state.kgHidden = !state.kgHidden; paintKg(); buildLegend(); };
+    rows.appendChild(kg);
+  }
 
   rows.appendChild(sectionRow("Analyses", state.analysisOpen, () => { state.analysisOpen = !state.analysisOpen; buildLegend(); }));
   if (state.analysisOpen) analysisRows(rows);
@@ -1553,7 +1576,10 @@ function updateRails() {
 const COLGAP = 12;
 function layoutColumns() {
   const rail = 44, listW = 236;
-  const leftW = COLLAPSE.left ? rail : listW;
+  /* the graph page owns its own column: the dashboard's "collapse records" must not drag the layer
+     panel down to a 44px rail while the reader is looking at the atlas */
+  const graphOpen = document.body.classList.contains("graph-open");
+  const leftW = (!graphOpen && COLLAPSE.left) ? rail : listW;
   const avail = Math.max(120, window.innerWidth - leftW - COLGAP * 2);
   let centreW, rightW;
   if (COLLAPSE.centre && COLLAPSE.right) {
@@ -1944,8 +1970,8 @@ function layerOffNote() {
 }
 function footBody() {
   if (viewerStarted && !state.anatomy3d) return layerOffNote();
-  return state.sex === "male" ? "male — the atlas body and its 12 reproductive organs"
-    : "female — rebuilt tract · 18 separate structures · CC0 surface";
+  /* what the picture is, not an inventory of it */
+  return "body atlas";
 }
 /* the loaded body is not the body the reader is on: its files are fetched the next time it is shown */
 function anatomyStale() { return viewerStarted && !!anatomyLoadedSex && anatomyLoadedSex !== state.sex; }
@@ -3332,6 +3358,17 @@ document.querySelectorAll("#sex button").forEach(b => b.onclick = () => {
 /* SCRUM-77: the knobs are gone. A view of a document does not edit it — every value here comes
    from the file, and the only writer is the skill that owns it. */
 document.getElementById("collapse").onclick = e => {
+  /* on the graph page this button folds the list, not the panel: the layer panel is the only thing
+     on that screen, and folding it to a 28px strip left the reader with no way to get it back. */
+  if (document.body.classList.contains("graph-open")) {
+    const shut = !!state.layersOpen || !!state.analysisOpen;
+    state.layersOpen = !shut;
+    state.analysisOpen = !shut;
+    buildLegend();
+    e.currentTarget.textContent = shut ? "▶" : "◀";
+    e.currentTarget.title = shut ? "expand the list" : "collapse the list";
+    return;
+  }
   state.collapsed = !state.collapsed;
   document.getElementById("leftCol").classList.toggle("collapsed", state.collapsed);
   e.currentTarget.textContent = state.collapsed ? "▶" : "◀";
@@ -5487,6 +5524,124 @@ function buildAnalyses() {
   paintFade();
 }
 
+
+/* ---- every node of the document, in 3D -------------------------------------------------------
+   The analyses are the marks that hang off an organ. The rest of the document — conditions,
+   encounters, medications, immunisations, procedures, the device, the allergy, the documents and
+   the prognoses — is just as much a node, and leaving it out told the reader the file held half of
+   what it holds. They are placed on a shell around the body, the golden spiral on a sphere, so z
+   is never a constant: a ring in the plane is a 2D drawing wearing a 3D camera. Edges come from
+   the document, not from the picture. */
+let kgRoot = null, kgEdgeLines = null, kgNodes = [];
+const KIND_COLOUR = {
+  observation: 0x4f81bd, condition: 0xc0504d, medication: 0x93c47d, procedure: 0xe69138,
+  encounter: 0x8e7cc3, document: 0x9a9a9a, prognosis: 0xc9a04a, immunization: 0x6ab0a4,
+  device: 0x8ea4c0, allergy: 0xd08a4a, decision: 0xb0b8c4
+};
+
+function disposeKg() {
+  if (kgRoot) {
+    scene.remove(kgRoot);
+    kgRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    kgRoot = null;
+  }
+  if (kgEdgeLines) {
+    scene.remove(kgEdgeLines);
+    kgEdgeLines.geometry.dispose();
+    kgEdgeLines.material.dispose();
+    kgEdgeLines = null;
+  }
+  kgNodes = [];
+}
+
+function buildKgNodes() {
+  disposeKg();
+  const nodes = DOC_NODES || [];
+  if (!nodes.length) return;
+  const c = setCentre();
+  kgRoot = new THREE.Group();
+  kgRoot.name = "kg";
+  scene.add(kgRoot);
+  const N = nodes.length;
+  const kinds = [...new Set(nodes.map(n => n.kind || "node"))];
+  nodes.forEach((n, i) => {
+    const col = new THREE.Color(KIND_COLOUR[n.kind] || 0x8fa2b5);
+    const g = new THREE.Group();
+    g.userData.kgId = n.id;
+    g.userData.kgLabel = (n.label || n.id) + " · " + (n.kind || "");
+    const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55,
+      roughness: 0.45, metalness: 0.05, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), mat);
+    ball.renderOrder = 26;
+    ball.frustumCulled = false;
+    g.add(ball);
+    /* one cluster per kind, spread over a sphere, then a short spring layout: every node gets its
+       own place in the volume and an edge joins two neighbours instead of crossing the whole map.
+       A single ring put every edge through the middle and the picture read as a spoke, not a graph. */
+    const k = kinds.indexOf(n.kind || "node"), K = Math.max(1, kinds.length);
+    const ky = 1 - (k + 0.5) * 2 / K;
+    const kr = Math.sqrt(Math.max(0, 1 - ky * ky));
+    const kphi = k * Math.PI * (3 - Math.sqrt(5));
+    const R = 1.85, spread = 0.62;
+    const jitter = (i * 2.399963) % 1;
+    const p = new THREE.Vector3(
+      c.x + Math.cos(kphi) * kr * R + Math.cos(kphi * 3.7 + i) * spread * jitter,
+      c.y + 0.1 + ky * R * 0.92 + Math.sin(i * 1.7) * spread * jitter * 0.8,
+      c.z + Math.sin(kphi) * kr * R + Math.sin(kphi * 2.3 + i) * spread * jitter
+    );
+    g.position.copy(p);
+    kgRoot.add(g);
+    kgNodes.push({ n, g, p });
+  });
+  /* the edges decide the shape: ninety passes of pull-along-edges and push-between-nodes */
+  {
+    const byId = new Map(kgNodes.map(k => [String(k.n.id), k]));
+    const edges = (DOC_EDGES || []).map(e => [byId.get(String(e.from)), byId.get(String(e.to))]).filter(([a, b]) => a && b);
+    const P = kgNodes.map(k => k.g.position.clone());
+    const idx = new Map(kgNodes.map((k, i) => [k, i]));
+    for (let it = 0; it < 90; it++) {
+      const F = P.map(() => new THREE.Vector3());
+      edges.forEach(([a, b]) => {
+        const i = idx.get(a), j = idx.get(b), dv = P[j].clone().sub(P[i]);
+        const d = dv.length() || 1e-3, want = 0.75;
+        const f = dv.multiplyScalar(((d - want) / d) * 0.06);
+        F[i].add(f); F[j].sub(f);
+      });
+      for (let i = 0; i < P.length; i++) {
+        for (let j = i + 1; j < P.length; j++) {
+          const dv = P[i].clone().sub(P[j]), d = dv.length() || 1e-3;
+          if (d < 0.55) { const f = dv.multiplyScalar(((0.55 - d) / d) * 0.05); F[i].add(f); F[j].sub(f); }
+        }
+        // stay on the shell: the body is inside it, and the map must not swallow the body
+        const off = P[i].clone().sub(c), len = off.length() || 1e-3;
+        F[i].addScaledVector(off, ((2.0 - len) / len) * 0.02);
+      }
+      P.forEach((p, i) => p.add(F[i]));
+    }
+    kgNodes.forEach((k, i) => { k.p.copy(P[i]); k.g.position.copy(P[i]); });
+  }
+  const at = new Map(kgNodes.map(k => [String(k.n.id), k.p]));
+  const pos = [];
+  (DOC_EDGES || []).forEach(e => {
+    const a = at.get(String(e.from)), b = at.get(String(e.to));
+    if (!a || !b) return;
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(pos), 3));
+  kgEdgeLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    color: 0x6f8398, transparent: true, opacity: 0.32, depthWrite: false }));
+  kgEdgeLines.renderOrder = 23;
+  scene.add(kgEdgeLines);
+  paintKg();
+}
+
+function paintKg() {
+  const on = !state.kgHidden;
+  if (kgRoot) kgRoot.visible = on;
+  if (kgEdgeLines) kgEdgeLines.visible = on;
+}
+
 /* the organ itself if it is a node; otherwise the nearest ancestor that is one — an analysis
    must hang off the thing it is about, not off the set the thing happens to sit in */
 function anchorKeyFor(organ) {
@@ -5543,12 +5698,24 @@ function paintFade() {
 
 function updateAnalyses() {
   if (!analysisRoot) return;
+  /* the marks hang off organs. With the 3D layer off there are no organs, and a mark linked to the
+     empty set drew every edge through one point — a starburst where a map should be. The records'
+     own nodes carry them then. */
+  analysisRoot.visible = !!state.anatomy3d;
+  if (!analysisRoot.visible) return;
   const set = setCentre();
   ANALYSES.forEach(a => {
     if (!a.node) return;
     const an = anchorFor(a);
     let c, p;
-    const onNode = an && organNodes.some(o => o.node === an.obj);
+    /* A line is a claim: this mark rests on that organ. The organs set is one point in the middle of
+       the body, and while it is folded every mark in it anchors to that one point — twelve spokes
+       into the chest where a map should be. An anchor that sits at the set is no anchor at all. */
+    let onNode = state.anatomy3d && an && an.obj !== targets.organs && organNodes.some(o => o.node === an.obj);
+    if (onNode) {
+      const probe = an.obj.localToWorld((an.obj.userData.cLocal || new THREE.Vector3()).clone());
+      if (probe.distanceTo(set) < 0.22) onNode = false;
+    }
     if (onNode) {
       c = an.obj.localToWorld((an.obj.userData.cLocal || new THREE.Vector3()).clone());
       const rad = Math.max(0.9, an.r + 0.62);
@@ -5557,15 +5724,21 @@ function updateAnalyses() {
     } else {
       // the organ is inside the body: the document still has to stand on the map, on its own place
       // around the set, never buried in the transparent organs
+      /* a mark with no organ of its own still belongs in the volume: an orbit tilted out of the
+         screen plane, not a ring painted on the plane and then clamped into a rectangle. A flat
+         ring is what made half the document look like a 2D drawing inside a 3D scene. */
       const i = ANALYSES.indexOf(a), ang = -1.05 + i * 0.63;
       c = set.clone();
-      p = new THREE.Vector3(c.x + Math.cos(ang) * 1.45, c.y + Math.sin(ang) * 1.15, c.z + 0.12);
+      const R = 1.5, tilt = 0.42;
+      p = new THREE.Vector3(c.x + Math.cos(ang) * R,
+                            c.y + Math.sin(ang) * R * 0.95,
+                            c.z + Math.sin(ang * 1.13) * R * tilt);
     }
-    // documents live on the left margin of the map, clear of the node panel that covers the right
-    // third of the screen; their position never depends on where the panel happens to be
-    p.x = Math.min(set.x - 0.25, Math.max(set.x - 2.2, p.x));
-    p.y = Math.min(set.y + 1.7, Math.max(set.y - 1.7, p.y));
+    // keep the mark inside the picture, by distance from the set rather than by a flat rectangle
+    const away = p.clone().sub(set);
+    if (away.length() > 2.3) p.copy(set).add(away.normalize().multiplyScalar(2.3));
     a.node.position.copy(p);
+    a.line.visible = onNode;
     const arr = a.line.geometry.attributes.position.array;
     arr[0] = c.x; arr[1] = c.y; arr[2] = c.z;
     arr[3] = p.x; arr[4] = p.y; arr[5] = p.z;
@@ -5724,6 +5897,7 @@ function frameGraph() {
   if (bodyBox) { layout(); return; }
   const box = new THREE.Box3();
   if (analysisRoot) analysisRoot.children.forEach(n => box.expandByObject(n));
+  if (kgRoot) kgRoot.children.forEach(n => box.expandByObject(n));
   if (box.isEmpty()) box.setFromCenterAndSize(setCentre(), new THREE.Vector3(1.2, 1.2, 0.6));
   const c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   camWant.target.copy(c);
@@ -5734,7 +5908,8 @@ function frameGraph() {
 
 function openGraphView() {
   // nothing here touches the network: the marks come out of the document the page already holds
-  if (!analysisRoot) { buildAnalyses(); paintFade(); }
+  layoutColumns();          // the graph page's column is its own: 236 wide whatever the list was
+  if (!analysisRoot) { buildAnalyses(); paintFade(); buildKgNodes(); }
   frameGraph();
   set3dButton();
 }

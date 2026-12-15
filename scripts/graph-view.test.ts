@@ -236,8 +236,11 @@ describe('T28: the 3D layer is a layer, off by default, and the only download', 
     expect(page).toMatch(/anatomy3d:false\s+\/\/ the 3D layer inside that view/)
     expect(page).toMatch(/<button id="layer3d" class="only-graph" aria-pressed="false"/)
     expect(page).toContain('3D layer · off')
-    // the layer list is hidden while the layer is off: a list of what is not in the scene says nothing
-    expect(page).toMatch(/body\.graph-open:not\(\.anatomy-open\) #leftCol \{ display:none; \}/)
+    // the panel is the map's, not the body's: it lists every layer and the document's own nodes,
+    // so it is there whether or not a body has been downloaded
+    expect(page).not.toMatch(/body\.graph-open:not\(\.anatomy-open\) #leftCol \{ display:none; \}/)
+    expect(page).toMatch(/body:not\(\.graph-open\) \.legend/)
+    expect(page).toMatch(/<span class="nm">records<\/span>/)
   })
 
   test('opening the graph downloads nothing — it draws the marks the page already has', () => {
