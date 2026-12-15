@@ -8,7 +8,9 @@ ignores fails here, deterministically, before it reaches a real ticket. CI runs 
 """
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import shutil
@@ -16,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location("jira_sync", os.path.join(HERE, "jira-sync.py"))
@@ -915,6 +918,66 @@ class TestTheSkipCache(unittest.TestCase):
         """Cards already in step: `ready` maps to `To Do` and says nothing, so a run is a no-op."""
         return [card("ready", "mex", card_id=f"t_{index}") for index in range(count)]
 
+    def main_run(self, client, cards, *args):
+        """`main()` with the board, the card reads and the Jira client stood in for.
+
+        The `--re-read` decision is `main()`'s, not `run()`'s, so the repair path has to be tested
+        through it: what the flag hands the loop is the whole question. The run's output is kept in
+        `self.last_output`, because which observation the log names is the difference between the
+        repaired cache and the stale one.
+        """
+        details = {
+            card["id"]: detail(card["status"], card["assignee"], body=f"Task: SCRUM-{100 + index}")
+            for index, card in enumerate(cards)
+        }
+        out = io.StringIO()
+        with mock.patch.object(jira_sync, "list_cards", lambda _board: cards), \
+                mock.patch.object(jira_sync, "card_detail", lambda _board, card_id: details[str(card_id)]), \
+                mock.patch.object(jira_sync, "JiraClient", lambda _call: client), \
+                contextlib.redirect_stdout(out):
+            code = jira_sync.main(["--state", self.path, *args])
+        self.last_output = out.getvalue()
+        return code
+
+    def statuses(self):
+        """What the state file says each issue was last seen as."""
+        with open(self.path, encoding="utf-8") as handle:
+            raw = json.load(handle)
+        return {card_id: entry["jira_status"] for card_id, entry in raw["cards"].items()}
+
+    def test_re_read_reads_every_card_and_rewrites_what_it_saw(self):
+        # A hand edit in Jira on a card the board has not moved is invisible to the cache, and
+        # `--re-read` is the documented remedy. A repair that read everything and then left the old
+        # observation in the file would be no repair: the next tick would skip the same card on the
+        # same stale picture, silently, forever.
+        cards = self.steady(2)
+        cold = FakeClient(status="To Do", assignee_id=MEX)
+        self.assertEqual(self.main_run(cold, cards), 0)
+        self.assertEqual(cold.reads, 2)
+        self.assertEqual(self.statuses(), {"t_0": "To Do", "t_1": "To Do"})
+
+        # Somebody moves both issues to Done by hand; the cards stay where they are.
+        quiet = FakeClient(status="Done", assignee_id=MEX)
+        self.assertEqual(self.main_run(quiet, cards), 0)
+        self.assertEqual(quiet.reads, 0)  # the cache answers, as designed, with the stale picture
+        self.assertEqual(self.statuses(), {"t_0": "To Do", "t_1": "To Do"})
+        self.assertIn("unchanged since the last sync (To Do)", self.last_output)
+
+        reread = FakeClient(status="Done", assignee_id=MEX)
+        self.assertEqual(self.main_run(reread, cards, "--re-read"), 0)
+        self.assertEqual(reread.reads, 2)  # every card read, nothing skipped
+        self.assertEqual(self.statuses(), {"t_0": "Done", "t_1": "Done"})  # the repair stuck
+
+        # The next tick now plans from `Done`, not from `To Do`: it no longer calls the card
+        # unchanged, and it refuses to drag a Done issue back to To Do — which the stale file could
+        # not have said. (It reads both issues first: the repaired picture says a step is pending,
+        # and a cache that says so is never trusted with a write.)
+        after = FakeClient(status="Done", assignee_id=MEX)
+        self.assertEqual(self.main_run(after, cards), 0)
+        self.assertNotIn("unchanged since the last sync (To Do)", self.last_output)
+        self.assertIn("status-not-moved-backwards", self.last_output)
+        self.assertEqual(self.statuses(), {"t_0": "Done", "t_1": "Done"})
+
     def test_a_cold_start_reads_every_card_and_writes_the_file(self):
         cards = self.steady(3)
         client = FakeClient(status="To Do", assignee_id=MEX)
@@ -1017,6 +1080,20 @@ class TestTheSkipCache(unittest.TestCase):
         cards = self.steady(2)
         client = FakeClient(status="To Do", assignee_id=MEX)
         self.assertEqual(self.run_loop(cards, client, memory), 0)
+        self.assertEqual(client.reads, 2)
+        self.assertEqual(len(jira_sync.SyncMemory.load(self.path)), 2)  # rewritten, not left broken
+
+    def test_a_state_file_that_is_not_utf8_is_forgiven_the_same_way(self):
+        # Bytes that are not UTF-8 raise UnicodeDecodeError, which is a ValueError and not an
+        # OSError: caught narrowly, it would escape `load`, traceback out of `main()` and take the
+        # tick down applying nothing — the red run this cache exists to prevent.
+        with open(self.path, "wb") as handle:
+            handle.write(b"\xff\xfe\x00 not utf-8 at all")
+        self.assertEqual(len(jira_sync.SyncMemory.load(self.path)), 0)
+
+        cards = self.steady(2)
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        self.assertEqual(self.main_run(client, cards), 0)  # through main(): no traceback, no 1/2 exit
         self.assertEqual(client.reads, 2)
         self.assertEqual(len(jira_sync.SyncMemory.load(self.path)), 2)  # rewritten, not left broken
 

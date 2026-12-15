@@ -83,8 +83,9 @@ read when it is not — the cache says work is needed there, so Jira is asked ra
 failed write is never recorded. An issue shared by several cards is read once per run, not once per
 card. The run log gets one line with the counts (examined / read / skipped), so a slow window is
 visible before it becomes a timeout. A missing or unreadable state file is not an error: the run falls
-back to reading everything and writes a fresh one. `--re-read` ignores the cache (a repair run, or a
-hand edit in Jira that the board has not noticed yet).
+back to reading everything and writes a fresh one. `--re-read` ignores what the cache remembers — a
+repair run, or a hand edit in Jira that the board has not noticed yet — reads every issue, and rewrites
+the file with what this run saw.
 
 Every comment carries `[sync:<state>:<digest>]`, where the digest covers the body, so re-running
 never repeats a comment and a *new* block reason or a new review summary still posts.
@@ -733,7 +734,10 @@ class SyncMemory:
                 raw = json.load(handle)
         except (FileNotFoundError, NotADirectoryError):
             return cls(path, board)
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError):
+            # `OSError` is unreadable (permissions, a directory); `ValueError` is unparseable, and it
+            # is also what `UnicodeDecodeError` raises — a state file whose bytes are not UTF-8 is a
+            # truncated-file case too, not a traceback that takes the tick down applying nothing.
             return cls(path, board)
         if not isinstance(raw, dict) or raw.get("version") != STATE_VERSION:
             return cls(path, board)
@@ -1415,9 +1419,17 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     state_path = args.state or default_state_path()
-    memory = None if args.re_read else SyncMemory.load(state_path, board=board)
-    if memory is not None and len(memory):
-        print(f"skip cache: {len(memory)} card(s) remembered in {state_path}")
+    if args.re_read:
+        # A repair run forgets what it remembered, so every issue is read — but it still *records*
+        # what it saw and rewrites the file. A `--re-read` that read everything and then left the
+        # stale observation in place would be no repair at all: the next tick would skip the same
+        # card on the same stale picture, which is exactly the drift this flag is run to clear.
+        memory = SyncMemory(state_path, board=board)
+        print(f"skip cache: --re-read, reading every issue and rewriting {state_path}")
+    else:
+        memory = SyncMemory.load(state_path, board=board)
+        if len(memory):
+            print(f"skip cache: {len(memory)} card(s) remembered in {state_path}")
 
     board_cards = {str(c.get("id")) for c in cards}
     if args.card:
@@ -1440,11 +1452,12 @@ def main(argv: list[str] | None = None) -> int:
         evidence_of=evidence_of,
         memory=memory,
     )
-    if memory is not None:
-        # Pruned against the *board*, not the `--card` filter, so syncing one card does not forget
-        # every other card's fingerprint and turn the next tick back into fifty reads.
-        memory.retain(board_cards)
-        memory.save()
+    # `memory` is always a SyncMemory here — `--re-read` gets an empty one rather than none — so the
+    # file is rewritten on every path, including the repair run.
+    # Pruned against the *board*, not the `--card` filter, so syncing one card does not forget every
+    # other card's fingerprint and turn the next tick back into fifty reads.
+    memory.retain(board_cards)
+    memory.save()
     return code
 
 
