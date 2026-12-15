@@ -5716,17 +5716,18 @@ function buildKgNodes() {
     }
     kgNodes.forEach((k, i) => { k.p.copy(P[i]); k.g.position.copy(P[i]); });
   }
-  const at = new Map(kgNodes.map(k => [String(k.n.id), k.p]));
+  /* a pair is two nodes, not two points: whoever hides a node has to be able to name it */
+  const byId = new Map(kgNodes.map(k => [String(k.n.id), k]));
   kgPairs = [];
   (DOC_EDGES || []).forEach(e => {
-    const a = at.get(String(e.from)), b = at.get(String(e.to));
+    const a = byId.get(String(e.from)), b = byId.get(String(e.to));
     if (!a || !b) return;
     kgPairs.push([a, b]);
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(kgPairs.length * 6), 3));
   kgEdgeLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
-    color: 0x6f8398, transparent: true, opacity: 0.32, depthWrite: false }));
+    color: 0x93a6b8, transparent: true, opacity: 0.5, depthWrite: false }));
   kgEdgeLines.renderOrder = 23;
   scene.add(kgEdgeLines);
   paintKg();
@@ -5738,13 +5739,13 @@ function paintKg() {
   if (kgEdgeLines) kgEdgeLines.visible = on && true;
   kgNodes.forEach(k => { k.g.visible = on && !state.kgHiddenIds.has(String(k.n.id)); });
   if (kgEdgeLines) {
-    const shown = k => !state.kgHiddenIds.has(String(k.n.id));
+    const shown = k => !!k && !!k.n && !state.kgHiddenIds.has(String(k.n.id));
     const pos = kgEdgeLines.geometry.attributes.position.array;
     let i = 0;
     kgPairs.forEach(([a, b]) => {
       if (!shown(a) || !shown(b)) return;
-      pos[i++] = a.x; pos[i++] = a.y; pos[i++] = a.z;
-      pos[i++] = b.x; pos[i++] = b.y; pos[i++] = b.z;
+      pos[i++] = a.p.x; pos[i++] = a.p.y; pos[i++] = a.p.z;
+      pos[i++] = b.p.x; pos[i++] = b.p.y; pos[i++] = b.p.z;
     });
     for (; i < pos.length; i++) pos[i] = 0;
     kgEdgeLines.geometry.attributes.position.needsUpdate = true;
@@ -6094,6 +6095,17 @@ window.__edgeCount = () => (edges ? edges.geometry.attributes.position.count / 2
 window.__nodeCount = () => organNodes.length;
 window.__setSkin = () => layout();   // kept for the test scripts; the shell is always on now
 window.__collapse = () => document.getElementById("collapse").click();
+/* what the map is holding: the nodes, the edges the document gave, and the segments actually drawn */
+window.__kg = () => {
+  const pos = kgEdgeLines ? kgEdgeLines.geometry.attributes.position.array : [];
+  let drawn = 0;
+  for (let i = 0; i < pos.length; i += 6) {
+    if (pos[i] || pos[i + 1] || pos[i + 2] || pos[i + 3] || pos[i + 4] || pos[i + 5]) drawn++;
+  }
+  return { nodes: kgNodes.length, pairs: kgPairs.length, drawn,
+           visible: kgEdgeLines ? kgEdgeLines.visible : null,
+           opacity: kgEdgeLines ? kgEdgeLines.material.opacity : null };
+};
 /* What the page is holding, without a word for where it came from: a document or nothing. The
    page has one state, and it is the document's. */
 window.__documentState = () => (KGDATA ? "present" : "absent");
