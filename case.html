@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-15T12:57:56Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-15T12:59:11Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -691,7 +691,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-15T12:57:56Z">My health story</b>
+  <b class="only-main" title="built 2026-12-15T12:59:11Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -1969,7 +1969,7 @@ function layerOffNote() {
   return "the 3D layer is off · its models are already here, so turning it back on costs nothing";
 }
 function footBody() {
-  if (viewerStarted && !state.anatomy3d) return layerOffNote();
+  if (!state.anatomy3d) return viewerStarted ? layerOffNote() : "body atlas · not loaded";
   /* what the picture is, not an inventory of it */
   return "body atlas";
 }
@@ -5909,6 +5909,7 @@ function frameGraph() {
 function openGraphView() {
   // nothing here touches the network: the marks come out of the document the page already holds
   layoutColumns();          // the graph page's column is its own: 236 wide whatever the list was
+  document.getElementById("foot").textContent = footBody();
   if (!analysisRoot) { buildAnalyses(); paintFade(); buildKgNodes(); }
   frameGraph();
   set3dButton();
