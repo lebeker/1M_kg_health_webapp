@@ -9,9 +9,12 @@ ignores fails here, deterministically, before it reaches a real ticket. CI runs 
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,8 +88,12 @@ class FakeClient:
         self.comments = comments
         self.ignore = set(ignore)
         self.calls = []
+        self.reads = 0
+        self.read_keys = []
 
     def read(self, key):
+        self.reads += 1
+        self.read_keys.append(key)
         return jira_state(self.status, self.assignee_id, self.comments)
 
     def set_assignee(self, key, account):
@@ -876,6 +883,191 @@ class TestRunLoop(unittest.TestCase):
             identities=IDENTITIES, log=lambda _: None,
         )
         self.assertEqual(code, 1)
+
+
+class TestTheSkipCache(unittest.TestCase):
+    """The state file exists so a tick costs a handful of reads instead of one per card.
+
+    Every test here runs the real loop twice — a cold run, then a warm one — because the property
+    that matters is not "the cache holds a value" but "the second tick reads almost nothing and
+    still decides the same thing".
+    """
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="jira-sync-state-")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+        self.path = os.path.join(self.dir, "jira-sync-state.json")
+
+    def run_loop(self, cards, client, memory, apply=True, evidence_of=None, log=None):
+        # A distinct ticket per card, otherwise every card in the list is a contested claim on one
+        # issue and nothing is read at all — which would make a "reads nothing" assertion vacuous.
+        details = {
+            card["id"]: detail(card["status"], card["assignee"], body=f"Task: SCRUM-{100 + index}")
+            for index, card in enumerate(cards)
+        }
+        return jira_sync.run(
+            apply=apply, strict=False, cards=cards,
+            detail_of=lambda card_id: details[card_id], client=client, identities=IDENTITIES,
+            log=log or (lambda _: None), evidence_of=evidence_of, memory=memory,
+        )
+
+    def steady(self, count=3):
+        """Cards already in step: `ready` maps to `To Do` and says nothing, so a run is a no-op."""
+        return [card("ready", "mex", card_id=f"t_{index}") for index in range(count)]
+
+    def test_a_cold_start_reads_every_card_and_writes_the_file(self):
+        cards = self.steady(3)
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        memory = jira_sync.SyncMemory.load(self.path)
+        self.assertEqual(len(memory), 0)  # no file yet: nothing is remembered
+        self.run_loop(cards, client, memory)
+        self.assertEqual(client.reads, 3)
+        self.assertTrue(os.path.exists(self.path))
+        with open(self.path, encoding="utf-8") as handle:
+            raw = json.load(handle)
+        self.assertEqual(raw["version"], 1)
+        self.assertEqual(raw["board"], "health")
+        self.assertEqual(sorted(raw["cards"]), ["t_0", "t_1", "t_2"])
+        self.assertEqual(raw["cards"]["t_0"]["jira_status"], "To Do")
+        self.assertTrue(raw["cards"]["t_0"]["fingerprint"])
+
+    def test_a_steady_state_run_reads_nothing(self):
+        cards = self.steady(3)
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        self.run_loop(cards, client, jira_sync.SyncMemory.load(self.path))
+        self.assertEqual(client.reads, 3)
+
+        warm_client = FakeClient(status="To Do", assignee_id=MEX)
+        log = []
+        self.run_loop(cards, warm_client, jira_sync.SyncMemory.load(self.path), log=log.append)
+        self.assertEqual(warm_client.reads, 0, log)
+        self.assertEqual(warm_client.calls, [])
+        self.assertTrue(any("3 card(s) examined, 0 Jira read(s), 3 read(s) skipped" in line for line in log), log)
+
+    def test_the_one_card_that_moved_is_the_one_card_read(self):
+        cards = self.steady(3)
+        self.run_loop(cards, FakeClient(status="To Do", assignee_id=MEX), jira_sync.SyncMemory.load(self.path))
+
+        moved = [cards[0], card("running", "mex", card_id="t_1"), cards[2]]
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        self.run_loop(moved, client, jira_sync.SyncMemory.load(self.path))
+        # Only the moved card's issue is asked about; two of these reads are the read-backs that
+        # follow the transition and the comment, which are how the sync proves a write landed.
+        self.assertEqual(sorted(set(client.read_keys)), ["SCRUM-101"])
+        self.assertEqual(client.reads, 3)
+        self.assertEqual([call[0] for call in client.calls], ["transition", "comment"])
+
+    def test_a_held_card_is_not_asked_again_and_not_commented_again(self):
+        # done + an open PR: the gate refuses, comments once, and records that refusal. The next tick
+        # must neither read the issue nor post the same refusal a second time.
+        cards = [card("done", "mex")]
+        open_pr = lambda _card, _detail: gate([pull_request(8, "OPEN")])  # noqa: E731
+        client = FakeClient(status="In Progress", assignee_id=MEX)
+        self.run_loop(cards, client, jira_sync.SyncMemory.load(self.path), evidence_of=open_pr)
+        self.assertEqual(client.reads, 2)  # the issue, then the comment's read-back
+        self.assertEqual([call[0] for call in client.calls], ["comment"])
+
+        warm_client = FakeClient(status="In Progress", assignee_id=MEX)
+        self.run_loop(cards, warm_client, jira_sync.SyncMemory.load(self.path), evidence_of=open_pr)
+        self.assertEqual(warm_client.reads, 0)
+        self.assertEqual(warm_client.calls, [])
+        self.assertEqual(warm_client.comments, "")
+
+    def test_a_pr_that_merges_is_not_hidden_by_the_cache(self):
+        # The fingerprint covers the gate's verdict, so evidence that changed under a card that did
+        # not move is still read. This is the one way a cache could eat a Done write.
+        cards = [card("done", "mex")]
+        self.run_loop(cards, FakeClient(status="In Progress", assignee_id=MEX),
+                      jira_sync.SyncMemory.load(self.path),
+                      evidence_of=lambda _c, _d: gate([pull_request(8, "OPEN")]))
+
+        client = FakeClient(status="In Progress", assignee_id=MEX)
+        self.run_loop(cards, client, jira_sync.SyncMemory.load(self.path),
+                      evidence_of=lambda _c, _d: gate([pull_request(8, "MERGED", MERGED_SHA)]))
+        self.assertEqual(client.reads, 3)  # the issue, then the two read-backs
+        self.assertEqual(client.status, "Done")
+
+    def test_a_write_that_did_not_land_is_not_remembered(self):
+        cards = [card("running", "mex")]
+        broken = FakeClient(status="To Do", assignee_id=MEX, ignore={"transition"})
+        self.assertEqual(self.run_loop(cards, broken, jira_sync.SyncMemory.load(self.path)), 1)
+        self.assertEqual(jira_sync.SyncMemory.load(self.path).get("t_1"), None)
+
+        retry = FakeClient(status="To Do", assignee_id=MEX)
+        self.assertEqual(self.run_loop(cards, retry, jira_sync.SyncMemory.load(self.path)), 0)
+        self.assertEqual(retry.read_keys[0], "SCRUM-100")  # asked again, not assumed
+        self.assertEqual(retry.status, "In Progress")
+
+    def test_a_dry_run_does_not_silence_the_next_apply(self):
+        cards = [card("running", "mex")]
+        memory = jira_sync.SyncMemory.load(self.path)
+        self.run_loop(cards, FakeClient(status="To Do", assignee_id=MEX), memory, apply=False)
+
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        self.run_loop(cards, client, jira_sync.SyncMemory.load(self.path))
+        self.assertEqual(client.read_keys[0], "SCRUM-100")  # the pending plan is asked, not assumed
+        self.assertEqual(client.status, "In Progress")
+
+    def test_an_unreadable_state_file_costs_reads_not_correctness(self):
+        with open(self.path, "w", encoding="utf-8") as handle:
+            handle.write("{ this is not json")
+        memory = jira_sync.SyncMemory.load(self.path)
+        self.assertEqual(len(memory), 0)
+
+        cards = self.steady(2)
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        self.assertEqual(self.run_loop(cards, client, memory), 0)
+        self.assertEqual(client.reads, 2)
+        self.assertEqual(len(jira_sync.SyncMemory.load(self.path)), 2)  # rewritten, not left broken
+
+    def test_a_state_file_from_another_board_is_not_trusted(self):
+        cards = self.steady(1)
+        self.run_loop(cards, FakeClient(status="To Do", assignee_id=MEX), jira_sync.SyncMemory.load(self.path))
+        self.assertEqual(len(jira_sync.SyncMemory.load(self.path, board="default")), 0)
+
+    def test_only_markers_are_kept_and_no_comment_text(self):
+        cards = [card("review", "mex")]
+        client = FakeClient(status="In Progress", assignee_id=MEX)
+        self.run_loop(cards, client, jira_sync.SyncMemory.load(self.path))
+        marker = client.calls[0][1].splitlines()[0].strip()
+        self.assertTrue(jira_sync.MARKER_RE.fullmatch(marker), marker)
+
+        with open(self.path, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn(marker, text)
+        self.assertNotIn("Ready for review", text)  # the issue's prose stays in Jira
+
+    def test_the_state_file_cannot_grow_past_the_board(self):
+        memory = jira_sync.SyncMemory.load(self.path)
+        self.run_loop(self.steady(2), FakeClient(status="To Do", assignee_id=MEX), memory)
+        memory.retain([str(card["id"]) for card in self.steady(1)])
+        memory.save(lambda _: None)
+        self.assertEqual(sorted(jira_sync.SyncMemory.load(self.path)._cards), ["t_0"])
+
+    def test_an_issue_shared_by_two_cards_is_read_once(self):
+        # The per-run read cache, not the state file: two cards on one issue in one tick.
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        reads = jira_sync.JiraReads(client)
+        reads.read("SCRUM-15")
+        reads.read("SCRUM-15")
+        self.assertEqual(client.reads, 1)
+        self.assertEqual(reads.reads, 1)
+        self.assertEqual(reads.reused, 1)
+
+    def test_a_write_invalidates_the_cached_read_before_its_read_back(self):
+        client = FakeClient(status="To Do", assignee_id=MEX)
+        reads = jira_sync.JiraReads(client)
+        reads.read("SCRUM-15")
+        reads.transition("SCRUM-15", "In Progress")
+        self.assertEqual(reads.read("SCRUM-15").status, "In Progress")
+        self.assertEqual(client.reads, 2)
+
+    def test_the_default_state_file_sits_beside_the_run_log(self):
+        os.environ.pop("JIRA_SYNC_STATE", None)
+        self.assertEqual(
+            jira_sync.default_state_path(),
+            os.path.expanduser("~/.hermes/cache/scratch/health-watchdog/jira-sync-state.json"),
+        )
 
 
 class TestIdentityMap(unittest.TestCase):

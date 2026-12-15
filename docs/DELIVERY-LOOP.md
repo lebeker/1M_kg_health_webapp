@@ -310,6 +310,32 @@ above cannot express, both learned from live writes on 2026-11-22:
 Verify the gate against the live board without touching other cards:
 `python3 scripts/jira-sync.py --dry-run --card <card-id>`. The `--card` flag exists for exactly this.
 
+**A tick reads what moved, not the whole board.** The sync's cost is entirely its MCP reads — one per
+card, 50+ of them, about 2.5 minutes against a healthy proxy — and against a slow one the same run
+takes more than the wrapper's cap and dies with `rc=124`, having applied nothing. That is transport
+amplification, and it produced two multi-hour failure streaks and a dozen red ticks without anything
+being wrong with the ledger. So the sync keeps `jira-sync-state.json` beside the run log (in
+`~/.hermes/cache/scratch/health-watchdog`, with `JIRA_SYNC_STATE` or `--state PATH` to move it), holding
+for each card the fingerprint it last synced — card status, assignee through the identity map, branch,
+ticket, a digest of the body and comments, and the Done gate's verdict — and the issue state observed
+with it: status, assignee, and the `sync:` markers already on the issue.
+
+- A card whose fingerprint is unchanged is re-planned from that cache with **no read at all**. A steady
+  tick costs a handful of reads instead of one per card.
+- The cache never decides a write. If the cached picture says a step is pending, the issue is read and
+  the plan is made from that; a write whose read-back disagreed is never recorded, so a failed tick
+  repeats instead of going quiet.
+- Evidence still wins: a PR that merged under a card that did not move changes the fingerprint, so the
+  Done write is not eaten by the cache.
+- A missing, truncated or other-board state file is not an error — the run reads everything and writes a
+  fresh one, which is also what `--re-read` does on demand (after a hand edit in Jira the board has not
+  noticed).
+- The run log carries one line with the counts — `N card(s) examined, R Jira read(s), S read(s) skipped`
+  — so a slow window is visible before it becomes a timeout.
+
+Run it once by hand after pulling a change to this file, so the first tick after a merge is not the one
+paying for a cold cache.
+
 ## 8. Bootstrap record (SCRUM-40, 2026-11-21)
 
 Done by `mex` on branch `chore/SCRUM-40_delivery-workflow`:
