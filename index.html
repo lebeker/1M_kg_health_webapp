@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-15T12:59:11Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-15T14:00:17Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -691,7 +691,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-15T12:59:11Z">My health story</b>
+  <b class="only-main" title="built 2026-12-15T14:00:17Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -930,6 +930,8 @@ const state = {
   treeOpen:false, openGroups:new Set(),
   analysisOpen:true, analysisHidden:new Set(), layersOpen:true,
   kgHidden:false,            // the document's own nodes, drawn around the set
+  kgOpen:false, openKinds:new Set(),   // the records folder and the kinds opened inside it
+  kgHiddenIds:new Set(),     // single records taken off the map
   edgeOff:new Set(),         // edge types the user has hidden
   date:null,                // the day the timeline is pointing at: analyses fade with distance
   event:null,               // the record the reader picked in the left list, if any
@@ -1246,16 +1248,65 @@ function buildLegend() {
     if (isOrgans && state.treeOpen) organRows(rows);
   });
 
-  // every node the file holds, under one row: the map is not only the analyses
+  // every node the file holds: a folder by kind, then the nodes themselves — each one a row you can
+  // open and a sphere you can click, because a node that is drawn but cannot be opened is decoration
   if (state.layersOpen) {
+    const all = DOC_NODES || [];
     const kg = document.createElement("div");
-    kg.className = "row" + (state.kgHidden ? " out" : "");
+    kg.className = "row folder" + (state.kgHidden ? " out" : "");
     kg.dataset.layer = "kg";
-    kg.innerHTML = `<span class="chev blank"></span><span class="dot" style="background:#c9a04a"></span>` +
-      `<span class="nm">records</span><span class="cnt">${(DOC_NODES || []).length}</span>` +
+    kg.innerHTML = `<button class="chev">${state.kgOpen ? "\u25be" : "\u25b8"}</button>` +
+      `<span class="dot" style="background:#c9a04a"></span>` +
+      `<span class="nm">records</span><span class="cnt">${all.length}</span>` +
       `<button class="eye" title="${state.kgHidden ? "put the records back" : "hide the records"}">${state.kgHidden ? EYE_SHUT : EYE_OPEN}</button>`;
-    kg.onclick = () => { state.kgHidden = !state.kgHidden; paintKg(); buildLegend(); };
+    kg.onclick = e => {
+      if (e.target.closest(".chev")) { state.kgOpen = !state.kgOpen; buildLegend(); return; }
+      state.kgHidden = !state.kgHidden; paintKg(); buildLegend();
+    };
     rows.appendChild(kg);
+    if (state.kgOpen) {
+      const byKind = new Map();
+      all.forEach(n => {
+        const k = n.kind || "node";
+        if (!byKind.has(k)) byKind.set(k, []);
+        byKind.get(k).push(n);
+      });
+      [...byKind.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).forEach(([kind, list]) => {
+        const open = state.openKinds.has(kind);
+        const hex = (KIND_COLOUR[kind] || 0x8fa2b5).toString(16).padStart(6, "0");
+        const kr = document.createElement("div");
+        kr.className = "row folder";
+        kr.innerHTML = `<button class="chev">${open ? "\u25be" : "\u25b8"}</button>` +
+          `<span class="dot" style="background:#${hex}"></span>` +
+          `<span class="nm">${kind}</span><span class="cnt">${list.length}</span><span class="chev blank"></span>`;
+        kr.onclick = e => {
+          if (!e.target.closest(".chev") && !e.target.closest(".nm")) { /* the row is the chevron here */ }
+          if (open) state.openKinds.delete(kind); else state.openKinds.add(kind);
+          buildLegend();
+        };
+        rows.appendChild(kr);
+        if (!open) return;
+        list.slice().sort((a, b) => kgWhen(a).localeCompare(kgWhen(b))).forEach(n => {
+          const hidden = state.kgHiddenIds.has(String(n.id));
+          const r = document.createElement("div");
+          r.className = "row" + (hidden ? " out" : "");
+          r.dataset.kg = String(n.id);
+          r.style.paddingLeft = "24px";
+          r.title = n.label || n.id;
+          r.innerHTML = `<span class="dot" style="background:#${hex};width:7px;height:7px"></span>` +
+            `<span class="nm">${n.label || n.id}</span><span class="cnt">${kgWhen(n)}</span>` +
+            `<button class="eye" title="${hidden ? "put it back on the map" : "take it off the map"}">${hidden ? EYE_SHUT : EYE_OPEN}</button>`;
+          r.onclick = e => {
+            if (e.target.closest(".eye")) {
+              if (hidden) state.kgHiddenIds.delete(String(n.id)); else state.kgHiddenIds.add(String(n.id));
+              paintKg(); buildLegend(); return;
+            }
+            selectKg(n);
+          };
+          rows.appendChild(r);
+        });
+      });
+    }
   }
 
   rows.appendChild(sectionRow("Analyses", state.analysisOpen, () => { state.analysisOpen = !state.analysisOpen; buildLegend(); }));
@@ -1488,6 +1539,46 @@ function selectInner(id) {
 
 
 /* A document, opened: what it measured, what it means, what it touches, what it does to the line. */
+
+/* A record of the map is a node like any other: its panel says what it is and where its own page is.
+   A sphere you can see but cannot open is a decoration, not a node. */
+function selectKg(n) {
+  if (!n) return;
+  const panel = document.getElementById("node");
+  panel.hidden = false;
+  state.sel = "kg:" + n.id;
+  const when = typeof n.when === "string" ? n.when : (n.when && (n.when.from || n.when.at)) || "";
+  document.getElementById("npTitle").textContent = n.label || n.id;
+  document.getElementById("npSub").textContent = (n.kind || "node") + (when ? " · " + when : "") +
+    (n.status ? " · " + n.status : "");
+  /* only what can be read: a clinic is a name and an address here, not a sentence about an object */
+  const str = v => typeof v === "string" ? v : (v && typeof v.name === "string" ? v.name : "");
+  const bits = [];
+  if (n.value !== undefined && n.value !== null && typeof n.value !== "object") {
+    bits.push(n.value + (typeof n.unit === "string" ? " " + n.unit : ""));
+  }
+  if (str(n.text)) bits.push(str(n.text));
+  if (str(n.summary)) bits.push(str(n.summary));
+  if (str(n.clinic)) bits.push(str(n.clinic));
+  if (str(n.lab)) bits.push(str(n.lab));
+  if (n.confirmed === false) bits.push("not confirmed");
+  document.getElementById("npDesc").textContent = bits.join(" · ");
+  const acts = document.getElementById("npActs");
+  acts.innerHTML = "";
+  const open = document.createElement("button");
+  open.textContent = "open its record →";
+  open.classList.add("on");
+  open.onclick = () => {
+    /* the same way the left list opens a record: the ruler moves to its day and the centre shows it */
+    setGraphView(false);
+    state.mainHidden = false;
+    selectDate(dayOf(kgWhen(n) || iso(new Date())), n.id);
+  };
+  acts.appendChild(open);
+  const one = kgNodes.find(k => String(k.n.id) === String(n.id));
+  if (one) focusOn(one.g);
+}
+
 function selectAnalysis(a) {
   state.sel = "a:" + a.id;
   const panel = document.getElementById("node");
@@ -3293,6 +3384,7 @@ function pickAt(x, y) {
     if (!shown(h.object)) continue;
     let o = h.object, layerId = null, label = null, groupId = null, setId = null, partName = null;
     while (o) {
+      if (o.userData && o.userData.kgNode) return { kg: o.userData.kgNode, label: o.userData.kgLabel };
       if (o.userData && o.userData.analysisId) return { analysis: o.userData.analysis, label: o.userData.nodeLabel };
       if (o.userData && o.userData.partName) { partName = o.userData.partName; label = o.userData.nodeLabel; break; }
       if (o.userData && o.userData.groupId) { groupId = o.userData.groupId; label = o.userData.nodeLabel; break; }
@@ -3335,6 +3427,7 @@ renderer.domElement.addEventListener("pointerup", e => {
   if (moved > 5) return;                       // that was an orbit drag, not a click
   const hit = pickAt(e.clientX, e.clientY);
   if (!hit) { select(null); return; }                       // a click on empty space clears it
+  if (hit.kg) { selectKg(hit.kg); return; }                      // a record of the map: its own panel
   if (hit.analysis) { selectAnalysis(hit.analysis); return; }    // a document: show what it says
   if (hit.partName) { select(meshKey(hit.partName)); return; }   // a part node: show what it is
   if (hit.groupId) { select(hit.groupId); return; }        // an organ node: show what it is
@@ -5532,7 +5625,7 @@ function buildAnalyses() {
    what it holds. They are placed on a shell around the body, the golden spiral on a sphere, so z
    is never a constant: a ring in the plane is a 2D drawing wearing a 3D camera. Edges come from
    the document, not from the picture. */
-let kgRoot = null, kgEdgeLines = null, kgNodes = [];
+let kgRoot = null, kgEdgeLines = null, kgNodes = [], kgPairs = [];
 const KIND_COLOUR = {
   observation: 0x4f81bd, condition: 0xc0504d, medication: 0x93c47d, procedure: 0xe69138,
   encounter: 0x8e7cc3, document: 0x9a9a9a, prognosis: 0xc9a04a, immunization: 0x6ab0a4,
@@ -5554,6 +5647,8 @@ function disposeKg() {
   kgNodes = [];
 }
 
+const kgWhen = n => typeof n.when === "string" ? n.when : (n.when && (n.when.from || n.when.at)) || "";
+
 function buildKgNodes() {
   disposeKg();
   const nodes = DOC_NODES || [];
@@ -5568,6 +5663,7 @@ function buildKgNodes() {
     const col = new THREE.Color(KIND_COLOUR[n.kind] || 0x8fa2b5);
     const g = new THREE.Group();
     g.userData.kgId = n.id;
+    g.userData.kgNode = n;                       // the pick answers with the node, not its name
     g.userData.kgLabel = (n.label || n.id) + " · " + (n.kind || "");
     const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55,
       roughness: 0.45, metalness: 0.05, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false });
@@ -5621,14 +5717,14 @@ function buildKgNodes() {
     kgNodes.forEach((k, i) => { k.p.copy(P[i]); k.g.position.copy(P[i]); });
   }
   const at = new Map(kgNodes.map(k => [String(k.n.id), k.p]));
-  const pos = [];
+  kgPairs = [];
   (DOC_EDGES || []).forEach(e => {
     const a = at.get(String(e.from)), b = at.get(String(e.to));
     if (!a || !b) return;
-    pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+    kgPairs.push([a, b]);
   });
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(pos), 3));
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(kgPairs.length * 6), 3));
   kgEdgeLines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
     color: 0x6f8398, transparent: true, opacity: 0.32, depthWrite: false }));
   kgEdgeLines.renderOrder = 23;
@@ -5639,7 +5735,21 @@ function buildKgNodes() {
 function paintKg() {
   const on = !state.kgHidden;
   if (kgRoot) kgRoot.visible = on;
-  if (kgEdgeLines) kgEdgeLines.visible = on;
+  if (kgEdgeLines) kgEdgeLines.visible = on && true;
+  kgNodes.forEach(k => { k.g.visible = on && !state.kgHiddenIds.has(String(k.n.id)); });
+  if (kgEdgeLines) {
+    const shown = k => !state.kgHiddenIds.has(String(k.n.id));
+    const pos = kgEdgeLines.geometry.attributes.position.array;
+    let i = 0;
+    kgPairs.forEach(([a, b]) => {
+      if (!shown(a) || !shown(b)) return;
+      pos[i++] = a.x; pos[i++] = a.y; pos[i++] = a.z;
+      pos[i++] = b.x; pos[i++] = b.y; pos[i++] = b.z;
+    });
+    for (; i < pos.length; i++) pos[i] = 0;
+    kgEdgeLines.geometry.attributes.position.needsUpdate = true;
+    kgEdgeLines.geometry.computeBoundingSphere();
+  }
 }
 
 /* the organ itself if it is a node; otherwise the nearest ancestor that is one — an analysis
