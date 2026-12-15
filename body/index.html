@@ -4339,7 +4339,7 @@ function renderPrediction(body, node, context) {
   const grp = (onResult && onResult.group) || null;
   if (grp) {
     rows.push(["group", String(grp.region) + " \u00b7 " + String(grp.sex) +
-      " \u00b7 e0 " + Number(grp.e0).toFixed(1) + " years (WHO, 2019)"]);
+      " \u00b7 e0 " + Number(grp.e0).toFixed(1) + " years (2019 table, source below)"]);
     rows.push(["default behind it", String(grp.region) === "world" ? "none \u2014 this IS the world row"
       : "world \u00b7 " + String(grp.sex) + " \u00b7 e0 " + Number(grp.e0World).toFixed(1) +
         " years" + (grp.fallback ? " \u2014 in use" : "")]);

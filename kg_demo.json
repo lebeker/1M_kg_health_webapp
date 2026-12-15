@@ -1748,8 +1748,8 @@
             "female": 75.9
           },
           "UA": {
-            "male": 66.9,
-            "female": 76.7
+            "male": 67.1,
+            "female": 76.8
           },
           "US": {
             "male": 76.3,
@@ -1758,7 +1758,7 @@
         }
       },
       "source": "doc-2019-who-le",
-      "note": "the applied curve is the person's own group from the life-expectancy table: UA · male · e0 66.9 (WHO Global Health Observatory, 2019). The world row (70.8) is the general trend the page falls back to when this prediction is switched off. The shape is Gompertz–Makeham; its level is calibrated so the curve's own expectation equals the group's e0."
+      "note": "the applied curve is the person's own group from the life-expectancy table: UA · male · e0 67.1 (UN World Population Prospects 2019). The world row (70.8, WHO GHO 2019) is the general trend the page falls back to when this prediction is switched off. The shape is Gompertz–Makeham; its level is calibrated so the curve's own expectation equals the group's e0."
     },
     {
       "id": "prog-colorectal",
@@ -1858,9 +1858,9 @@
       "id": "doc-2019-who-le",
       "kind": "document",
       "when": "2019-01-01",
-      "label": "Life expectancy at birth, by country and sex — WHO Global Health Observatory, 2019",
+      "label": "Life expectancy at birth, 2019 — WHO GHO · UN WPP · NCHS",
       "origin": "self",
-      "note": "e0 at birth, 2019: world male 70.8 · female 75.9; Ukraine male 66.9 · female 76.7; United States male 76.3 · female 81.4. A statistical table, not a visit: it asserts no fact about this patient."
+      "note": "e0 at birth, 2019. World: male 70.8 · female 75.9 (WHO Global Health Observatory). Ukraine: male 67.1 · female 76.8 (UN World Population Prospects 2019, World Mortality data booklet). United States: male 76.3 · female 81.4 (NCHS 2019). Three statistical tables, not visits: they assert no fact about this patient."
     }
   ],
   "edges": [
