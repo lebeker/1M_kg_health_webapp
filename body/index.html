@@ -4258,6 +4258,7 @@ function renderPrediction(body, node, context) {
   /* the page computes the same forecast twice: with this prediction and without it. The difference
      is the effect printed under the title — the only honest way to price one claim out of six. */
   let withYears = null, withoutYears = null, group = null, withCurve = null, withoutCurve = null;
+  let onResult = null;
   if (window.Prognosis) {
     /* the page prices the prediction at the same date the panel is reading, so the number under the
        title and the number on the row are the same number — a page that quietly priced at today
@@ -4267,14 +4268,19 @@ function renderPrediction(body, node, context) {
        state, and a reader who opened a page about a claim wants the claim's price, not zero */
     const onMap = Object.assign({}, state.prognosisOff || {});
     delete onMap[String(node.id)];
+    const prof = (TL_META && TL_META.profile) || {};
+    const ageAt = BIRTH ? (Date.parse(readAt) - Date.parse(iso(BIRTH))) / (365.25 * 864e5) : null;
     const on = Prognosis.evaluate(DOC_NODES, readAt, {
-      baseline: base, birth: BIRTH ? iso(BIRTH) : null, disabled: onMap, byId
+      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: null, disabled: onMap, byId,
+      sex: state.sex || prof.sex, region: prof.region || "world"
     });
     const offMap = Object.assign({}, state.prognosisOff || {});
     offMap[String(node.id)] = true;
     const off = Prognosis.evaluate(DOC_NODES, readAt, {
-      baseline: base, birth: BIRTH ? iso(BIRTH) : null, disabled: offMap, byId
+      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: null, disabled: offMap, byId,
+      sex: state.sex || prof.sex, region: prof.region || "world"
     });
+    onResult = on;
     if (on && on.available) { withYears = on.years; withCurve = on.curve; }
     if (off && off.available) { withoutYears = off.years; withoutCurve = off.curve; }
     group = ((on && on.groups) || []).filter(g => String(g.id) === String(node.id))[0] || null;
@@ -4306,15 +4312,17 @@ function renderPrediction(body, node, context) {
   eff.appendChild(mk("b", "meffnum", effectText(delta)));
   eff.appendChild(mk("span", "meffunit", "yr"));
   eff.appendChild(mk("span", "meffnote", delta == null ? "the page cannot price this one"
-    : "what this prediction costs the number \u00b7 off " +
+    : "what this prediction costs the curve over a whole life \u00b7 off " +
       (withoutYears != null ? withoutYears.toFixed(1) : "\u2014") + " \u00b7 on " +
-      (withYears != null ? withYears.toFixed(1) : "\u2014") + " as of " + today +
+      (withYears != null ? withYears.toFixed(1) : "\u2014") + 
       ((state.prognosisOff || {})[String(node.id)] ? " \u00b7 currently switched off" : "")));
   body.appendChild(eff);
 
   body.appendChild(mk("div", "msec", "what it does to the curve"));
   body.appendChild(predictionPageChart({ withCurve, withoutCurve }));
-  body.appendChild(mk("p", "mno", "the gap between the two lines is the effect; it opens at onset and never closes"));
+  body.appendChild(mk("p", "mno", (group && group.form === "background")
+    ? "the gap is this person's own group against the general trend behind it: it opens at birth, not at a diagnosis"
+    : "the gap between the two lines is the effect; it opens at onset and never closes"));
 
   body.appendChild(mk("div", "msec", "what it says, in the document's words"));
   const params = node.params || {};
@@ -4325,7 +4333,25 @@ function renderPrediction(body, node, context) {
   if (params.cured != null) rows.push(["cure fraction", Number(params.cured).toFixed(3)]);
   if (params.window) rows.push(["window", Number(params.window.from || 0) + " \u2192 " + Number(params.window.to || 0) + " years after onset"]);
   if (params.excess != null) rows.push(["excess hazard", "\u00d7" + Number(params.excess).toFixed(2)]);
-  if (params.a != null) rows.push(["hazard", "Gompertz\u2013Makeham a " + params.a + " b " + params.b + " c " + params.c]);
+  /* the shape, with names and units: a bare `a 0.0004 b 0.000025 c 0.09` is a config dump, not an
+     explanation. And the level is not a free parameter — it is solved so the curve's own expectation
+     equals the published e0 of the group the reader is in. */
+  const grp = (onResult && onResult.group) || null;
+  if (grp) {
+    rows.push(["group", String(grp.region) + " \u00b7 " + String(grp.sex) +
+      " \u00b7 e0 " + Number(grp.e0).toFixed(1) + " years (WHO, 2019)"]);
+    rows.push(["default behind it", String(grp.region) === "world" ? "none \u2014 this IS the world row"
+      : "world \u00b7 " + String(grp.sex) + " \u00b7 e0 " + Number(grp.e0World).toFixed(1) +
+        " years" + (grp.fallback ? " \u2014 in use" : "")]);
+  }
+  if (params.b != null) rows.push(["Makeham constant, per year", String(params.b)]);
+  if (params.c != null) rows.push(["Gompertz slope, per year of age", String(params.c)]);
+  if (params.x0 != null) rows.push(["slope starts at age", String(params.x0)]);
+  if (params.a != null) rows.push(["Makeham level", String(params.a) + " (declared)"]);
+  if (grp && group && group.form === "background") {
+    rows.push(["level", "solved, not declared: one scalar on the hazard so the curve's mean is " +
+      Number(grp.e0).toFixed(1)]);
+  }
   rows.push(["anchor", String(node.anchor || (group && group.form === "multiplier" ? "onset" : "birth"))]);
   rows.push(["from", at || "\u2014"]);
   if (node.role) rows.push(["role", String(node.role)]);
@@ -4344,9 +4370,9 @@ function renderPrediction(body, node, context) {
     /* a general curve has no diagnosis under it: it is a function of the document's own table and of
        the papers that defined it, and the page says so in words instead of leaving a blank */
     body.appendChild(mk("div", "mno",
-      "no diagnosis: this prediction is a function of the document's table, not of a condition — " +
-      "what it rests on is the source named above and the papers behind it, and the curve stands " +
-      "whether or not any diagnosis in this record is true"));
+      "no diagnosis: this is not a claim about a condition, it is the trend of a group — this person's own row of the life-expectancy table (" +
+      ((onResult && onResult.group) ? String(onResult.group.region) + " \u00b7 " + String(onResult.group.sex) + " \u00b7 e0 " + Number(onResult.group.e0).toFixed(1) : "no row") +
+      "), with the level solved to match it. The world row stands behind it, so switching it off leaves a population trend rather than no mortality at all."));
   }
   kids.forEach(k => {
     const line = mk("div", "mrow");
@@ -5233,6 +5259,8 @@ function renderRightPanel() {
     today: today,
     leBySex: LE_BY_SEX,
     sex: state.sex || profile.sex || "",
+    /* the base curve is the trend of a group, not of everybody: the region picks the row */
+    region: profile.region || "world",
     byId: docById,
     /* the profile is where the age comes from: widget 21 lists age as a factor, and a document
        carries a birth year, not an age — so the panel reads the year the page is reading */

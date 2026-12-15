@@ -142,19 +142,42 @@
     }
 
     var g = gompertz(base.params);
-    /* Calibration: one scalar on the hazard so that the curve's own expectation equals the
-       document's published baseline. Bisect on the log of the scale — monotone, bounded, and it
-       cannot land on a negative hazard. */
-    var lo = -4, hi = 6;
-    for (var i = 0; i < 60; i++) {
-      var mid = (lo + hi) / 2;
-      var k = Math.exp(mid);
-      var probe = survival(function (age) { return k * (g.a + g.b * Math.exp(g.c * (age - g.x0))); }, {});
-      /* more hazard means fewer years: when the probe lives longer than the table says, the scale
-         has to grow, so the search moves up, not down */
-      if (lifeExpectancy(probe) > leValue) lo = mid; else hi = mid;
+    /* The base is a GROUP of people, never "everybody". The document may publish a small table of
+       life expectancy at birth by region and sex; the applied curve takes the row the reader falls
+       into, and the world row is the default trend — so switching the person's own curve off leaves
+       a general one behind instead of a population with no mortality. */
+    var leTable = (base.params && base.params.life_expectancy) || null;
+    var sex = String(opts.sex || "male") === "female" ? "female" : "male";
+    var region = String(opts.region || "world");
+    function e0of(r) {
+      if (!leTable) return leValue;
+      var row = leTable[r] || leTable.world || null;
+      var v = row ? num(row[sex]) : null;
+      return v === null ? leValue : v;
     }
-    var scale = Math.exp((lo + hi) / 2);
+    var e0User = e0of(region);
+    var e0World = e0of("world");
+    var baseOff = !!disabled[String(base.id)];
+
+    /* Calibration: one scalar on the hazard so that the curve's own expectation equals the published
+       life expectancy of that group. Bisect on the log of the scale — monotone, bounded, and it
+       cannot land on a negative hazard. */
+    function calibrate(target) {
+      var lo = -4, hi = 6;
+      for (var i = 0; i < 60; i++) {
+        var mid = (lo + hi) / 2;
+        var k = Math.exp(mid);
+        var probe = survival(function (age) { return k * (g.a + g.b * Math.exp(g.c * (age - g.x0))); }, {});
+        /* more hazard means fewer years: when the probe lives longer than the table says, the scale
+           has to grow, so the search moves up, not down */
+        if (lifeExpectancy(probe) > target) lo = mid; else hi = mid;
+      }
+      return Math.exp((lo + hi) / 2);
+    }
+    var scaleUser = calibrate(e0User);
+    var scaleWorld = calibrate(e0World);
+    /* the curve the panel draws: the person's own group, or the general trend when they switch it off */
+    var scale = baseOff ? scaleWorld : scaleUser;
 
     /* Each strategy is a factor on the hazard. Disabled strategies are skipped, never deleted: the
        recomputation is the app's own view state and writes nothing to the document. */
@@ -228,15 +251,15 @@
       anchorAge = num(opts.onsetAge);
     }
 
-    function hazardWith(list, extraHr) {
+    function hazardWith(list, k) {
+      var s = k == null ? scale : k;
       return function (age) {
-        var h = scale * (g.a + g.b * Math.exp(g.c * (age - g.x0)));
+        var h = s * (g.a + g.b * Math.exp(g.c * (age - g.x0)));
         list.forEach(function (m) {
           if (m.form !== "multiplier") return;
           if (age < m.fromAge) return;
           h *= m.hr;
         });
-        if (extraHr) h *= extraHr;
         return h;
       };
     }
@@ -244,14 +267,21 @@
     /* One curve builder for every question the page asks: the hazard carries the ratios, and the
        mixtures ride on top of it. A mixture that never reached the curve was priced but not counted,
        which is how the colorectal row could claim +0.1 year for something that costs life. */
-    function curveFor(list) {
-      var c = survival(hazardWith(list), {});
+    function curveFor(list, k) {
+      var c = survival(hazardWith(list, k), {});
       list.forEach(function (m) { if (m.form === "mixture") c = withinWindow(m, c, asOf, opts); });
       return c;
     }
 
     var curve = curveFor(live);
-    var years = lifeExpectancy(curve);
+    /* The number is read from the age the reader is on, not from birth: a person alive at 65 is not
+       owed the years a newborn was, and a curve calibrated to 66.9 at birth must not print "62" for
+       somebody standing at 65. Same measure for every price below, so a row and the page agree. */
+    function yearsOf(c) {
+      var a = num(opts.age);
+      return a === null ? lifeExpectancy(c) : a + remaining(c, a);
+    }
+    var years = yearsOf(curve);
 
     /* What each strategy is worth, measured the only honest way: the same page with it and without
        it. The difference is the same quantity in every state — on, off, or not started yet — so a
@@ -259,11 +289,19 @@
     var groups = [];
     [base].concat(live).concat(skipped).concat(pending).forEach(function (s) {
       var self = String(s.id);
-      var off = !!s.off;
+      var off = s === base ? baseOff : !!s.off;
       var delta = 0;
-      if (s !== base) {
+      if (s === base) {
+        /* what the person's own group is worth against the world row: the same page with the
+           general trend instead of theirs. Never zero, never a dead knob. */
+        /* priced the same way the row is printed whatever the switch says: his group against the
+           trend behind it, from birth — a claim's price must not collapse to zero when it is off */
+        delta = lifeExpectancy(curveFor(live, scaleUser)) - lifeExpectancy(curveFor(live, scaleWorld));
+      } else {
         var withoutList = live.filter(function (m) { return String(m.id) !== self; });
         var withList = withoutList.concat([s]);
+        /* what the claim does to the curve over a whole life — the same measure in the list and on
+           the page, and the same in every switch position */
         delta = lifeExpectancy(curveFor(withList)) - lifeExpectancy(curveFor(withoutList));
       }
       groups.push({
@@ -293,6 +331,9 @@
       curve: curve,
       maxAge: MAX_AGE,
       groups: groups,
+      /* which group the applied curve was calibrated to, and the default it falls back to */
+      group: { region: region, sex: sex, e0: e0User, e0World: e0World, fallback: baseOff,
+               rows: leTable },
       strategies: strategies.length,
       live: live.length,
       age: num(opts.age)

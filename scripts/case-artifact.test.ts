@@ -190,8 +190,10 @@ describe('kg_demo.json is the case the card names', () => {
     expect(2026 - Number(demo.meta?.profile?.year_of_birth)).toBe(65)
   })
 
-  test('73 events and 6 prognoses, and the case the card names — 6 conditions, 5 medications, 2 procedures, 3 immunizations', () => {
-    expect(events.length).toBe(73)
+  test('74 events and 6 prognoses, and the case the card names — 6 conditions, 5 medications, 2 procedures, 3 immunizations', () => {
+    /* 74 = the 73 dated records plus the WHO life-expectancy table the base curve is calibrated to:
+       a statistical source is still a document, and it is dated */
+    expect(events.length).toBe(74)
     // a prognosis is a declared model, not a fact: it is in the document and not in the record
     expect(nodes.filter((n) => n.kind === 'prognosis').length).toBe(6)
     expect(ofKind('condition').length).toBe(6)
@@ -212,7 +214,7 @@ describe('kg_demo.json is the case the card names', () => {
     // the left list is `StateList.rows`, which drops documents from the record list: 73 events
     // minus the 18 papers behind them is what the SCRUM-48 acceptance names, now including the
     // immunizations, the hearing aid and the penicillin intolerance.
-    expect(ofKind('document').length).toBe(18)
+    expect(ofKind('document').length).toBe(19)
     expect(events.length - ofKind('document').length).toBe(55)
   })
 

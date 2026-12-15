@@ -561,6 +561,10 @@
       var baseLe = baseline(leBySex, sex);
       prog = Prog.evaluate(nodes, thenOn, {
         baseline: baseLe,
+        /* the base curve is the trend of the group the reader falls into; `region` picks the row
+           of the document's life-expectancy table, and the world row is the default behind it */
+        region: opts.region || "world",
+        sex: sex || "male",
         birth: birth,
         age: birth ? (Date.parse(thenOn) - Date.parse(birth)) / (365.25 * 864e5) : null,
         disabled: opts.disabled || {},
@@ -581,6 +585,8 @@
         };
         var progNow = Prog.evaluate(nodes, nowOn, {
           baseline: baseLe,
+          region: opts.region || "world",
+          sex: sex || "male",
           birth: birth,
           age: birth ? (Date.parse(nowOn) - Date.parse(birth)) / (365.25 * 864e5) : null,
           disabled: opts.disabled || {},

@@ -6,6 +6,12 @@ number in widget 20), the curve drawn under it, and how much each declared strat
 rows in widget 21). `f(x) = S(x-1) - S(x)` is the distribution over the year of death; the panel draws
 `S`, never the hazard, because a reader asks *how long*, not *what is my instantaneous risk*.
 
+**How the number is read.** The headline is `age + remaining(curve, age)` — the reader's expectation,
+not a newborn's. A curve calibrated to e0 66.9 at birth would otherwise print 62 for somebody standing
+at 65, which is how a forecast ends up burying a living person. Prices on the rows are the unconditional
+difference `LE(with) − LE(without)` over a whole life: a property of the claim, identical in the list
+and on the page, and unchanged by the switch.
+
 **What it is not.** The template holds no medical knowledge. Every number comes from the file: a
 strategy names its form, its parameters and the source it came from. A document without a prognosis
 falls back to the old table-plus-track behaviour, and a document with no records still says
@@ -15,7 +21,7 @@ falls back to the old table-plus-track behaviour, and a document with no records
 
 | form | what it does | in the case document |
 |---|---|---|
-| `background` | Gompertz–Makeham `h(x) = a + b·exp(c·(x−x₀))`, **calibrated** so the curve's own expectation equals the life-expectancy table the file publishes. The defaults shape the slope; the file decides the level. | one, `role: base` |
+| `background` | Gompertz–Makeham `h(x) = a + b·exp(c·(x−x₀))`, **calibrated** so the curve's own expectation equals the **life expectancy of the group the reader falls into**. The file carries a small table — `params.life_expectancy[region][sex]` — and the applied curve takes that row; the `world` row is the default behind it, so switching the person's own curve off leaves a general trend, never a population with no mortality. The defaults shape the slope; the table decides the level. | one, `role: base`, table `world/UA/US × male/female` (WHO GHO, 2019) |
 | `multiplier` | a hazard ratio applied **from the day the matching condition started**, for every year after it. `applies_to` must match *every* criterion it declares. | hypertension 1.12, hyperlipidaemia 1.08, type 2 diabetes 1.25 |
 | `mixture` | a weighted second path with a window: share `1−c` fails inside the window, share `c` carries on | declared and unused — a 6 mm tubular adenoma fully removed is surveillance, not a cancer path |
 | `shift` | a declared offset in years, for a strategy that only ever claimed "about five years" | none yet |

@@ -21,7 +21,8 @@
     "profile": {
       "sex": "male",
       "year_of_birth": 1961,
-      "name": "Andrei"
+      "name": "Andrei",
+      "region": "UA"
     },
     "timezone": "Europe/Kyiv"
   },
@@ -1731,19 +1732,33 @@
       "id": "prog-background",
       "kind": "prognosis",
       "label": "Background survival — Gompertz–Makeham",
-      "when": "2006-04-18",
+      "when": "1961-05-14",
       "anchor": "birth",
       "role": "base",
       "form": "background",
       "origin": "self",
       "params": {
-        "a": 0.0004,
+        "form": "background",
         "b": 2.5e-05,
         "c": 0.09,
-        "x0": 30
+        "x0": 30,
+        "life_expectancy": {
+          "world": {
+            "male": 70.8,
+            "female": 75.9
+          },
+          "UA": {
+            "male": 66.9,
+            "female": 76.7
+          },
+          "US": {
+            "male": 76.3,
+            "female": 81.4
+          }
+        }
       },
-      "source": "doc-2006-04-18-checkup",
-      "note": "the document's own life-expectancy table (male 74 · female 80), shaped by a Gompertz–Makeham hazard"
+      "source": "doc-2019-who-le",
+      "note": "the applied curve is the person's own group from the life-expectancy table: UA · male · e0 66.9 (WHO Global Health Observatory, 2019). The world row (70.8) is the general trend the page falls back to when this prediction is switched off. The shape is Gompertz–Makeham; its level is calibrated so the curve's own expectation equals the group's e0."
     },
     {
       "id": "prog-colorectal",
@@ -1838,6 +1853,14 @@
       },
       "source": "doc-2021-04-08-gp",
       "note": "the heaviest of the three, and the one that lands latest, so the curve steps down at 2021"
+    },
+    {
+      "id": "doc-2019-who-le",
+      "kind": "document",
+      "when": "2019-01-01",
+      "label": "Life expectancy at birth, by country and sex — WHO Global Health Observatory, 2019",
+      "origin": "self",
+      "note": "e0 at birth, 2019: world male 70.8 · female 75.9; Ukraine male 66.9 · female 76.7; United States male 76.3 · female 81.4. A statistical table, not a visit: it asserts no fact about this patient."
     }
   ],
   "edges": [
@@ -2249,7 +2272,7 @@
     },
     {
       "from": "prog-background",
-      "to": "doc-2006-04-18-checkup",
+      "to": "doc-2019-who-le",
       "label": "derived_from"
     },
     {
