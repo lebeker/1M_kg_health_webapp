@@ -83,9 +83,10 @@ read when it is not — the cache says work is needed there, so Jira is asked ra
 failed write is never recorded. An issue shared by several cards is read once per run, not once per
 card. The run log gets one line with the counts (examined / read / skipped), so a slow window is
 visible before it becomes a timeout. A missing or unreadable state file is not an error: the run falls
-back to reading everything and writes a fresh one. `--re-read` ignores what the cache remembers — a
-repair run, or a hand edit in Jira that the board has not noticed yet — reads every issue, and rewrites
-the file with what this run saw.
+back to reading everything and writes a fresh one. `--re-read` ignores what the cache remembers for
+the cards that run examines — a repair run, or a hand edit in Jira that the board has not noticed yet —
+reads their issues, and rewrites the file with what this run saw. It keeps the fingerprints of the
+cards it did not examine, so repairing one card does not cost the board a cold read next tick.
 
 Every comment carries `[sync:<state>:<digest>]`, where the digest covers the body, so re-running
 never repeats a comment and a *new* block reason or a new review summary still posts.
@@ -768,6 +769,19 @@ class SyncMemory:
             markers=tuple(dict.fromkeys(MARKER_RE.findall(state.comments or ""))),
         )
 
+    def forget(self, card_ids: Iterable[str]) -> None:
+        """Drop what is remembered for these cards, so the next read of them goes to Jira.
+
+        `--re-read` uses it for the cards the run is about to examine, and only those. Emptying the
+        whole file would be the easy version and the wrong one: `retain(board_cards)` prunes against
+        the board, so a repair aimed at one card would rewrite the file with that one entry and turn
+        the *next* tick back into the fifty reads this cache exists to remove. A card whose entry is
+        dropped here and not re-recorded — a failed write, an unreadable card — is simply read again
+        next tick, which is what a card with no entry has always meant.
+        """
+        for card_id in card_ids:
+            self._cards.pop(str(card_id), None)
+
     def retain(self, card_ids: Iterable[str]) -> None:
         """Forget cards that are no longer on the board, so the file cannot grow without bound."""
         keep = {str(card_id) for card_id in card_ids}
@@ -1399,8 +1413,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--re-read", action="store_true",
-        help="ignore the skip cache and read every issue (a repair run, or after a hand edit in Jira "
-             "the board has not noticed). The cache is rewritten as usual",
+        help="ignore the skip cache for the cards this run examines and read their issues (a repair "
+             "run, or after a hand edit in Jira the board has not noticed), all of them or just the "
+             "ones --card named. The cache is rewritten as usual, keeping every card it did not examine",
     )
     args = parser.parse_args(argv)
 
@@ -1419,17 +1434,10 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     state_path = args.state or default_state_path()
-    if args.re_read:
-        # A repair run forgets what it remembered, so every issue is read — but it still *records*
-        # what it saw and rewrites the file. A `--re-read` that read everything and then left the
-        # stale observation in place would be no repair at all: the next tick would skip the same
-        # card on the same stale picture, which is exactly the drift this flag is run to clear.
-        memory = SyncMemory(state_path, board=board)
-        print(f"skip cache: --re-read, reading every issue and rewriting {state_path}")
-    else:
-        memory = SyncMemory.load(state_path, board=board)
-        if len(memory):
-            print(f"skip cache: {len(memory)} card(s) remembered in {state_path}")
+    # Always load: `--re-read` narrows what is *re-observed* below, it does not throw the file away.
+    memory = SyncMemory.load(state_path, board=board)
+    if len(memory) and not args.re_read:
+        print(f"skip cache: {len(memory)} card(s) remembered in {state_path}")
 
     board_cards = {str(c.get("id")) for c in cards}
     if args.card:
@@ -1439,6 +1447,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FAIL: not on board '{board}': {', '.join(sorted(missing))}", file=sys.stderr)
             return 2
         cards = [c for c in cards if str(c.get("id")) in wanted]
+
+    if args.re_read:
+        # A repair run re-reads the cards it is about to examine — every one of them, or the ones
+        # `--card` named — and keeps every other card's fingerprint. It still *records* what it saw,
+        # because a `--re-read` that read everything and then left the stale observation in place
+        # would be no repair at all: the next tick would skip the same card on the same stale
+        # picture. But forgetting the other cards would rewrite the file with just this run's subset
+        # and turn the next tick back into the full cold read this cache exists to remove.
+        examined = [str(c.get("id")) for c in cards]
+        memory.forget(examined)
+        print(f"skip cache: --re-read, reading the issue of {len(examined)} card(s) and rewriting {state_path}")
 
     evidence_of = MergeResolver(log=print) if any(str(c.get("status")) == "done" for c in cards) else None
 
@@ -1452,8 +1471,8 @@ def main(argv: list[str] | None = None) -> int:
         evidence_of=evidence_of,
         memory=memory,
     )
-    # `memory` is always a SyncMemory here — `--re-read` gets an empty one rather than none — so the
-    # file is rewritten on every path, including the repair run.
+    # `memory` is always a SyncMemory here — `--re-read` forgets only the cards it examined rather
+    # than discarding the file — so the file is rewritten on every path, including the repair run.
     # Pruned against the *board*, not the `--card` filter, so syncing one card does not forget every
     # other card's fingerprint and turn the next tick back into fifty reads.
     memory.retain(board_cards)

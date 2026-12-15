@@ -115,6 +115,24 @@ class FakeClient:
             self.comments += body
 
 
+class PerIssueClient(FakeClient):
+    """One issue state per ticket, so a repair aimed at one card is visibly not the others'."""
+
+    def __init__(self, statuses, assignee_id=MEX):
+        super().__init__(assignee_id=assignee_id)
+        self.statuses = dict(statuses)
+
+    def read(self, key):
+        self.reads += 1
+        self.read_keys.append(key)
+        return jira_state(self.statuses.get(key, "To Do"), self.assignee_id, self.comments)
+
+    def transition(self, key, target):
+        self.calls.append(("transition", target))
+        if "transition" not in self.ignore:
+            self.statuses[key] = target
+
+
 class TestMapping(unittest.TestCase):
     def test_ready_maps_to_to_do(self):
         plan = jira_sync.build_plan(card("ready", "mex"), detail(), jira_state("To Do", MEX), IDENTITIES, "SCRUM-1")
@@ -977,6 +995,38 @@ class TestTheSkipCache(unittest.TestCase):
         self.assertNotIn("unchanged since the last sync (To Do)", self.last_output)
         self.assertIn("status-not-moved-backwards", self.last_output)
         self.assertEqual(self.statuses(), {"t_0": "Done", "t_1": "Done"})
+
+    def test_re_read_of_one_card_keeps_every_other_fingerprint(self):
+        # `--re-read --card <id>` is the repair recipe for a hand edit in Jira, and the file is pruned
+        # against the *board* — so a repair run that forgot the whole file and then rewrote it from
+        # the one card it examined would leave the rest of the board unread and turn the very next
+        # tick back into the full cold read this cache exists to remove.
+        cards = self.steady(3)
+        self.assertEqual(self.main_run(PerIssueClient({}), cards, "--apply"), 0)
+        self.assertEqual(self.statuses(), {"t_0": "To Do", "t_1": "To Do", "t_2": "To Do"})
+
+        # Somebody moves t_1's issue to Done by hand. The card has not moved, so a plain tick cannot
+        # see it — that blind spot is what the flag is run to clear.
+        edited = {"SCRUM-101": "Done"}
+        quiet = PerIssueClient(edited)
+        self.assertEqual(self.main_run(quiet, cards, "--apply"), 0)
+        self.assertEqual(quiet.reads, 0)
+        self.assertEqual(self.statuses()["t_1"], "To Do")
+
+        repair = PerIssueClient(edited)
+        self.assertEqual(self.main_run(repair, cards, "--apply", "--re-read", "--card", "t_1"), 0)
+        self.assertEqual(set(repair.read_keys), {"SCRUM-101"})  # the named card, not the whole board
+        self.assertIn("reading the issue of 1 card(s)", self.last_output)
+        statuses = self.statuses()
+        self.assertEqual(sorted(statuses), ["t_0", "t_1", "t_2"])  # every other fingerprint kept
+        self.assertEqual(statuses["t_1"], "Done")  # the repair followed Jira, not the file
+        self.assertEqual(statuses["t_0"], "To Do")  # an unexamined card keeps what it had
+
+        # The next plain tick pays for nothing: it does not re-read the board (the discarded-
+        # fingerprint bug) and it does not fall back on the stale picture (the round-1 bug).
+        after = PerIssueClient(edited)
+        self.assertEqual(self.main_run(after, cards, "--apply"), 0)
+        self.assertEqual(after.read_keys, [])
 
     def test_a_cold_start_reads_every_card_and_writes_the_file(self):
         cards = self.steady(3)

@@ -329,7 +329,9 @@ with it: status, assignee, and the `sync:` markers already on the issue.
   Done write is not eaten by the cache.
 - A missing, truncated or other-board state file is not an error — the run reads everything and writes a
   fresh one, which is also what `--re-read` does on demand (after a hand edit in Jira the board has not
-  noticed).
+  noticed). A `--re-read` re-observes the cards that run examines — all of them, or the ones `--card`
+  named — and keeps every other card's fingerprint, so repairing one card does not cost the next tick a
+  cold read of the whole board.
 - The run log carries one line with the counts — `N card(s) examined, R Jira read(s), S read(s) skipped`
   — so a slow window is visible before it becomes a timeout.
 
