@@ -1329,7 +1329,7 @@ function analysisRows(rows) {
     r.onclick = e => {
       if (e.target.closest(".eye")) {
         if (hidden) state.analysisHidden.delete(a.id); else state.analysisHidden.add(a.id);
-        paintFade(); buildLegend(); return;
+        paintFade(); paintKg(); buildLegend(); return;
       }
       selectAnalysis(a);
     };
@@ -5571,52 +5571,28 @@ let analysisRoot = null, analysisNodes = [];
 const NODE_R = 0.055;
 
 function buildAnalyses() {
-  // the document can arrive after the page has drawn: rebuild the marks, never stack a second set
-  if (analysisRoot) {
-    ANALYSES.forEach(a => {
-      if (!a.line) return;
+  /* One node, one sphere. The map draws every observation as a node of the document; the
+     organ-hugging marks were a second sphere for the same record, a hand's width nearer the camera,
+     so with the body on the same measurement read ten times bigger than its own copy. A record is
+     drawn once. What stays here is the list and its panel — the analyses are not a second drawing.
+     Anything a previous build put in the scene is taken out, so a document that arrives late never
+     stacks a second set. */
+  ANALYSES.forEach(a => {
+    if (a.line) {
       scene.remove(a.line);
       a.line.geometry.dispose();
       a.line.material.dispose();
-    });
+    }
+    if (a.node) scene.remove(a.node);
+    a.node = null; a.line = null;
+  });
+  if (analysisRoot) {
     scene.remove(analysisRoot);
+    analysisRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     analysisRoot = null;
   }
   analysisNodes.length = 0;
-  ANALYSES.forEach(a => { a.node = null; a.line = null; });
-  if (!ANALYSES.length) return;
-  analysisRoot = new THREE.Group();
-  analysisRoot.name = "analyses";
-  scene.add(analysisRoot);
-  ANALYSES.forEach((a, i) => {
-    const g = new THREE.Group();
-    g.userData.nodeLabel = a.label + " · " + (a.organ || "—");
-    g.userData.analysis = a;
-    g.userData.analysisId = a.id;
-    const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(healthColour(a.evidence)), roughness: 0.4, metalness: 0.05,
-      transparent: true, opacity: 1, emissive: new THREE.Color(healthColour(a.evidence)),
-      emissiveIntensity: 0.85, depthTest: false, depthWrite: false
-    });
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(NODE_R, 20, 14), mat);
-    ball.frustumCulled = false;  // its bounding sphere is computed before the mark is placed
-    ball.renderOrder = 25;      // drawn after the anatomy, including the translucent organ set
-    g.add(ball);
-    g.renderOrder = 20;
-    g.userData.cLocal = new THREE.Vector3(0, 0, 0);
-    analysisRoot.add(g);
-    const lineMat = new THREE.LineBasicMaterial({ color: new THREE.Color(healthColour(a.evidence)),
-      transparent: true, opacity: 0.6, depthWrite: false });
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(6), 3));
-    const line = new THREE.Line(geo, lineMat);
-    scene.add(line);
-    a.node = g; a.line = line; a.angle = -1.15 + i * 0.72;
-    analysisNodes.push(g);
-  });
-  paintFade();
 }
-
 
 /* ---- every node of the document, in 3D -------------------------------------------------------
    The analyses are the marks that hang off an organ. The rest of the document — conditions,
@@ -5735,11 +5711,14 @@ function buildKgNodes() {
 
 function paintKg() {
   const on = !state.kgHidden;
+  /* a record is drawn once, so "hidden" has one meaning: taken off the map, by its own row or by
+     the analyses list above it */
+  const hidden = id => state.kgHiddenIds.has(String(id)) || state.analysisHidden.has(String(id));
   if (kgRoot) kgRoot.visible = on;
   if (kgEdgeLines) kgEdgeLines.visible = on && true;
-  kgNodes.forEach(k => { k.g.visible = on && !state.kgHiddenIds.has(String(k.n.id)); });
+  kgNodes.forEach(k => { k.g.visible = on && !hidden(k.n.id); });
   if (kgEdgeLines) {
-    const shown = k => !!k && !!k.n && !state.kgHiddenIds.has(String(k.n.id));
+    const shown = k => !!k && !!k.n && !hidden(k.n.id);
     const pos = kgEdgeLines.geometry.attributes.position.array;
     let i = 0;
     kgPairs.forEach(([a, b]) => {
