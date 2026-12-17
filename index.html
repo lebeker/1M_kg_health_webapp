@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T09:06:44Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T09:16:23Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T09:06:44Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T09:16:23Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -5717,6 +5717,10 @@ function organLabel(key) {
   const tex = new THREE.CanvasTexture(c);
   tex.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  /* a word drawn on the screen is not a node of the document: it cannot be picked, it cannot be
+     opened, and nothing counts it */
+  sp.raycast = () => {};
+  sp.userData.organLabel = key;
   sp.renderOrder = 28;
   sp.scale.set(0.44, 0.11, 1);
   scene.add(sp);
@@ -5948,9 +5952,11 @@ function paintKg() {
     const tick = kgLabelLines ? kgLabelLines.geometry.attributes.position.array : new Float32Array(0);
     const placed = [], placedL = [], placedR = [];
     let i = 0;
+    /* the names belong to the organ kind: hide the kind and they go with it, leaving the document's
+       own 80 nodes on screen and nothing else */
+    kgOrganLabels.forEach(sp => { sp.visible = false; });
     if (useOrgan) {
       const seen = new Set();
-      kgOrganLabels.forEach(sp => { sp.visible = false; });
       kgOrganPairs.forEach(({ k, organ }) => {
         const sp = organLabel(organ);
         if (!shown(k)) return;

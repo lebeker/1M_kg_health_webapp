@@ -5717,6 +5717,10 @@ function organLabel(key) {
   const tex = new THREE.CanvasTexture(c);
   tex.anisotropy = 4;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  /* a word drawn on the screen is not a node of the document: it cannot be picked, it cannot be
+     opened, and nothing counts it */
+  sp.raycast = () => {};
+  sp.userData.organLabel = key;
   sp.renderOrder = 28;
   sp.scale.set(0.44, 0.11, 1);
   scene.add(sp);
@@ -5948,9 +5952,11 @@ function paintKg() {
     const tick = kgLabelLines ? kgLabelLines.geometry.attributes.position.array : new Float32Array(0);
     const placed = [], placedL = [], placedR = [];
     let i = 0;
+    /* the names belong to the organ kind: hide the kind and they go with it, leaving the document's
+       own 80 nodes on screen and nothing else */
+    kgOrganLabels.forEach(sp => { sp.visible = false; });
     if (useOrgan) {
       const seen = new Set();
-      kgOrganLabels.forEach(sp => { sp.visible = false; });
       kgOrganPairs.forEach(({ k, organ }) => {
         const sp = organLabel(organ);
         if (!shown(k)) return;
