@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T09:16:23Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T09:38:43Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T09:16:23Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T09:38:43Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -1157,7 +1157,19 @@ async function boot() {
   paintKg();          // the organ links have somewhere to land now
   buildLegend();
   bootDone();
-  if (failedFiles.length) document.getElementById("foot").textContent = `Could not load: ${failedFiles.join(", ")} — reload to retry`;
+  if (failedFiles.length) {
+    /* nothing loaded means there is no body: say so, and put the layer back off rather than leave a
+       switch that is on with nothing behind it */
+    /* loadedFiles counts attempts, not successes: a failed file keeps its key. The question is
+       whether anything is in the scene at all. */
+    if (!Object.keys(groups || {}).length) {
+      setAnatomy3d(false);
+      document.getElementById("foot").textContent = footBody();
+    }
+    document.getElementById("foot").textContent =
+      `body not loaded (${failedFiles.join(", ")}) — a browser reads .glb only over http://. ` +
+      `cd dist && python3 -m http.server 8099, then open 127.0.0.1:8099 in the browser`;
+  }
 }
 
 const layerMid = {};   // each layer's own centre, in the normalised body frame
@@ -1342,7 +1354,9 @@ function edgeRows(rows) {
     const t = e.label || e.type || "edge";
     counts.set(t, (counts.get(t) || 0) + 1);
   });
-  if (kgOrganPairs.length) counts.set("organ", kgOrganPairs.length);
+  /* the organ kind exists only where there is a body to end on: with the models unloaded the row
+     would be a switch that draws nothing */
+  if (kgOrganPairs.length && organParts.length) counts.set("organ", kgOrganPairs.length);
   [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).forEach(([type, n]) => {
     const off = state.kgEdgeOff.has(type);
     const hex = (EDGE_COLOUR[type] || 0x93a6b8).toString(16).padStart(6, "0");
@@ -5946,7 +5960,11 @@ function paintKg() {
   /* the organ links: a record to the organ it is about. With no body there is no organ to point at,
      so the kind is simply not drawn — it is not a line into an empty set. */
   if (kgOrganLines) {
-    const useOrgan = on && state.anatomy3d && !state.kgEdgeOff.has("organ") && !state.kgHidden;
+    /* a line to an organ needs an organ. On file:// the glb files cannot be fetched, so the layer
+       can be switched on while the scene holds no body at all — and then every link lands on one
+       empty point and every name stacks in the same place, which reads as a graph full of ghosts. */
+    const bodyPresent = state.anatomy3d && organParts.length > 0;
+    const useOrgan = on && bodyPresent && !state.kgEdgeOff.has("organ") && !state.kgHidden;
     kgOrganLines.visible = useOrgan;
     const pos = kgOrganLines.geometry.attributes.position.array;
     const tick = kgLabelLines ? kgLabelLines.geometry.attributes.position.array : new Float32Array(0);
