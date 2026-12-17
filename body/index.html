@@ -114,6 +114,9 @@
   .row.kids .dot { width:7px; height:7px; border-radius:50%; opacity:.85; }
   .row.kids .nm { font-size:12px; }
   .row.folder .nm { font-weight:600; }
+  .row.empty { opacity:.38; cursor:default; }
+  .row.empty:hover { background:none; }
+  .eye.blank { visibility:hidden; }
   .hint { position:fixed; right:12px; bottom:12px; color:#5f7183; }
   /* the node panel: what a node is, in words — the same chrome as the layer list, on the right */
   .nodePanel { position:fixed; right:0; top:122px; bottom:0; width:320px; display:flex; flex-direction:column;
@@ -1221,6 +1224,7 @@ function buildLegend() {
     br.className = "row" + (state.sel === "body" ? " out" : "");
     br.dataset.layer = "body";
     const bodyOpen = state.bodyOpen !== false;      // the body starts expanded
+    br.style.paddingLeft = "8px";
     br.innerHTML = `<span class="chev">${bodyOpen ? "▾" : "▸"}</span><span class="dot" style="background:#c98d94"></span>` +
       `<span class="nm">body</span><span class="cnt">${shownLayers().length}</span><span class="chev blank"></span>`;
     br.onclick = e => {
@@ -1232,21 +1236,28 @@ function buildLegend() {
   if (state.layersOpen && state.bodyOpen !== false) shownLayers().forEach(l => {
     const isOrgans = l.id === "organs";
     const isOut = state.out.has(l.id);
+    /* a layer that owns no mesh in this atlas is not a layer you can open, hide or take out: it is
+       a name the vocabulary knows and the model does not. It says so, quietly, instead of offering a
+       chevron that opens onto nothing. */
+    const empty = layerCount(l) === 0 && !isOrgans;
     const row = document.createElement("div");
-    row.className = "row" + (isOut ? " out" : "") + (isOrgans ? " folder" : "");
+    row.className = "row" + (isOut ? " out" : "") + (isOrgans ? " folder" : "") + (empty ? " empty" : "");
     row.dataset.layer = l.id;
+    row.style.paddingLeft = "20px";
+    if (empty) row.title = `no ${l.name} geometry in this atlas`;
     const chev = isOrgans
       ? `<button class="chev" title="expand">${state.treeOpen ? "\u25be" : "\u25b8"}</button>`
       : `<span class="chev blank"></span>`;
     row.innerHTML = chev +
       `<span class="dot" style="background:#${l.color.toString(16).padStart(6,"0")}"></span>` +
-      `<span class="nm">${l.name}</span><span class="cnt">${layerCount(l)}</span>` +
-      `<button class="eye" title="${isOut ? "put back into the body" : "take out of the body"}">${isOut ? EYE_OPEN : EYE_SHUT}</button>`;
+      `<span class="nm">${l.name}</span><span class="cnt">${empty ? "—" : layerCount(l)}</span>` +
+      (empty ? `<span class="eye blank"></span>`
+             : `<button class="eye" title="${isOut ? "put back into the body" : "take out of the body"}">${isOut ? EYE_OPEN : EYE_SHUT}</button>`);
     row.onclick = e => {
+      if (empty) return;
       if (e.target.closest(".chev") && isOrgans) { state.treeOpen = !state.treeOpen; buildLegend(); return; }
-      const onEye = !!e.target.closest(".eye");
-      toggleLayer(l.id);
-      if (!onEye) select(l.id);         // the eye does one thing; the row also opens its panel
+      if (e.target.closest(".nm")) { select(l.id); return; }   // the name opens its panel
+      toggleLayer(l.id);                                        // anything else takes it in or out
     };
     rows.appendChild(row);
     if (isOrgans && state.treeOpen) organRows(rows);
@@ -1394,13 +1405,19 @@ function organRows(rows) {
       if (!countUnder(n) && !n.shadow) return;         // nothing under it for this sex
       const out = state.nodeOut.has(n.id);
       const open = state.openGroups.has(n.id);
+      /* a system whose only child carries its own name is one thing wearing two hats: "heart" holds
+         "heart". Draw it once, with the meshes of both, instead of a row that opens onto its own
+         duplicate at the next indent. */
+      const twin = (n.kids || []).find(k => k.label === n.label);
+      const kids = (n.kids || []).filter(k => k !== twin);
+      const parts = organParts.filter(p => (p.node === n || (twin && p.node === twin)) && sexOn(p.sex));
       // a leaf group still has meshes inside: the chevron has to open those, not just subgroups
-      const own = organParts.filter(p => p.node === n && sexOn(p.sex)).length;
-      const hasInside = own > 0 || n.kids.some(k => countUnder(k) > 0);
+      const own = parts.length;
+      const hasInside = own > 0 || kids.some(k => countUnder(k) > 0);
       const row = document.createElement("div");
       row.className = "row kids group" + (out ? " out" : "");
       row.dataset.organ = n.id;
-      row.style.paddingLeft = (8 + (depth - 1) * 11) + "px";
+      row.style.paddingLeft = (32 + (depth - 1) * 12) + "px";
       row.innerHTML =
         `<button class="chev${hasInside ? "" : " blank"}" title="show what is inside">${hasInside ? (open ? "\u25be" : "\u25b8") : ""}</button>` +
         `<span class="dot" style="background:#${n.color.toString(16).padStart(6, "0")}"></span>` +
@@ -1414,41 +1431,31 @@ function organRows(rows) {
           buildLegend();
           return;
         }
+        if (e.target.closest(".nm")) { select(n.id); return; }   // the name opens its panel
         toggleKey(n.id);
       };
       rows.appendChild(row);
       if (open) {
-        // a gland that moved into an organ is still this system's organ: say so where it now lives
-        walkAll(n).filter(d => d.system).forEach(d => {
-          const g = document.createElement("div");
-          const gOut = state.nodeOut.has(d.id);
-          g.className = "row kids group" + (gOut ? " out" : "");
-          g.dataset.organ = d.id;
-          g.style.paddingLeft = (8 + depth * 11) + "px";
-          g.innerHTML =
-            `<span class="dot" style="background:#${d.color.toString(16).padStart(6, "0")}"></span>` +
-            `<span class="nm" title="${d.label} — a ${d.system} organ, kept with ${d.parent ? d.parent.label : "its organ"}">${d.label}</span>` +
-            `<span class="cnt">${d.system}</span>` +
-            `<button class="eye" title="${gOut ? "put it back" : "take it out"}">${gOut ? EYE_OPEN : EYE_SHUT}</button>`;
-          g.onclick = e => { if (!e.target.closest(".eye")) { select(d.id); return; } toggleKey(d.id); };
-          rows.appendChild(g);
-        });
-        if (n.kids.length) render(n.kids, depth + 1);
-        organParts.filter(p => p.node === n && sexOn(p.sex))
+        /* the tree as it is: a node is listed once, under its own parent. The old pass listed every
+           descendant that called itself a system again, which is how "heart" appeared twice at the
+           same depth and made the levels unreadable. */
+        if (kids.length) render(kids, depth + 1);
+        parts
           .sort((a, b) => a.name.localeCompare(b.name))
-          .forEach(p => rows.appendChild(meshRow(p)));
+          .forEach(p => rows.appendChild(meshRow(p, 32 + depth * 12 + 4)));
       }
     });
   };
   render(ORGAN_TREE, 1);
 }
 
-function meshRow(p) {
+function meshRow(p, indent) {
   const key = meshKey(p.name);
   const isOut = state.nodeOut.has(key);
   const row = document.createElement("div");
   row.className = "row kids part" + (isOut ? " out" : "");
   row.dataset.organ = p.name;
+  row.style.paddingLeft = (indent || 56) + "px";
   const col = p.mesh.material && p.mesh.material.color ? p.mesh.material.color.getHex() : 0xc78fb0;
   row.innerHTML = `<span class="chev blank"></span>` +
     `<span class="dot" style="background:#${col.toString(16).padStart(6, "0")}"></span>` +
@@ -1583,6 +1590,45 @@ function selectInner(id) {
 
 /* A record of the map is a node like any other: its panel says what it is and where its own page is.
    A sphere you can see but cannot open is a decoration, not a node. */
+/* what a record is about, as the map draws it: its own organ, the organ of the thing it treats, or
+   the body it belongs to. One function for the line and for the panel, so they cannot disagree. */
+/* Where an organ is, in the picture. The map says "heart", the atlas calls its four chambers
+   heart-atrium, heart-valve…, and nothing in the scene is named "heart" — so the anchor is the
+   centre of the meshes that make the organ up, found by the name the document uses. A key with no
+   mesh of its own either borrows the organ it plainly belongs to (the colon is the large bowel: the
+   five ll/rl segments) or has no place in this model and falls back to the body. */
+const ORGAN_PARTS_ALIAS = {
+  colon: ["intestines"],          // ll/rl in this atlas are the limbs, not the bowel
+  "cardio-vascular": ["heart-atrium", "heart-ventricle", "heart-valve", "heart-papillary"]
+};
+/* the body as one place: the middle of everything that is drawn, so a vaccine or a prognosis hangs
+   off the trunk and not off the floor */
+function bodyAnchor() {
+  const box = new THREE.Box3();
+  Object.values(groups || {}).forEach(g => { if (g && (g.visible || g.name === "organs")) box.expandByObject(g); });
+  return box.isEmpty() ? setCentre().clone() : box.getCenter(new THREE.Vector3());
+}
+
+function organAnchor(key) {
+  if (!key || key === "body") return null;
+  const ids = ORGAN_PARTS_ALIAS[key];
+  const hit = organParts.filter(p => {
+    const id = p.node && (p.node.id || String(p.node));
+    return ids ? ids.indexOf(id) >= 0 : (id === key || String(id).indexOf(key + "-") === 0);
+  });
+  if (!hit.length) return null;
+  const box = new THREE.Box3();
+  hit.forEach(p => { if (p.mesh) box.expandByObject(p.mesh); });
+  return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
+}
+
+function kgOrganOf(n) {
+  if (!n) return "";
+  if (n.organ) return n.organ;
+  const hit = kgOrganPairs.find(p => String(p.k.n.id) === String(n.id));
+  return hit ? hit.organ : "";
+}
+
 function selectKg(n) {
   if (!n) return;
   const panel = document.getElementById("node");
@@ -1603,6 +1649,9 @@ function selectKg(n) {
   if (str(n.clinic)) bits.push(str(n.clinic));
   if (str(n.lab)) bits.push(str(n.lab));
   if (n.confirmed === false) bits.push("not confirmed");
+  /* where this record sits in the body: a link that ends in a torso and a name is not a relation */
+  const org = kgOrganOf(n);
+  if (org) bits.push(org === "body" ? "about the body as a whole" : "about the " + org.replace(/-/g, " "));
   document.getElementById("npDesc").textContent = bits.join(" · ");
   const acts = document.getElementById("npActs");
   acts.innerHTML = "";
@@ -3337,6 +3386,7 @@ function layout() {
   });
   organParts.forEach(p => { p.mesh.visible = partShown(p); });
   bodyHeadCut();
+  kgDirty = 90;        // the body is moving: the organ links follow it for the next few frames
 
   const skinG = groups.skin;
   const skinOut = state.out.has("skin");
@@ -5644,6 +5694,36 @@ function buildAnalyses() {
    the document, not from the picture. */
 let kgRoot = null, kgEdgeLines = null, kgNodes = [], kgPairs = [];
 let kgEdgeSets = new Map(), kgOrganLines = null, kgOrganPairs = [];
+let kgOrganLabels = new Map();   // each organ's name, standing where its lines end
+let kgLabelLines = null;         // a short tick from the organ to its name, so a name cannot float loose
+let kgDirty = 0;                 // frames of repaint after the body moves
+/* the end of an organ link is a place in a body, and a place has a name. Without this the reader
+   sees forty lines converge on a torso and cannot tell a heart from a pancreas. */
+function organLabel(key) {
+  if (!key || key === "body") return null;          // the body is the thing in the middle
+  if (kgOrganLabels.has(key)) return kgOrganLabels.get(key);
+  const c = document.createElement("canvas");
+  c.width = 256; c.height = 64;
+  const g = c.getContext("2d");
+  g.font = "700 34px system-ui, -apple-system, sans-serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  /* a name over a white body needs a dark edge or it is not there */
+  g.lineWidth = 6;
+  g.strokeStyle = "rgba(6,10,14,.85)";
+  g.strokeText(key.replace(/-/g, " "), 128, 33);
+  g.fillStyle = "#ffd9de";
+  g.fillText(key.replace(/-/g, " "), 128, 33);
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 4;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = 28;
+  sp.scale.set(0.44, 0.11, 1);
+  scene.add(sp);
+  kgOrganLabels.set(key, sp);
+  return sp;
+}
+
 /* one colour per relation, so a line's kind can be read without a legend: what a record comes from,
    what it tracks, what it was advised, what treated it, what is only a hypothesis, what organ it is
    about */
@@ -5682,6 +5762,14 @@ function disposeKg() {
     kgOrganLines = null;
   }
   kgOrganPairs = [];
+  kgOrganLabels.forEach(sp => { scene.remove(sp); sp.material.map.dispose(); sp.material.dispose(); });
+  kgOrganLabels = new Map();
+  if (kgLabelLines) {
+    scene.remove(kgLabelLines);
+    kgLabelLines.geometry.dispose();
+    kgLabelLines.material.dispose();
+    kgLabelLines = null;
+  }
   kgNodes = [];
 }
 
@@ -5798,6 +5886,16 @@ function buildKgNodes() {
     linked.add(String(to.n.id));
     kgOrganPairs.push({ k: to, organ: from.n.organ, via: from.n.id });
   });
+  /* a body fact that names no organ is still a fact about the body: a device, a vaccine, a
+     prognosis, an allergy. It hangs off the body itself, so nothing that belongs to the body is left
+     floating — and a document or a visit is not a body fact and gets no link at all. */
+  const BODY_KINDS = new Set(["observation", "condition", "medication", "procedure", "device", "allergy", "immunization", "prognosis"]);
+  kgNodes.forEach(k => {
+    const id = String(k.n.id);
+    if (linked.has(id) || !BODY_KINDS.has(k.n.kind)) return;
+    linked.add(id);
+    kgOrganPairs.push({ k, organ: "body" });
+  });
   const organGeo = new THREE.BufferGeometry();
   organGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(Math.max(1, kgOrganPairs.length) * 6), 3));
   kgOrganLines = new THREE.LineSegments(organGeo, new THREE.LineBasicMaterial({
@@ -5805,6 +5903,13 @@ function buildKgNodes() {
   kgOrganLines.renderOrder = 22;
   kgOrganLines.frustumCulled = false;
   scene.add(kgOrganLines);
+  const tickGeo = new THREE.BufferGeometry();
+  tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(Math.max(1, kgOrganPairs.length) * 6), 3));
+  kgLabelLines = new THREE.LineSegments(tickGeo, new THREE.LineBasicMaterial({
+    color: 0xc98d94, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false }));
+  kgLabelLines.renderOrder = 24;
+  kgLabelLines.frustumCulled = false;
+  scene.add(kgLabelLines);
   paintKg();
   buildLegend();     // the edge kinds know their counts only now that the pairs are in
 }
@@ -5840,13 +5945,41 @@ function paintKg() {
     const useOrgan = on && state.anatomy3d && !state.kgEdgeOff.has("organ") && !state.kgHidden;
     kgOrganLines.visible = useOrgan;
     const pos = kgOrganLines.geometry.attributes.position.array;
+    const tick = kgLabelLines ? kgLabelLines.geometry.attributes.position.array : new Float32Array(0);
+    const placed = [], placedL = [], placedR = [];
     let i = 0;
     if (useOrgan) {
+      const seen = new Set();
+      kgOrganLabels.forEach(sp => { sp.visible = false; });
       kgOrganPairs.forEach(({ k, organ }) => {
+        const sp = organLabel(organ);
         if (!shown(k)) return;
-        const obj = objectForSel(organ);
-        const p = new THREE.Vector3();
-        if (obj) obj.getWorldPosition(p); else p.copy(setCentre());
+        const p = organAnchor(organ) || (() => {
+          const obj = objectForSel(organ);
+          const v = new THREE.Vector3();
+          if (obj) obj.getWorldPosition(v);
+          else v.copy(bodyAnchor());
+          return v;
+        })();
+        if (sp && !seen.has(organ)) {
+          seen.add(organ);
+          /* a body is 0.7 wide and its organs sit on the midline: names printed on the anchors pile up
+             in one unreadable column. Each name stands beside the body — left, right, left — level with
+             its organ, and a tick ties it back, so the text and the place cannot drift apart. */
+          const side = (placed.length % 2 === 0) ? 1 : -1;
+          /* one column each side; a name slides down its column until it clears the one above it */
+          const col = side > 0 ? placedR : placedL;
+          let ly = p.y;
+          while (col.some(q => Math.abs(q - ly) < 0.105)) ly -= 0.115;
+          col.push(ly);
+          placed.push(p.clone());
+          const lx = p.x + side * 0.62;
+          sp.position.set(lx, ly, p.z);
+          sp.visible = true;
+          const t = placed.length - 1;
+          tick[t * 6 + 0] = p.x + side * 0.05; tick[t * 6 + 1] = p.y; tick[t * 6 + 2] = p.z;
+          tick[t * 6 + 3] = lx - side * 0.22;  tick[t * 6 + 4] = ly; tick[t * 6 + 5] = p.z;
+        }
         pos[i++] = k.p.x; pos[i++] = k.p.y; pos[i++] = k.p.z;
         pos[i++] = p.x; pos[i++] = p.y; pos[i++] = p.z;
       });
@@ -5854,6 +5987,12 @@ function paintKg() {
     for (; i < pos.length; i++) pos[i] = 0;
     kgOrganLines.geometry.attributes.position.needsUpdate = true;
     kgOrganLines.geometry.computeBoundingSphere();
+    if (kgLabelLines) {
+      kgLabelLines.visible = useOrgan;
+      for (let t = placed.length * 6; t < tick.length; t++) tick[t] = 0;
+      kgLabelLines.geometry.attributes.position.needsUpdate = true;
+      kgLabelLines.geometry.computeBoundingSphere();
+    }
   }
 }
 
@@ -5966,6 +6105,13 @@ function updateAnalyses() {
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(0.05, clock.getDelta());
+  /* a layer taken in or out walks its organs across the screen; the links follow it while it moves,
+     instead of staying behind until the reader toggles the edge kind twice to force a repaint */
+  if (kgDirty > 0 && state.anatomy3d) {
+    /* a throw in here must not take the frame loop with it: the page would freeze behind a spinner */
+    try { paintKg(); } catch (err) { console.warn("paintKg", err); kgDirty = 0; }
+    kgDirty--;
+  }
   const a = 1 - Math.pow(0.001, dt);
   Object.values(groups).forEach(g => {
     const t = targets[g.name]; if (!t) return;
