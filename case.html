@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T11:28:40Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T11:49:55Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T11:28:40Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T11:49:55Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -2128,11 +2128,12 @@ function syncOrgans() {
   const inSet = m => { for (let q = m; q; q = q.parent) if (q === inner) return true; return false; };
   const outNames = new Set();
   organParts.forEach(p => { if (!inSet(p.mesh)) outNames.add(meshKey(p.mesh.name)); });
-  /* the set is drawn solid while it is in the body — split or not. The transparent shell stands in
-     for it only when the whole layer has been taken out. */
-  if (groups.organs) groups.organs.visible = !state.out.has("organs");
+  /* the organs are always drawn: in the trunk when the layer is in the body, standing beside it
+     when the layer is taken out, and in the trunk with the split systems lifted out when a system
+     is out. Hiding the set when its layer was out is what made the organs vanish. */
+  if (groups.organs) groups.organs.visible = true;
   if (!organGhost) return;
-  organGhost.visible = state.out.has("organs") && !state.organsOut;
+  organGhost.visible = false;
   if (!organGhost.visible) return;
   organGhost.children.forEach(m => {
     if (m.userData.setMarker) { m.visible = false; return; }
@@ -3438,11 +3439,11 @@ function layout() {
     slot[l.id] = { x: Math.cos(a) * ringR, z: Math.sin(a) * ringR };
   });
   if (organsOut) {
-    // the layers sit on a hexagon of side a; the set takes the corner that closes an equilateral
-    // triangle with the two nearest layers: 3a/2 to the right, sqrt(3)a/2 forward
-    const n = Math.max(bodyOut.length, 3);
-    const a = 2 * ringR * Math.sin(Math.PI / n);
-    slot.organs = { x: (3 * a) / 2, z: (Math.sqrt(3) * a) / 2 };   // +z is towards the camera: in front, not behind
+    /* the set stands on the same ring as the other layers, on its own bearing. The old corner of
+       the hexagon put it at sqrt(3)a/2 towards the camera — 3.6 units in front of a body 1.8 tall,
+       which is where the camera itself sits: the organs were drawn on top of the lens and the
+       picture read as "the organs disappeared". */
+    slot.organs = { x: ringR, z: 0 };   // due right, on the body's own depth: never between the reader and the body
   }
 
   LAYERS.forEach(l => {
