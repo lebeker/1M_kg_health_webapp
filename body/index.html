@@ -2899,8 +2899,17 @@ function buildOrganNodes() {
       // the tree says so: a group marked `cloud` is a set of islands with no shape of its own
       scattered = row.meta.cloud === true;
       if (!scattered) {
-        const k = (R * 1.75) / Math.max(1e-4, Math.max(s.x, s.y, s.z));
+        /* an organ is drawn at its own size: blowing it up to fill the node made a heart taller than
+           the body it came out of, and every line that ended on it looked wrong for the same reason */
+        const k = Math.min(1, (R * 1.75) / Math.max(1e-4, Math.max(s.x, s.y, s.z)));
         holder.scale.setScalar(k);
+        /* and the haze hugs the organ instead of being a ball around it: a node shell built for a
+           constellation of specks is three times the radius of a heart, which read as a giant sphere */
+        const cloud = g.children.find(c => c.userData && c.userData.cloud);
+        if (cloud) {
+          const want = Math.max(0.16, Math.max(s.x, s.y, s.z) * k * 1.8);
+          cloud.scale.setScalar(want / Math.max(1e-4, R * 3.2));
+        }
         const cl = g.worldToLocal(cw.clone());
         holder.position.copy(cl.multiplyScalar(-k));
       }
@@ -2968,6 +2977,17 @@ function buildOrganNodes() {
     pick.visible = shadow || scattered;
     pick.scale.setScalar(shadow ? 0.17 : (scattered ? R * 1.45 : R));
     if (shadow) { pick.material.opacity = 0; pick.material.depthWrite = false; }   // click target only
+    /* the shell is the organ's own size. A node shell built for a constellation is two metres across
+       beside a body 1.8 tall, and that ball — not the heart inside it — was what the reader saw. */
+    {
+      const bb = new THREE.Box3().setFromObject(holder);
+      if (!bb.isEmpty()) {
+        const s3 = bb.getSize(new THREE.Vector3());
+        const rad = Math.max(0.09, Math.max(s3.x, s3.y, s3.z) * 0.62);
+        if (pick && pick.visible) pick.scale.setScalar(rad);
+        if (cloud) cloud.scale.setScalar((rad * 2.0) / Math.max(1e-4, R * 3.2));
+      }
+    }
 
     // a shadow system is a small lit sphere: light and shade say "ball", a flat disc says "stain"
     let sball = g.children.find(c => c.userData.shadowBall);
@@ -3421,7 +3441,7 @@ function layout() {
   // and never loses a layer that is still collapsed
   const outList = LAYERS.filter(l => !l.graphOnly && state.out.has(l.id));
   const bodyOut = outList.filter(l => l.id !== "organs");
-  const organsOut = state.out.has("organs") && !state.organsOut;   // the whole set parked, not a system split
+  const organsOut = state.out.has("organs");   // parked by the layer's own eye, split or not
 
   // the body layers take turns left and right of the body, each one clear of the last and all on
   // one horizontal level: the body stays at the centre, marked by the faint copy of the skin
@@ -3480,7 +3500,9 @@ function layout() {
     if (!g) return;
     if (l.graphOnly) { g.visible = false; return; }
     const isOut = state.out.has(l.id);
-    g.visible = (l.id === "skin") ? isOut : true;   // textured skin only when it stands outside
+    /* the skin is the body's surface: solid when it stands outside, a faint shell when it is in the
+       body. Hiding it in the body is what left a bare skeleton with nothing around it. */
+    g.visible = true;
   });
   organParts.forEach(p => { p.mesh.visible = partShown(p); });
   bodyHeadCut();
