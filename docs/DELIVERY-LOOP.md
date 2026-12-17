@@ -52,6 +52,14 @@ Rules that make it a loop and not a queue with extra steps:
    git fetch origin && git checkout main && git pull --ff-only
    bun install && bun run build:demo && bun run build:case
    ```
+   The artifact carries the body: `build-demo.ts` packs the ten `.glb` files named by
+   `ANATOMY_FILES` gzipped and base64'd under `#kg-models`, and the page inflates them with
+   `DecompressionStream`. That is the only way the 3D layer works from `file://`, where a browser
+   refuses to fetch a `.glb`. The cost is size — about 21 MB — and `data-sha` on that block so
+   `bun scripts/build-demo.ts --check` fails when the models on disk changed under an old artifact.
+   The published copies (`index.html`, `case.html`) do not carry it: they live on an origin that
+   can serve the files.
+
    Then check the stamp moved (`grep -o 'kg-build" content="[^"]*"' dist/demo.html`) and that
    `dist/demo.html`'s size differs from what it was before. A stale artifact opens perfectly and reads
    as a successful build, which is why the stamp and the size are both read. Work done on a branch is

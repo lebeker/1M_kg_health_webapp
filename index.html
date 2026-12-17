@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T09:38:43Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T09:56:04Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T09:38:43Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T09:56:04Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -1055,6 +1055,21 @@ function paint(l, root, tag) {
 }
 
 const ASSET_VERSION = "20261031r";   // bump when a model changes: Pages caches GLBs hard
+/* A page opened from the file system cannot fetch a .glb, so the build may pack the body into
+   the page itself under #kg-models. It is read on the first model that needs it — not here, where
+   the element may still be further down the page and not parsed yet. */
+let glbPacked;
+function packedBody(file) {
+  if (glbPacked === undefined) {
+    glbPacked = null;
+    const el = document.getElementById("kg-models");
+    if (el) {
+      try { glbPacked = JSON.parse(el.textContent); }
+      catch (err) { console.warn("the packed body is not readable", err); }
+    }
+  }
+  return glbPacked ? glbPacked[file] : null;
+}
 const loader = new THREE.GLTFLoader();
 
 const loadedFiles = new Set();
@@ -1090,6 +1105,17 @@ function bootDone() {
   if (el) { el.classList.add("done"); setTimeout(() => el.remove(), 600); }
 }
 
+/* A browser will not read a .glb over file:// — the fetch is refused and the body never arrives.
+   When the build packs the models into the page itself (window.__GLB_GZ, gzip + base64), the bytes
+   are already here: they are unpacked and parsed, and nothing touches the network. */
+function unpackGlb(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return new Response(stream).arrayBuffer();
+}
+
 function loadFile(id, file, variant) {
   const key = id + "/" + file + "/" + (variant || "");
   if (loadedFiles.has(key)) return Promise.resolve();
@@ -1097,7 +1123,7 @@ function loadFile(id, file, variant) {
   return new Promise(res => {
     pending++;
     bootUI(file, 0);
-    loader.load(`models/${file}.glb?v=${ASSET_VERSION}`, gltf => {
+    const done = gltf => {
       loadFrac.delete(file); loadDone++; bootUI();
       const g = makeGroup(id);
       paint(LAYERS.find(l => l.id === id), gltf.scene, variant);
@@ -1118,15 +1144,24 @@ function loadFile(id, file, variant) {
         g.userData.inner.add(gltf.scene);
       }
       pending--; buildLegend(); res();
-    }, xhr => {
-      if (xhr && xhr.total) { const f = Math.min(1, xhr.loaded / xhr.total) * 0.999; loadFrac.set(file, f); bootUI(file, f); }
-    }, error => {
+    };
+    const failed = error => {
       loadFrac.delete(file); loadDone++; bootUI();
       pending--; failedFiles.push(file); buildLegend();
       document.getElementById("foot").textContent = `Could not load ${file}.glb — reload to retry`;
       console.error(`Could not load anatomy layer ${file}`, error);
       res();
-    });
+    };
+    const packed = packedBody(file);
+    if (packed && typeof DecompressionStream === "function") {
+      // the body travels with the page: no fetch, no server, no file:// refusal
+      loadFrac.set(file, 0.5); bootUI(file, 0.5);
+      unpackGlb(packed).then(buf => loader.parse(buf, "", done, failed), failed);
+      return;
+    }
+    loader.load(`models/${file}.glb?v=${ASSET_VERSION}`, done, xhr => {
+      if (xhr && xhr.total) { const f = Math.min(1, xhr.loaded / xhr.total) * 0.999; loadFrac.set(file, f); bootUI(file, f); }
+    }, failed);
   });
 }
 

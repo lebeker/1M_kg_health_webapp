@@ -20,8 +20,10 @@
  * nobody can trust. The serialization is exported so the tests can prove the artifact is exactly
  * this function's output — a hand-edited page in `dist/` fails CI instead of drifting.
  */
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { validateKg } from './lib/kg-contract'
 
 export const ROOT = resolve(import.meta.dirname, '..')
@@ -94,6 +96,40 @@ export function unstamped(html: string): string {
   return html
     .replace(/<meta name="kg-build" content="[^"]*">/g, '')
     .replace(/ title="built [^"]*"/g, '')
+    .replace(MODELS_BLOCK, '')
+}
+
+/**
+ * The body, carried by the page.
+ *
+ * A browser refuses to read a `.glb` over `file://`: the fetch comes back empty and the 3D layer
+ * has nothing to draw. That is not a thing a reader can fix from the address bar, so the artifact
+ * carries the models itself — gzipped, base64'd, one JSON object under one script element — and the
+ * page unpacks them with `DecompressionStream` instead of asking the network. The published copies
+ * (`index.html`, `case.html`) keep fetching, because they live on an origin that can serve files.
+ *
+ * `data-sha` is the digest of the ten model files: `--check` compares it, so a body that changed on
+ * disk cannot hide behind an artifact that still holds the old bytes.
+ */
+export const MODELS_BLOCK = /<script id="kg-models"[^>]*>[\s\S]*?<\/script>/
+const MODEL_DIR = join(ROOT, 'body', 'models')
+/** Every file `ANATOMY_FILES` names for both bodies — see body/index.html. */
+export const MODEL_FILES = [
+  'skin', 'skinbits2', 'bones', 'organs', 'heart', 'spleen', 'reproductive-male',
+  'skin-female2', 'skinbits-female', 'reproductive-female'
+]
+
+export function packModels(): { tag: string; sha: string } {
+  const hash = createHash('sha256')
+  const payload: Record<string, string> = {}
+  for (const file of MODEL_FILES) {
+    const bytes = readFileSync(join(MODEL_DIR, `${file}.glb`))
+    hash.update(bytes)
+    payload[file] = gzipSync(bytes, { level: 9 }).toString('base64')
+  }
+  const sha = hash.digest('hex').slice(0, 16)
+  const tag = `<script id="kg-models" type="application/json" data-sha="${sha}">${JSON.stringify(payload)}</script>`
+  return { tag, sha }
 }
 
 /** Put the page's assets where the page looks for them, replacing whatever an earlier build left. */
@@ -126,6 +162,15 @@ function main(argv: string[]): number {
     return 1
   }
 
+  /* the body travels with the page: this artifact is opened from the file system, where a browser
+     will not fetch a .glb. The bytes sit in one script element and the page inflates them. */
+  const { tag, sha } = packModels()
+  if (!built.includes('</body>')) {
+    console.error('body/index.html has no </body>: the models have nowhere to go')
+    return 1
+  }
+  built = built.replace('</body>', `${tag}</body>`)  // no extra newline: unstamped() must leave no scar
+
   if (argv.includes('--check')) {
     let onDisk = ''
     try {
@@ -136,6 +181,11 @@ function main(argv: string[]): number {
     }
     if (unstamped(onDisk) !== unstamped(built)) {
       console.error('dist/demo.html is stale — run `bun run build:demo`')
+      return 1
+    }
+    const onDiskSha = /<script id="kg-models"[^>]*data-sha="([^"]+)"/.exec(onDisk)?.[1]
+    if (onDiskSha !== sha) {
+      console.error('dist/demo.html carries an older body — run `bun run build:demo`')
       return 1
     }
     console.log(`dist/demo.html is current (${byteSize(built)} bytes)`)
