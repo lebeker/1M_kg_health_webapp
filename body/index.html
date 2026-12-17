@@ -1670,20 +1670,44 @@ function meshOnScreen(m) {
   return true;
 }
 
-/* the organ's own place, or nothing at all. A key whose meshes are in the atlas but hidden — the
-   organs layer is out, the body is off — has no place either: a link to where an organ would have
-   been is the line into nowhere the reader saw. */
+/* the node that holds a mesh once its system has been split out of the set: the aggregate the
+   reader sees standing on the ring. A mesh that is still inside the body has no holder. */
+function holderOf(mesh) {
+  for (let o = mesh; o; o = o.parent) if (o.userData && o.userData.nodeLabel) return o;
+  return null;
+}
+
+/* the transparent copy of the set that stands in for the organs while some of them are out */
+function ghostPart(name) {
+  if (!organGhost) return null;
+  const key = meshKey(name);
+  let hit = null;
+  organGhost.children.forEach(m => { if (m.userData && m.userData.ghostKey === key) hit = m; });
+  return hit;
+}
+
+/* the organ's place, in one order and nowhere else:
+     1. the aggregate node that holds it, once its system is split out of the set
+     2. the organ as drawn in the body
+     3. the transparent copy of the set that stands in for the organ while others are out
+   No fourth step: an organ that is not drawn has no place, and a link to it is a line into nowhere. */
 function organAnchor(key) {
   if (!key || key === "body") return null;
   const ids = ORGAN_PARTS_ALIAS[key];
   const hit = organParts.filter(p => {
     const id = p.node && (p.node.id || String(p.node));
     const named = ids ? ids.indexOf(id) >= 0 : (id === key || String(id).indexOf(key + "-") === 0);
-    return named && p.mesh && meshOnScreen(p.mesh);
+    return named && p.mesh;
   });
-  if (!hit.length) return null;
+  for (const p of hit) {
+    const h = holderOf(p.mesh);
+    if (h) return h.getWorldPosition(new THREE.Vector3());
+  }
   const box = new THREE.Box3();
-  hit.forEach(p => box.expandByObject(p.mesh));
+  hit.forEach(p => {
+    if (meshOnScreen(p.mesh)) box.expandByObject(p.mesh);
+    else { const g = ghostPart(p.mesh.name); if (g && meshOnScreen(g)) box.expandByObject(g); }
+  });
   return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
 }
 
@@ -2104,9 +2128,11 @@ function syncOrgans() {
   const inSet = m => { for (let q = m; q; q = q.parent) if (q === inner) return true; return false; };
   const outNames = new Set();
   organParts.forEach(p => { if (!inSet(p.mesh)) outNames.add(meshKey(p.mesh.name)); });
-  if (groups.organs) groups.organs.visible = organNodes.length === 0;
+  /* the set is drawn solid while it is in the body — split or not. The transparent shell stands in
+     for it only when the whole layer has been taken out. */
+  if (groups.organs) groups.organs.visible = !state.out.has("organs");
   if (!organGhost) return;
-  organGhost.visible = organNodes.length > 0;
+  organGhost.visible = state.out.has("organs") && !state.organsOut;
   if (!organGhost.visible) return;
   organGhost.children.forEach(m => {
     if (m.userData.setMarker) { m.visible = false; return; }
@@ -2451,8 +2477,8 @@ function syncTree() {
       if (!ok) { state.nodeOut.delete(k); again = true; }
     });
   }
-  if (!state.out.has("organs")) state.nodeOut.clear();
-  state.organsOut = state.out.has("organs") && [...state.nodeOut].some(k => !isMeshKey(k));
+  /* a system is out on its own account: the set stays in the body, one node stands beside it */
+  state.organsOut = [...state.nodeOut].some(k => !isMeshKey(k));
   organParts.forEach(p => { if (!isMeshKey(meshKey(p.name))) p.mesh.visible = sexOn(p.sex); });
 }
 
@@ -2462,7 +2488,9 @@ function setOut(key, out) {
     const p = isMeshKey(key) ? partByKey(key) : null;
     let n = p ? p.node : NODE_BY_ID[key];
     while (n) { state.nodeOut.add(n.id); n = n.parent; }
-    if (!state.out.has("organs")) state.out.add("organs");
+    /* taking a system out of the body is not taking the whole set out of the body. The layer keeps
+       its own switch: only that switch parks the set beside the body, and only it shows the shell.
+       A system on its own becomes a node and everything else stays where it is. */
     state.treeOpen = true;
     if (p) state.openGroups.add(p.node.id);
   } else {
@@ -3385,14 +3413,14 @@ function layout() {
   const width = bodyBox.getSize(new THREE.Vector3()).x;
   const graph = state.organsOut;
 
-  // the organs set must be out before it can be split
-  if (graph && !state.out.has("organs")) state.out.add("organs");
+  // a split set stays in the body: the split system is a node, the rest is drawn where it belongs
+
 
   // every layer that has been taken out takes a slot beside the body; the body itself never moves
   // and never loses a layer that is still collapsed
   const outList = LAYERS.filter(l => !l.graphOnly && state.out.has(l.id));
   const bodyOut = outList.filter(l => l.id !== "organs");
-  const organsOut = state.out.has("organs");
+  const organsOut = state.out.has("organs") && !state.organsOut;   // the whole set parked, not a system split
 
   // the body layers take turns left and right of the body, each one clear of the last and all on
   // one horizontal level: the body stays at the centre, marked by the faint copy of the skin
