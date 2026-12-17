@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T10:09:14Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T10:35:46Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T10:09:14Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T10:35:46Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -1659,24 +1659,39 @@ const ORGAN_PARTS_ALIAS = {
   colon: ["intestines"],          // ll/rl in this atlas are the limbs, not the bowel
   "cardio-vascular": ["heart-atrium", "heart-ventricle", "heart-valve", "heart-papillary"]
 };
-/* the body as one place: the middle of everything that is drawn, so a vaccine or a prognosis hangs
-   off the trunk and not off the floor */
-function bodyAnchor() {
-  const box = new THREE.Box3();
-  Object.values(groups || {}).forEach(g => { if (g && (g.visible || g.name === "organs")) box.expandByObject(g); });
-  return box.isEmpty() ? setCentre().clone() : box.getCenter(new THREE.Vector3());
+/* a mesh answers only if it is really on screen: every ancestor has to be visible, because a layer
+   taken out of the body hides its whole subtree and nothing under it may be pointed at */
+function meshOnScreen(m) {
+  let o = m;
+  while (o) {
+    if (o.visible === false) return false;
+    o = o.parent;
+  }
+  return true;
 }
 
+/* the body as one place: the middle of what is actually drawn. When nothing of the body is drawn
+   there is no place: a vaccine or a prognosis must not hang off a point that has no body behind it */
+function bodyAnchor() {
+  const box = new THREE.Box3();
+  Object.values(groups || {}).forEach(g => { if (g && g.visible) box.expandByObject(g); });
+  return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
+}
+
+/* the organ's own place, or nothing at all. A key whose meshes are in the atlas but hidden — the
+   organs layer is out, the body is off — has no place either: a link to where an organ would have
+   been is the line into nowhere the reader saw. */
 function organAnchor(key) {
   if (!key || key === "body") return null;
   const ids = ORGAN_PARTS_ALIAS[key];
   const hit = organParts.filter(p => {
     const id = p.node && (p.node.id || String(p.node));
-    return ids ? ids.indexOf(id) >= 0 : (id === key || String(id).indexOf(key + "-") === 0);
+    const named = ids ? ids.indexOf(id) >= 0 : (id === key || String(id).indexOf(key + "-") === 0);
+    return named && p.mesh && meshOnScreen(p.mesh);
   });
   if (!hit.length) return null;
   const box = new THREE.Box3();
-  hit.forEach(p => { if (p.mesh) box.expandByObject(p.mesh); });
+  hit.forEach(p => box.expandByObject(p.mesh));
   return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
 }
 
@@ -6020,15 +6035,13 @@ function paintKg() {
     if (useOrgan) {
       const seen = new Set();
       kgOrganPairs.forEach(({ k, organ }) => {
-        const sp = organLabel(organ);
         if (!shown(k)) return;
-        const p = organAnchor(organ) || (() => {
-          const obj = objectForSel(organ);
-          const v = new THREE.Vector3();
-          if (obj) obj.getWorldPosition(v);
-          else v.copy(bodyAnchor());
-          return v;
-        })();
+        /* the anchor is a place on a body that is on screen, or there is no line. Nothing falls back
+           to the middle of the scene: that fallback is what put a segment and a name in the dark. */
+        const anchor = organAnchor(organ);
+        const p = anchor || (organ === "body" ? bodyAnchor() : null);
+        if (!p) return;
+        const sp = anchor ? organLabel(organ) : null;   // the body is not an organ: it gets no name
         if (sp && !seen.has(organ)) {
           seen.add(organ);
           /* a body is 0.7 wide and its organs sit on the midline: names printed on the anchors pile up
