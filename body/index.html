@@ -1674,7 +1674,11 @@ function meshOnScreen(m) {
    there is no place: a vaccine or a prognosis must not hang off a point that has no body behind it */
 function bodyAnchor() {
   const box = new THREE.Box3();
-  Object.values(groups || {}).forEach(g => { if (g && g.visible) box.expandByObject(g); });
+  /* only what is IN the body: a layer standing on the ring is drawn, but it is not the body, and a
+     centre that includes it would drag every "body" link out towards the ring with it */
+  Object.values(groups || {}).forEach(g => {
+    if (g && g.visible && !state.out.has(g.name)) box.expandByObject(g);
+  });
   return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
 }
 
@@ -1683,6 +1687,10 @@ function bodyAnchor() {
    been is the line into nowhere the reader saw. */
 function organAnchor(key) {
   if (!key || key === "body") return null;
+  /* a layer that is out of the body stands beside it, whole: the organs are no longer in the trunk,
+     so a line to "the kidney" would cross the picture to a copy of the body on the ring. An organ
+     that is not inside the body has no place in it. */
+  if (state.out.has("organs") || state.out.has(key)) return null;
   const ids = ORGAN_PARTS_ALIAS[key];
   const hit = organParts.filter(p => {
     const id = p.node && (p.node.id || String(p.node));
