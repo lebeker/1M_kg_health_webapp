@@ -122,13 +122,22 @@ export const MODEL_FILES = [
 export function packModels(): { tag: string; sha: string } {
   const hash = createHash('sha256')
   const payload: Record<string, string> = {}
+  let raw = 0
+  let gz = 0
   for (const file of MODEL_FILES) {
     const bytes = readFileSync(join(MODEL_DIR, `${file}.glb`))
     hash.update(bytes)
-    payload[file] = gzipSync(bytes, { level: 9 }).toString('base64')
+    raw += bytes.length
+    const packed = gzipSync(bytes, { level: 9 })
+    gz += packed.length
+    payload[file] = packed.toString('base64')
   }
   const sha = hash.digest('hex').slice(0, 16)
-  const tag = `<script id="kg-models" type="application/json" data-sha="${sha}">${JSON.stringify(payload)}</script>`
+  /* what the page says to the reader has to be the truth about its own bytes: raw size, packed
+     size, and how many files — the question used to promise a 16.6 MB download that never happens */
+  const mb = (n: number) => (n / 1e6).toFixed(1)
+  const tag = `<script id="kg-models" type="application/json" data-sha="${sha}" ` +
+    `data-mb="${mb(raw)}" data-gz="${mb(gz)}" data-count="${MODEL_FILES.length}">${JSON.stringify(payload)}</script>`
   return { tag, sha }
 }
 

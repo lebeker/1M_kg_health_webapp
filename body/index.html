@@ -1059,6 +1059,15 @@ const ASSET_VERSION = "20261031r";   // bump when a model changes: Pages caches 
    the page itself under #kg-models. It is read on the first model that needs it — not here, where
    the element may still be further down the page and not parsed yet. */
 let glbPacked;
+/* what the page says about the body it carries, straight off the element: no parsing, no decode */
+function packedInfo() {
+  const el = document.getElementById("kg-models");
+  if (!el) return null;
+  const mb = el.getAttribute("data-mb"), gz = el.getAttribute("data-gz");
+  if (!mb) return null;
+  return { mb, gz, count: Number(el.getAttribute("data-count") || 0) };
+}
+
 function packedBody(file) {
   if (glbPacked === undefined) {
     glbPacked = null;
@@ -6254,7 +6263,9 @@ function set3dButton() {
     b.textContent = state.anatomy3d ? "3D layer · on" : "3D layer · off";
     b.title = state.anatomy3d
       ? "3D layer — the shell, the skeleton and the organs are on"
-      : "3D layer — show where organs and diagnoses live (" + megabytes(anatomyBytes(state.sex)) + ")";
+      : packedInfo()
+        ? "3D layer — the body is inside this page (" + packedInfo().mb + " MB of models, packed); nothing is downloaded"
+        : "3D layer — show where organs and diagnoses live (" + megabytes(anatomyBytes(state.sex)) + ")";
   }
   /* The hint tells the reader how to drive the camera, and it is the only thing it says: the
      layer-off/cost sentence belongs to #foot, which sits on the same bar. Printing the same
@@ -6271,13 +6282,19 @@ function askLayer3d(show) {
   const panel = document.getElementById("layerAsk");
   if (!panel) return;
   if (show) {
+    const packed = packedInfo();
     const bytes = anatomyBytes(state.sex);
-    document.getElementById("layerAskText").textContent =
-      "The shell, the skeleton and the organs — that is what shows where a node sits. " +
-      megabytes(bytes) + " of models, downloaded once" +
-      (state.sex === "female" ? ", for her body" : "") +
-      ". Nothing is downloaded until you say yes.";
-    document.getElementById("layerYes").textContent = "load " + megabytes(bytes);
+    document.getElementById("layerAskText").textContent = packed
+      /* the page carries the body: there is nothing to fetch, and naming a download here would be a
+         promise the click cannot keep */
+      ? "The shell, the skeleton and the organs — that is what shows where a node sits. This page " +
+        "already carries them: " + packed.mb + " MB of models packed to " + packed.gz + " MB inside " +
+        "the file, both bodies. Nothing is downloaded; it is unpacked here."
+      : "The shell, the skeleton and the organs — that is what shows where a node sits. " +
+        megabytes(bytes) + " of models, downloaded once" +
+        (state.sex === "female" ? ", for her body" : "") +
+        ". Nothing is downloaded until you say yes.";
+    document.getElementById("layerYes").textContent = packed ? "show the body" : "load " + megabytes(bytes);
   }
   panel.hidden = !show;
 }
