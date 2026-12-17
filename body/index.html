@@ -3437,7 +3437,11 @@ function layout() {
   // as they pile up instead of turning into one more model on the ring
   if (!bodyGhost) makeBodyGhost();
   if (bodyGhost) {
-    bodyGhost.visible = true;
+    /* the ghost is a shadow for a body that has nothing solid drawn in it. Whenever a layer sits in
+       the body, that layer IS the body: drawing the ghost as well puts a second copy of the same
+       skin at 34% on top of the first one. One body, never two. */
+    const solid = LAYERS.some(l => { const g = groups[l.id]; return g && g.visible && !state.out.has(l.id); });
+    bodyGhost.visible = !solid;
     bodyGhost.position.set(0, 0, 0);
     bodyGhost.scale.setScalar(1);        // the body is the same size as every layer in it
   }

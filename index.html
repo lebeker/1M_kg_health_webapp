@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T11:04:19Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T11:16:29Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T11:04:19Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T11:16:29Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -3437,7 +3437,11 @@ function layout() {
   // as they pile up instead of turning into one more model on the ring
   if (!bodyGhost) makeBodyGhost();
   if (bodyGhost) {
-    bodyGhost.visible = true;
+    /* the ghost is a shadow for a body that has nothing solid drawn in it. Whenever a layer sits in
+       the body, that layer IS the body: drawing the ghost as well puts a second copy of the same
+       skin at 34% on top of the first one. One body, never two. */
+    const solid = LAYERS.some(l => { const g = groups[l.id]; return g && g.visible && !state.out.has(l.id); });
+    bodyGhost.visible = !solid;
     bodyGhost.position.set(0, 0, 0);
     bodyGhost.scale.setScalar(1);        // the body is the same size as every layer in it
   }
