@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-17T10:44:47Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-17T11:04:19Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -694,7 +694,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-17T10:44:47Z">My health story</b>
+  <b class="only-main" title="built 2026-12-17T11:04:19Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -1670,27 +1670,11 @@ function meshOnScreen(m) {
   return true;
 }
 
-/* the body as one place: the middle of what is actually drawn. When nothing of the body is drawn
-   there is no place: a vaccine or a prognosis must not hang off a point that has no body behind it */
-function bodyAnchor() {
-  const box = new THREE.Box3();
-  /* only what is IN the body: a layer standing on the ring is drawn, but it is not the body, and a
-     centre that includes it would drag every "body" link out towards the ring with it */
-  Object.values(groups || {}).forEach(g => {
-    if (g && g.visible && !state.out.has(g.name)) box.expandByObject(g);
-  });
-  return box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
-}
-
 /* the organ's own place, or nothing at all. A key whose meshes are in the atlas but hidden — the
    organs layer is out, the body is off — has no place either: a link to where an organ would have
    been is the line into nowhere the reader saw. */
 function organAnchor(key) {
   if (!key || key === "body") return null;
-  /* a layer that is out of the body stands beside it, whole: the organs are no longer in the trunk,
-     so a line to "the kidney" would cross the picture to a copy of the body on the ring. An organ
-     that is not inside the body has no place in it. */
-  if (state.out.has("organs") || state.out.has(key)) return null;
   const ids = ORGAN_PARTS_ALIAS[key];
   const hit = organParts.filter(p => {
     const id = p.node && (p.node.id || String(p.node));
@@ -5971,16 +5955,10 @@ function buildKgNodes() {
     linked.add(String(to.n.id));
     kgOrganPairs.push({ k: to, organ: from.n.organ, via: from.n.id });
   });
-  /* a body fact that names no organ is still a fact about the body: a device, a vaccine, a
-     prognosis, an allergy. It hangs off the body itself, so nothing that belongs to the body is left
-     floating — and a document or a visit is not a body fact and gets no link at all. */
-  const BODY_KINDS = new Set(["observation", "condition", "medication", "procedure", "device", "allergy", "immunization", "prognosis"]);
-  kgNodes.forEach(k => {
-    const id = String(k.n.id);
-    if (linked.has(id) || !BODY_KINDS.has(k.n.kind)) return;
-    linked.add(id);
-    kgOrganPairs.push({ k, organ: "body" });
-  });
+  /* there is no "body" organ in kg.json. A device, a vaccine, a prognosis that names no organ gets
+     no organ link: the document did not say which organ, and a line to the middle of the figure is
+     an invention — the middle of a standing body is the hips, and thirteen such links read as a
+     cluster in the pelvis. A record without an organ stays a node on the map, unlinked. */
   const organGeo = new THREE.BufferGeometry();
   organGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(Math.max(1, kgOrganPairs.length) * 6), 3));
   kgOrganLines = new THREE.LineSegments(organGeo, new THREE.LineBasicMaterial({
@@ -6044,12 +6022,13 @@ function paintKg() {
       const seen = new Set();
       kgOrganPairs.forEach(({ k, organ }) => {
         if (!shown(k)) return;
-        /* the anchor is a place on a body that is on screen, or there is no line. Nothing falls back
-           to the middle of the scene: that fallback is what put a segment and a name in the dark. */
+        /* the anchor is the organ's own place, wherever the organ is drawn — inside the trunk, or
+           standing on the ring with its layer taken out. No organ mesh, no line: nothing falls back
+           to the middle of the scene. */
         const anchor = organAnchor(organ);
-        const p = anchor || (organ === "body" ? bodyAnchor() : null);
-        if (!p) return;
-        const sp = anchor ? organLabel(organ) : null;   // the body is not an organ: it gets no name
+        if (!anchor) return;
+        const p = anchor;
+        const sp = organLabel(organ);
         if (sp && !seen.has(organ)) {
           seen.add(organ);
           /* a body is 0.7 wide and its organs sit on the midline: names printed on the anchors pile up
