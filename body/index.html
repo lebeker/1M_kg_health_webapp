@@ -1849,7 +1849,9 @@ function layoutColumns() {
   /* the graph page owns its own column: the dashboard's "collapse records" must not drag the layer
      panel down to a 44px rail while the reader is looking at the atlas */
   const graphOpen = document.body.classList.contains("graph-open");
-  const leftW = (!graphOpen && COLLAPSE.left) ? rail : listW;
+  /* the graph page has its own collapse, on the layers panel's own button: a 28px rail, the same
+     thread the dashboard folds to. Folding only the rows left a 236px column standing empty. */
+  const leftW = graphOpen ? (state.collapsed ? 28 : listW) : (COLLAPSE.left ? rail : listW);
   const avail = Math.max(120, window.innerWidth - leftW - COLGAP * 2);
   let centreW, rightW;
   if (COLLAPSE.centre && COLLAPSE.right) {
@@ -3662,21 +3664,14 @@ document.querySelectorAll("#sex button").forEach(b => b.onclick = () => {
 /* SCRUM-77: the knobs are gone. A view of a document does not edit it — every value here comes
    from the file, and the only writer is the skill that owns it. */
 document.getElementById("collapse").onclick = e => {
-  /* on the graph page this button folds the list, not the panel: the layer panel is the only thing
-     on that screen, and folding it to a 28px strip left the reader with no way to get it back. */
-  if (document.body.classList.contains("graph-open")) {
-    const shut = !!state.layersOpen || !!state.edgesOpen;
-    state.layersOpen = !shut;
-    state.edgesOpen = !shut;
-    buildLegend();
-    e.currentTarget.textContent = shut ? "▶" : "◀";
-    e.currentTarget.title = shut ? "expand the list" : "collapse the list";
-    return;
-  }
+  /* collapse ALL of it, not just the rows: the panel folds to the 28px thread the dashboard uses,
+     the canvas takes the width back, and the same button in the thread opens it again. */
   state.collapsed = !state.collapsed;
   document.getElementById("leftCol").classList.toggle("collapsed", state.collapsed);
-  e.currentTarget.textContent = state.collapsed ? "▶" : "◀";
+  e.currentTarget.textContent = state.collapsed ? "\u25b6" : "\u25c0";
   e.currentTarget.title = state.collapsed ? "expand" : "collapse";
+  layoutColumns();
+  if (document.body.classList.contains("graph-open") && state.anatomy3d) layout();   // reframe the atlas to the wider canvas
 };
 addEventListener("keydown", e => {
   if (e.key === "Escape" && state.organsOut) { state.organsOut = false; layout(); buildLegend(); }
