@@ -9,6 +9,11 @@ dist-multi/
 .cache/
 skills/**/__pycache__/
 
+# Agent scratch: worktrees and fleet state belong to a run, not to the repo. The worktrees were
+# 7.1 GB of them and a `git add -A` would have tried to swallow the lot.
+.worktrees/
+.fleet/
+
 # --- Models -------------------------------------------------------------------
 # body/models is content, not build output: the sixteen models body/index.html loads are
 # tracked on purpose (docs/RELEASE.md §5). What a rebuild drops beside them is not.
