@@ -4670,23 +4670,27 @@ function renderPrediction(body, node, context) {
   if (params.window) rows.push(["window", Number(params.window.from || 0) + " \u2192 " + Number(params.window.to || 0) + " years after onset"]);
   if (params.excess != null) rows.push(["excess hazard", "\u00d7" + Number(params.excess).toFixed(2)]);
   /* the shape, with names and units: a bare `a 0.0004 b 0.000025 c 0.09` is a config dump, not an
-     explanation. And the level is not a free parameter — it is solved so the curve's own expectation
-     equals the published e0 of the group the reader is in. */
+     explanation. The level is not a free parameter: the table publishes two numbers for the group —
+     e0 and the years left at 65 — and the curve is fitted to both, because one anchor alone cannot
+     say how the deaths are spread across a life. */
   const grp = (onResult && onResult.group) || null;
+  const pair = g => "e0 " + Number(g.e0).toFixed(1) + (g.e65 != null ? " \u00b7 e65 " + Number(g.e65).toFixed(1) : "") + " years";
   if (grp) {
-    rows.push(["group", String(grp.region) + " \u00b7 " + String(grp.sex) +
-      " \u00b7 e0 " + Number(grp.e0).toFixed(1) + " years (2019 table, source below)"]);
+    rows.push(["group", String(grp.region) + " \u00b7 " + String(grp.sex) + " \u00b7 " + pair(grp) +
+      " (2019 table, source below)"]);
     rows.push(["default behind it", String(grp.region) === "world" ? "none \u2014 this IS the world row"
-      : "world \u00b7 " + String(grp.sex) + " \u00b7 e0 " + Number(grp.e0World).toFixed(1) +
-        " years" + (grp.fallback ? " \u2014 in use" : "")]);
+      : "world \u00b7 " + String(grp.sex) + " \u00b7 " + pair({ e0: grp.e0World, e65: grp.e65World }) +
+        (grp.fallback ? " \u2014 in use" : "")]);
   }
   if (params.b != null) rows.push(["Makeham constant, per year", String(params.b)]);
   if (params.c != null) rows.push(["Gompertz slope, per year of age", String(params.c)]);
   if (params.x0 != null) rows.push(["slope starts at age", String(params.x0)]);
   if (params.a != null) rows.push(["Makeham level", String(params.a) + " (declared)"]);
   if (grp && group && group.form === "background") {
-    rows.push(["level", "solved, not declared: one scalar on the hazard so the curve's mean is " +
-      Number(grp.e0).toFixed(1)]);
+    rows.push(["level", grp.e65 != null
+      ? "solved, not declared: two parameters fitted to the group's e0 " + Number(grp.e0).toFixed(1) +
+        " and its e65 " + Number(grp.e65).toFixed(1)
+      : "solved, not declared: one scalar on the hazard so the curve's mean is " + Number(grp.e0).toFixed(1)]);
   }
   rows.push(["anchor", String(node.anchor || (group && group.form === "multiplier" ? "onset" : "birth"))]);
   rows.push(["from", at || "\u2014"]);
@@ -4707,7 +4711,7 @@ function renderPrediction(body, node, context) {
        the papers that defined it, and the page says so in words instead of leaving a blank */
     body.appendChild(mk("div", "mno",
       "no diagnosis: this is not a claim about a condition, it is the trend of a group — this person's own row of the life-expectancy table (" +
-      ((onResult && onResult.group) ? String(onResult.group.region) + " \u00b7 " + String(onResult.group.sex) + " \u00b7 e0 " + Number(onResult.group.e0).toFixed(1) : "no row") +
+      ((onResult && onResult.group) ? String(onResult.group.region) + " \u00b7 " + String(onResult.group.sex) + " \u00b7 e0 " + Number(onResult.group.e0).toFixed(1) + (onResult.group.e65 != null ? " \u00b7 e65 " + Number(onResult.group.e65).toFixed(1) : "") : "no row") +
       "), with the level solved to match it. The world row stands behind it, so switching it off leaves a population trend rather than no mortality at all."));
   }
   kids.forEach(k => {

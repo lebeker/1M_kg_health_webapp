@@ -84,16 +84,16 @@
   /* The same, read from an age already reached: conditional survival. A person alive at 65 is not
      owed the years a newborn was. */
   function remaining(curve, fromAge) {
-    var at = null;
-    curve.forEach(function (p) {
-      if (p.age <= fromAge) at = p;
-    });
-    var s0 = at && at.s > 0 ? at.s : 1;
+    /* The grid is whole years, but a reader is never exactly on one: at 65.6 the old code dropped
+       the whole 65 bucket and lost a full year of life — 13.9 became 12.9 with no change in the
+       curve. Integrate from the whole year and take the fraction already lived off the end. */
+    var a0 = Math.floor(num(fromAge) === null ? 0 : num(fromAge));
+    var frac = (num(fromAge) === null ? 0 : num(fromAge)) - a0;
+    var s0 = 1;
+    curve.forEach(function (p) { if (p.age === a0) s0 = p.s > 0 ? p.s : 1; });
     var sum = 0;
-    curve.forEach(function (p) {
-      if (p.age >= fromAge) sum += p.s / s0;
-    });
-    return sum;
+    curve.forEach(function (p) { if (p.age >= a0) sum += p.s; });
+    return Math.max(0, sum / s0 - frac);
   }
 
   /* Every multiplier that is live on this date: a condition counts from the day the document says
@@ -149,35 +149,59 @@
     var leTable = (base.params && base.params.life_expectancy) || null;
     var sex = String(opts.sex || "male") === "female" ? "female" : "male";
     var region = String(opts.region || "world");
-    function e0of(r) {
-      if (!leTable) return leValue;
+    /* A row is either one number (life expectancy at birth, the older shape) or the pair the table
+       now publishes: e0 and e65. The pair is what makes the age profile right — see calibrate2. */
+    function rowOf(r) {
+      if (!leTable) return { e0: leValue, e65: null };
       var row = leTable[r] || leTable.world || null;
-      var v = row ? num(row[sex]) : null;
-      return v === null ? leValue : v;
+      var v = row ? row[sex] : null;
+      if (v && typeof v === "object") return { e0: num(v.e0), e65: num(v.e65) };
+      var one = num(v);
+      return { e0: one === null ? leValue : one, e65: null };
     }
-    var e0User = e0of(region);
-    var e0World = e0of("world");
+    var rowUser = rowOf(region);
+    var rowWorld = rowOf("world");
+    var e0User = rowUser.e0, e65User = rowUser.e65;
+    var e0World = rowWorld.e0, e65World = rowWorld.e65;
     var baseOff = !!disabled[String(base.id)];
 
-    /* Calibration: one scalar on the hazard so that the curve's own expectation equals the published
-       life expectancy of that group. Bisect on the log of the scale — monotone, bounded, and it
-       cannot land on a negative hazard. */
-    function calibrate(target) {
-      var lo = -4, hi = 6;
-      for (var i = 0; i < 60; i++) {
-        var mid = (lo + hi) / 2;
-        var k = Math.exp(mid);
-        var probe = survival(function (age) { return k * (g.a + g.b * Math.exp(g.c * (age - g.x0))); }, {});
-        /* more hazard means fewer years: when the probe lives longer than the table says, the scale
-           has to grow, so the search moves up, not down */
-        if (lifeExpectancy(probe) > target) lo = mid; else hi = mid;
-      }
-      return Math.exp((lo + hi) / 2);
+    /* Calibration. One scalar is not enough, and pretending otherwise is how this page came to
+       promise sixteen more years to a Ukrainian man of 65 while killing 44 % of his cohort before
+       they reached it: fitting e0 alone lets the constant hazard absorb the whole gap, which flattens
+       the curve. The table publishes e0 AND e65, so the same two-parameter family is fitted to both:
+       A is Makeham's constant (the flat part) and B the old-age scale. For each B, A is solved to hit
+       e0; then B is moved until the years left at 65 match the table. Two anchors, two unknowns. */
+    function levelCurve(A, B) {
+      return survival(function (age) { return A + B * Math.exp(g.c * (age - g.x0)); }, {});
     }
-    var scaleUser = calibrate(e0User);
-    var scaleWorld = calibrate(e0World);
+    function solveA(B, e0) {
+      var lo = 1e-9, hi = 2;
+      for (var i = 0; i < 80; i++) {
+        var mid = Math.sqrt(lo * hi);
+        if (lifeExpectancy(levelCurve(mid, B)) > e0) lo = mid; else hi = mid;
+      }
+      return Math.sqrt(lo * hi);
+    }
+    function calibrate2(e0, e65) {
+      /* a document that publishes only e0 keeps the old single-anchor fit */
+      if (num(e65) === null) {
+        var k = solveA(g.b, e0);
+        return { single: true, k: k, A: 0, B: 0 };
+      }
+      var lo = 1e-6, hi = 0.5;
+      for (var i = 0; i < 70; i++) {
+        var mid = Math.sqrt(lo * hi);
+        var A = solveA(mid, e0);
+        /* a steeper old age leaves fewer years at 65: when it still leaves too many, B must grow */
+        if (remaining(levelCurve(A, mid), 65) > e65) lo = mid; else hi = mid;
+      }
+      var B = Math.sqrt(lo * hi);
+      return { single: false, k: null, A: solveA(B, e0), B: B };
+    }
+    var calUser = calibrate2(e0User, e65User);
+    var calWorld = calibrate2(e0World, e65World);
     /* the curve the panel draws: the person's own group, or the general trend when they switch it off */
-    var scale = baseOff ? scaleWorld : scaleUser;
+    var cal = baseOff ? calWorld : calUser;
 
     /* Each strategy is a factor on the hazard. Disabled strategies are skipped, never deleted: the
        recomputation is the app's own view state and writes nothing to the document. */
@@ -251,10 +275,12 @@
       anchorAge = num(opts.onsetAge);
     }
 
-    function hazardWith(list, k) {
-      var s = k == null ? scale : k;
+    function hazardWith(list, which) {
+      var c = which || cal;
       return function (age) {
-        var h = s * (g.a + g.b * Math.exp(g.c * (age - g.x0)));
+        var h = c.single
+          ? c.k * (g.a + g.b * Math.exp(g.c * (age - g.x0)))
+          : c.A + c.B * Math.exp(g.c * (age - g.x0));
         list.forEach(function (m) {
           if (m.form !== "multiplier") return;
           if (age < m.fromAge) return;
@@ -267,8 +293,8 @@
     /* One curve builder for every question the page asks: the hazard carries the ratios, and the
        mixtures ride on top of it. A mixture that never reached the curve was priced but not counted,
        which is how the colorectal row could claim +0.1 year for something that costs life. */
-    function curveFor(list, k) {
-      var c = survival(hazardWith(list, k), {});
+    function curveFor(list, which) {
+      var c = survival(hazardWith(list, which), {});
       list.forEach(function (m) { if (m.form === "mixture") c = withinWindow(m, c, asOf, opts); });
       return c;
     }
@@ -296,7 +322,7 @@
            general trend instead of theirs. Never zero, never a dead knob. */
         /* priced the same way the row is printed whatever the switch says: his group against the
            trend behind it, from birth — a claim's price must not collapse to zero when it is off */
-        delta = lifeExpectancy(curveFor(live, scaleUser)) - lifeExpectancy(curveFor(live, scaleWorld));
+        delta = lifeExpectancy(curveFor(live, calUser)) - lifeExpectancy(curveFor(live, calWorld));
       } else {
         var withoutList = live.filter(function (m) { return String(m.id) !== self; });
         var withList = withoutList.concat([s]);
@@ -332,8 +358,8 @@
       maxAge: MAX_AGE,
       groups: groups,
       /* which group the applied curve was calibrated to, and the default it falls back to */
-      group: { region: region, sex: sex, e0: e0User, e0World: e0World, fallback: baseOff,
-               rows: leTable },
+      group: { region: region, sex: sex, e0: e0User, e65: e65User, e0World: e0World, e65World: e65World,
+               fallback: baseOff, rows: leTable },
       strategies: strategies.length,
       live: live.length,
       age: num(opts.age)

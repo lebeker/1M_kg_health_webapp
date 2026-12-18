@@ -1743,22 +1743,40 @@
         "c": 0.09,
         "x0": 30,
         "life_expectancy": {
-          "world": {
-            "male": 70.8,
-            "female": 75.9
+         "world": {
+          "male": {
+           "e0": 70.0553,
+           "e65": 15.949
           },
-          "UA": {
-            "male": 67.1,
-            "female": 76.8
-          },
-          "US": {
-            "male": 76.3,
-            "female": 81.4
+          "female": {
+           "e0": 75.2444,
+           "e65": 18.7955
           }
+         },
+         "UA": {
+          "male": {
+           "e0": 68.8662,
+           "e65": 13.929
+          },
+          "female": {
+           "e0": 78.7304,
+           "e65": 18.4421
+          }
+         },
+         "US": {
+          "male": {
+           "e0": 76.4542,
+           "e65": 18.3355
+          },
+          "female": {
+           "e0": 81.4688,
+           "e65": 20.9061
+          }
+         }
         }
       },
       "source": "doc-2019-who-le",
-      "note": "the applied curve is the person's own group from the life-expectancy table: UA · male · e0 67.1 (UN World Population Prospects 2019). The world row (70.8, WHO GHO 2019) is the general trend the page falls back to when this prediction is switched off. The shape is Gompertz–Makeham; its level is calibrated so the curve's own expectation equals the group's e0."
+      "note": "the applied curve is the person's own group from the life-expectancy table: UA · male · e0 68.87 and e65 13.93 (UN World Population Prospects 2024, 2019 estimates, medium variant). The world row (e0 70.06 · e65 15.95) is the general trend the page falls back to when this prediction is switched off. The shape is Gompertz–Makeham and it is fitted to BOTH numbers — e0 and the years left at 65 — because one anchor alone cannot fix the age profile."
     },
     {
       "id": "prog-colorectal",
@@ -1858,9 +1876,9 @@
       "id": "doc-2019-who-le",
       "kind": "document",
       "when": "2019-01-01",
-      "label": "Life expectancy at birth, 2019 — WHO GHO · UN WPP · NCHS",
+      "label": "Life expectancy at birth and at 65, 2019 — UN WPP 2024",
       "origin": "self",
-      "note": "e0 at birth, 2019. World: male 70.8 · female 75.9 (WHO Global Health Observatory). Ukraine: male 67.1 · female 76.8 (UN World Population Prospects 2019, World Mortality data booklet). United States: male 76.3 · female 81.4 (NCHS 2019). Three statistical tables, not visits: they assert no fact about this patient."
+      "note": "e0 and e65, 2019, UN World Population Prospects 2024 (medium variant, 4 dp as published). World: e0 male 70.06 · female 75.24, e65 male 15.95 · female 18.80. Ukraine: e0 male 68.87 · female 78.73, e65 male 13.93 · female 18.44. United States: e0 male 76.45 · female 81.47, e65 male 18.34 · female 20.91. One release for all six rows, so a row is never compared against a different method; they assert no fact about this patient."
     }
   ],
   "edges": [
