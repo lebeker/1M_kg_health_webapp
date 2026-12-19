@@ -1,0 +1,16 @@
+{
+  "id": "us",
+  "name": "US Core patient summary",
+  "basis": "US Core / IPS-derived",
+  "order": ["problems","medications","allergies","vitals","results","procedures","immunizations","devices","social"],
+  "required": ["allergies","medications","problems","vitals","results"],
+  "date": "MM/DD/YYYY",
+  "units": "recorded+conventional",
+  "conventional": {
+    "glucose":       { "unit": "mmol/L", "to": "mg/dL", "factor": 18.0182 },
+    "cholesterol":   { "unit": "mmol/L", "to": "mg/dL", "factor": 38.67 },
+    "triglycerides": { "unit": "mmol/L", "to": "mg/dL", "factor": 88.57 },
+    "creatinine":    { "unit": "umol/L", "to": "mg/dL", "factor": 0.011312 },
+    "haemoglobin":   { "unit": "g/L",    "to": "g/dL",  "factor": 0.1 }
+  }
+}

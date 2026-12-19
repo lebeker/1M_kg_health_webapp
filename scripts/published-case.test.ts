@@ -128,10 +128,13 @@ describe('every relative URL the published page carries resolves from the reposi
     expect(existsSync(join(ROOT, ASSET_ROOT))).toBe(true)
   })
 
-  test('the fourteen scripts and the model path all exist where the site serves them', () => {
+  test('the scripts the template names, and the model path, all exist where the site serves them', () => {
     for (const html of both) {
       const relative = references(html)
-      expect(relative.length).toBe(14)
+      /* the count is the template's, not a number typed here: the card added a fifteenth module
+         and a literal 14 turned a new script into a red test instead of a check */
+      expect(relative).toEqual(references(template))
+      expect(relative).toContain('lib/card-view.js')
       for (const url of relative) expect(existsSync(join(ROOT, ASSET_ROOT, url))).toBe(true)
       // the models are loaded by the page's own loader from a path it builds, not from an
       // attribute: `models/${file}.glb`, which the <base> resolves exactly like the script tags
