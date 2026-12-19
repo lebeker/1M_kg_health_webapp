@@ -68,20 +68,31 @@ describe('the published case page is built from the template and the document', 
     expect(ROOT_PAGE).toBe(join(ROOT, 'index.html'))
   })
 
-  test('the only difference from dist/demo.html is the one <base> its address needs', () => {
+  test('the only difference from dist/demo.html is the one <base> and the source prefix', () => {
     // a hand-edited page fails here instead of drifting from the template and the case document.
-    // The stamp is compared out: the two files were built minutes apart, and the base is the whole
-    // of the difference the address makes.
+    // The stamp is compared out: the two files were built minutes apart. ISSUE_3 adds the second
+    // deliberate difference — the published address resolves `../sources/…` from its `body/` base,
+    // where the demo ships `sources/…` beside itself.
     for (const html of both) {
-      expect(unstamped(html.replace(BASE, ''))).toBe(unstamped(buildDemo(template, doc)))
+      expect(unstamped(html.replace(BASE, '').split('../sources/').join('sources/')))
+        .toBe(unstamped(buildDemo(template, doc)))
       expect(html.split(BASE).length - 1).toBe(1)
     }
   })
 
   test('the payload is the case document, and the artifact carries the same bytes', () => {
     for (const html of both) {
-      expect(JSON.parse(payload(html))).toEqual(doc)
-      expect(payload(html)).toBe(payload(readFileSync(ARTIFACT, 'utf8')))
+      // the published copy rewrites only the local source paths, and only to `../sources/…`
+      const shipped = JSON.parse(payload(html)) as { nodes: Array<Record<string, any>> }
+      const expected = JSON.parse(JSON.stringify(doc)) as { nodes: Array<Record<string, any>> }
+      for (const node of expected.nodes) {
+        for (const key of ['link', 'scan']) {
+          if (typeof node[key] === 'string' && node[key].startsWith('sources/')) node[key] = '../' + node[key]
+        }
+      }
+      expect(shipped).toEqual(expected)
+      const demo = JSON.parse(payload(readFileSync(ARTIFACT, 'utf8'))) as { nodes: Array<Record<string, any>> }
+      expect(demo).toEqual(doc)
       // the document itself is what makes a page: a placeholder is what the template starts with
       expect(payload(html)).not.toBe('__KG_GRAPH__')
     }
@@ -108,7 +119,14 @@ describe('the root page is the case, not the viewer entry document', () => {
     // own reader carries the placeholder string as the thing it refuses to draw, so the element
     // is what gets compared, not the whole file
     expect(payload(root)).not.toBe('__KG_GRAPH__')
-    expect(JSON.parse(payload(root))).toEqual(doc)
+    const shipped = JSON.parse(payload(root)) as { nodes: Array<Record<string, any>> }
+    const expected = JSON.parse(JSON.stringify(doc)) as { nodes: Array<Record<string, any>> }
+    for (const node of expected.nodes) {
+      for (const key of ['link', 'scan']) {
+        if (typeof node[key] === 'string' && node[key].startsWith('sources/')) node[key] = '../' + node[key]
+      }
+    }
+    expect(shipped).toEqual(expected)
     expect(root).toContain('id="stage"')
   })
 

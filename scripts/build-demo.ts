@@ -25,6 +25,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symli
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { validateKg } from './lib/kg-contract'
+import { inventory, expectedBytes } from './make-sources'
 
 export const ROOT = resolve(import.meta.dirname, '..')
 export const TEMPLATE = join(ROOT, 'body', 'index.html')
@@ -38,6 +39,11 @@ export const ARTIFACT = join(OUT, 'demo.html')
 export const ASSETS: Array<{ from: string; to: string; link?: string }> = [
   { from: join(ROOT, 'body', 'lib'), to: join(OUT, 'lib') },
   { from: join(ROOT, 'body', 'models'), to: join(OUT, 'models'), link: join('..', 'body', 'models') },
+  /* ISSUE_3: the case's own paper trail. Twenty-one references, eighteen files, and not one of
+     them existed — every "open the source" in the demo was a dead end. The fixtures are authored
+     by `scripts/make-sources.ts` and copied here unchanged, so a `file://` reader gets the same
+     document an HTTP reader does. */
+  { from: join(ROOT, 'sources'), to: join(OUT, 'sources') },
 ]
 export const PLACEHOLDER = '__KG_GRAPH__'
 /**
@@ -168,6 +174,34 @@ export function packModels(): { tag: string; sha: string } {
   return { tag, sha }
 }
 
+/**
+ * What `--check` owes a reader about the paper trail, computed without repairing anything: for
+ * every local reference in the case, the file the demo ships must exist, be non-empty, carry the
+ * suffix its path promises, and be byte-identical to the fixture it was copied from. A reference
+ * outside `sources/` (an external URL) is not this check's business and is reported separately by
+ * the manifest tests.
+ */
+export function checkSources(
+  doc: { nodes: Array<Record<string, any>> },
+  dir = join(OUT, 'sources'),
+): Array<{ path: string; ids: string[]; why: string }> {
+  const out: Array<{ path: string; ids: string[]; why: string }> = []
+  for (const ref of inventory(doc.nodes)) {
+    const name = ref.path.replace(/^sources\//, '')
+    const shipped = join(dir, name)
+    if (!existsSync(shipped)) { out.push({ ...ref, why: 'missing' }); continue }
+    const bytes = readFileSync(shipped)
+    if (bytes.length === 0) { out.push({ ...ref, why: 'empty' }); continue }
+    const expected = ref.path.endsWith('.pdf') ? '%PDF' : ref.path.endsWith('.txt') ? '' : null
+    if (expected === null) { out.push({ ...ref, why: 'not a document type the demo ships' }); continue }
+    if (expected && bytes.subarray(0, 4).toString('latin1') !== expected) { out.push({ ...ref, why: 'not a PDF' }); continue }
+    let fixture: Buffer
+    try { fixture = expectedBytes(ref.path) } catch { out.push({ ...ref, why: 'no fixture to compare with' }); continue }
+    if (!bytes.equals(fixture)) out.push({ ...ref, why: 'differs from its fixture' })
+  }
+  return out
+}
+
 /** Put the page's assets where the page looks for them, replacing whatever an earlier build left. */
 export function installAssets(out = OUT): void {
   mkdirSync(out, { recursive: true })
@@ -224,7 +258,16 @@ function main(argv: string[]): number {
       console.error('dist/demo.html carries an older body — run `bun run build:demo`')
       return 1
     }
-    console.log(`dist/demo.html is current (${byteSize(built)} bytes)`)
+    /* ISSUE_3: the HTML being current says nothing about the documents it links to. Every local
+       reference is checked against the copy it shipped with — present, non-empty, right suffix,
+       byte-identical to its fixture — and a failure names the records that point at it. */
+    const sources = checkSources(doc as { nodes: Array<Record<string, any>> })
+    if (sources.length) {
+      console.error(`dist/sources is missing or stale for ${sources.length} reference(s):`)
+      for (const s of sources) console.error(`  ${s.path} <- ${s.ids.join(', ')} (${s.why})`)
+      return 1
+    }
+    console.log(`dist/demo.html is current (${byteSize(built)} bytes); ${inventory((doc as any).nodes).length} source(s) resolve`)
     return 0
   }
 

@@ -1,0 +1,7 @@
+ILLUSTRATIVE DEMO RECORD. Synthetic, invented for this case. Not a real medical document.
+
+Patient's own note, 16 Oct 2024
+Date: 2024-10-16
+Document type: document
+
+No real patient, no real clinician, no real institution. Values match the demo case only.

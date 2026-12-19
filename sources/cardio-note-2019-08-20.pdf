@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 733 >>
+stream
+BT
+/F1 11 Tf
+1 0 0 1 56 786 Tm
+(ILLUSTRATIVE DEMO RECORD. Synthetic, invented for this case. Not a real medical document.) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(Cardiology note -- City Heart Centre, 20 Aug 2019) Tj
+0 -15 Td
+(Date: 2019-08-20) Tj
+0 -15 Td
+(Document type: document) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(Recorded values) Tj
+0 -15 Td
+(  Total cholesterol: 5.2 mmol/L \(reference 0-5\)) Tj
+0 -15 Td
+(  LDL cholesterol: 3.2 mmol/L \(reference 0-3\)) Tj
+0 -15 Td
+(  HDL cholesterol: 1.05 mmol/L \(reference 1-1.5\)) Tj
+0 -15 Td
+(  Triglycerides: 2.1 mmol/L \(reference 0.4-1.7\)) Tj
+0 -15 Td
+(  Creatinine: 92 umol/L) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(No real patient, no real clinician, no real institution. Values match the demo case only.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001025 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1095
+%%EOF

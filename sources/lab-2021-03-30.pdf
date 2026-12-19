@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 583 >>
+stream
+BT
+/F1 11 Tf
+1 0 0 1 56 786 Tm
+(ILLUSTRATIVE DEMO RECORD. Synthetic, invented for this case. Not a real medical document.) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(HbA1c and chemistry -- City Lab, 30 Mar 2021) Tj
+0 -15 Td
+(Date: 2021-03-30) Tj
+0 -15 Td
+(Document type: document) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(Recorded values) Tj
+0 -15 Td
+(  HbA1c: 7 %) Tj
+0 -15 Td
+(  Fasting glucose: 8.4 mmol/L) Tj
+0 -15 Td
+(  Creatinine: 95 umol/L) Tj
+0 -15 Td
+(  eGFR: 84 mL/min/1.73m2) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(No real patient, no real clinician, no real institution. Values match the demo case only.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000875 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+945
+%%EOF

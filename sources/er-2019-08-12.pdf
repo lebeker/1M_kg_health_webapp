@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 642 >>
+stream
+BT
+/F1 11 Tf
+1 0 0 1 56 786 Tm
+(ILLUSTRATIVE DEMO RECORD. Synthetic, invented for this case. Not a real medical document.) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(Emergency discharge -- City Hospital, 12 Aug 2019) Tj
+0 -15 Td
+(Date: 2019-08-12) Tj
+0 -15 Td
+(Document type: document) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(Recorded values) Tj
+0 -15 Td
+(  Troponin T: 9 ng/L) Tj
+0 -15 Td
+(  Systolic: 152 mm[Hg] \(reference 90-120\)) Tj
+0 -15 Td
+(  Diastolic: 96 mm[Hg] \(reference 60-80\)) Tj
+0 -15 Td
+(  Pulse: 88 /min \(reference 60-100\)) Tj
+0 -15 Td
+() Tj
+0 -15 Td
+(No real patient, no real clinician, no real institution. Values match the demo case only.) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000934 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1004
+%%EOF

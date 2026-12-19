@@ -60,8 +60,26 @@ const byteSize = (text: string): number => Buffer.byteLength(text, 'utf8')
  * Throws on a template that carries the anchor twice or not at all — a `<base>` in the wrong place
  * is a page whose scripts all 404, and that should fail here rather than on a reader's screen.
  */
+/**
+ * ISSUE_3: the published page's `<base>` is `body/`, so a link the document writes as
+ * `sources/…pdf` would look for `body/sources/…` — a directory the template must not carry (no
+ * file under `body/` may name one use case). The fixtures live at the site root, one step above
+ * that base, so the published copy of the document points `../sources/…`; the demo artifact keeps
+ * the plain path and ships `dist/sources`. One document, two addresses, both resolvable.
+ */
+export function withPublishedLinks(doc: unknown): unknown {
+  const copy = JSON.parse(JSON.stringify(doc)) as { nodes?: Array<Record<string, any>> }
+  for (const node of copy.nodes || []) {
+    for (const key of ['link', 'scan']) {
+      const value = node[key]
+      if (typeof value === 'string' && value.startsWith('sources/')) node[key] = '../' + value
+    }
+  }
+  return copy
+}
+
 export function publishCase(template: string, doc: unknown): string {
-  const built = buildDemo(template, doc)
+  const built = buildDemo(template, withPublishedLinks(doc))
   const found = built.split(HEAD_ANCHOR).length - 1
   if (found !== 1) throw new Error(`body/index.html must carry exactly one ${HEAD_ANCHOR}, found ${found}`)
   return built.replace(HEAD_ANCHOR, `${HEAD_ANCHOR}${BASE}`)
