@@ -568,6 +568,7 @@
         thenForecast = {
           available: true,
           years: prog.years,
+          yearsAllOn: prog.yearsAllOn,
           records: prog.strategies,
           drivers: prog.groups.map(function (g) {
             return { track: g.id, label: g.label, date: g.from, delta: g.delta };
@@ -587,7 +588,7 @@
           byId: byId
         });
         nowForecast = past && progNow && progNow.available
-          ? { available: true, years: progNow.years, records: progNow.strategies,
+          ? { available: true, years: progNow.years, yearsAllOn: progNow.yearsAllOn, records: progNow.strategies,
               drivers: progNow.groups.map(function (g) { return { track: g.id, label: g.label, date: g.from, delta: g.delta }; }),
               curve: progNow.curve, maxAge: progNow.maxAge, groups: progNow.groups, age: progNow.age }
           : thenForecast;

@@ -36,14 +36,31 @@ without it.
 
 | date | number | why |
 |---|---|---|
-| 2006-04-18 | **74.00** | the table's male baseline; no condition exists yet |
-| 2012-03-14 | **72.97** | hypertension lands |
-| 2016-09-20 | **72.33** | hyperlipidaemia lands |
-| 2021-04-08 | **70.69** | type 2 diabetes lands |
-| 2026-12-02 | **70.69** | nothing new since 2021 |
-| 2026-12-02, all strategies off | **74.00** | every row removed returns the page to its baseline |
+| 2006-04-18 | **73.59** | the group's curve, no condition yet |
+| 2012-03-14 | **73.64** | hypertension lands and ages with the reader |
+| 2016-09-20 | **74.20** | hyperlipidaemia lands |
+| 2021-04-08 | **73.79** | type 2 diabetes lands |
+| 2026-12-19 | **74.46** | the reader's today |
+| 2026-12-19, every strategy off | **80.95** | the group's curve alone, nothing declared on top |
 
-Each switch moves the number: type 2 diabetes off → 70.7 → 72.3 in the built page.
+Each switch moves the number: type 2 diabetes off → 74.5 → 75.7 in the built page.
+
+## what a row's number means
+
+A row is the **effect when included**: the same page at the same date, same age, same switches,
+with that strategy on, minus the same page with it off. Nothing else changes between the two
+scenarios, and the difference is computed inside the engine, so the row and the headline are one
+measurement rather than two that are supposed to agree.
+
+ISSUE_1 was that they were two: the row was priced from birth (`lifeExpectancy`) while the headline
+was conditional on the age already reached, so a strategy with a **negative** row could still
+**lower** the estimate when switched off — the screen taught the reader the wrong direction. The
+colorectal surveillance now reads **+0.3**: switching it off takes the page from 74.5 to 74.2, and
+that is the reversal the report asked to preserve, not a sign to be forced.
+
+The footer is the same rule at scenario scale: what the switches withhold is *the page with them
+all on, minus the page as it stands*. It is never the sum of the rows — the factors interact, and
+one of them pays back more than it costs, so a sum is a number no scenario produces.
 
 ## two defects this cost, both worth remembering
 

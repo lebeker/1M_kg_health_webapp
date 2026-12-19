@@ -308,6 +308,11 @@
       return a === null ? lifeExpectancy(c) : a + remaining(c, a);
     }
     var years = yearsOf(curve);
+    /* The same page with every strategy on: the only honest way to say what the switches are
+       withholding. The list footer used to add the marginal effects, which is arithmetic that has
+       no answer when the factors interact. */
+    var allOn = live.concat(skipped).concat(pending).filter(function (m) { return m !== base; });
+    var yearsAllOn = yearsOf(curveFor(live.length === allOn.length ? live : allOn));
 
     /* What each strategy is worth, measured the only honest way: the same page with it and without
        it. The difference is the same quantity in every state — on, off, or not started yet — so a
@@ -320,15 +325,17 @@
       if (s === base) {
         /* what the person's own group is worth against the world row: the same page with the
            general trend instead of theirs. Never zero, never a dead knob. */
-        /* priced the same way the row is printed whatever the switch says: his group against the
-           trend behind it, from birth — a claim's price must not collapse to zero when it is off */
-        delta = lifeExpectancy(curveFor(live, calUser)) - lifeExpectancy(curveFor(live, calWorld));
+        delta = yearsOf(curveFor(live, calUser)) - yearsOf(curveFor(live, calWorld));
       } else {
+        /* ISSUE_1: the row's effect is the on/off difference of **the same number the headline
+           prints** — the age at the date being read, with every other switch as it is. Before this,
+           the row was priced from birth while the headline was conditional on the age reached, so
+           the two disagreed and a factor with a negative row could still lower the forecast when
+           switched off. One measure, one scenario, one sign. */
+        var inLive = live.indexOf(s) >= 0;
         var withoutList = live.filter(function (m) { return String(m.id) !== self; });
-        var withList = withoutList.concat([s]);
-        /* what the claim does to the curve over a whole life — the same measure in the list and on
-           the page, and the same in every switch position */
-        delta = lifeExpectancy(curveFor(withList)) - lifeExpectancy(curveFor(withoutList));
+        var withList = inLive ? live : withoutList.concat([s]);
+        delta = yearsOf(curveFor(withList)) - yearsOf(curveFor(withoutList));
       }
       groups.push({
         id: self,
@@ -354,6 +361,7 @@
     return {
       available: true,
       years: years,
+      yearsAllOn: yearsAllOn,
       curve: curve,
       maxAge: MAX_AGE,
       groups: groups,

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-19T21:20:23Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-19T21:39:39Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -731,7 +731,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-19T21:20:23Z">My health story</b>
+  <b class="only-main" title="built 2026-12-19T21:39:39Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -4641,14 +4641,17 @@ function renderPrediction(body, node, context) {
     delete onMap[String(node.id)];
     const prof = (TL_META && TL_META.profile) || {};
     const ageAt = BIRTH ? (Date.parse(readAt) - Date.parse(iso(BIRTH))) / (365.25 * 864e5) : null;
+    /* ISSUE_1: both scenarios are read at the age the reader is on, the same measure the row and
+       the panel use. With `age: null` this page priced a whole life from birth while the panel
+       priced the years left from 65, and the two numbers could not agree. */
     const on = Prognosis.evaluate(DOC_NODES, readAt, {
-      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: null, disabled: onMap, byId,
+      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: ageAt, disabled: onMap, byId,
       sex: state.sex || prof.sex, region: prof.region || "world"
     });
     const offMap = Object.assign({}, state.prognosisOff || {});
     offMap[String(node.id)] = true;
     const off = Prognosis.evaluate(DOC_NODES, readAt, {
-      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: null, disabled: offMap, byId,
+      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: ageAt, disabled: offMap, byId,
       sex: state.sex || prof.sex, region: prof.region || "world"
     });
     onResult = on;
@@ -4682,10 +4685,14 @@ function renderPrediction(body, node, context) {
   const eff = mk("div", "meffect");
   eff.appendChild(mk("b", "meffnum", effectText(delta)));
   eff.appendChild(mk("span", "meffunit", "yr"));
+  /* ISSUE_1: the effect is "when included", read at the same date and age as the headline, and
+     switching it off moves the estimate by exactly minus this number. The old note called it a
+     whole-life cost while the number beside it was priced from 65, so the two sentences described
+     different quantities. */
   eff.appendChild(mk("span", "meffnote", delta == null ? "the page cannot price this one"
-    : "what this prediction costs the curve over a whole life \u00b7 off " +
+    : "effect when included, at " + (at || "this date") + " \u00b7 off " +
       (withoutYears != null ? withoutYears.toFixed(1) : "\u2014") + " \u00b7 on " +
-      (withYears != null ? withYears.toFixed(1) : "\u2014") + 
+      (withYears != null ? withYears.toFixed(1) : "\u2014") +
       ((state.prognosisOff || {})[String(node.id)] ? " \u00b7 currently switched off" : "")));
   body.appendChild(eff);
 
@@ -5601,6 +5608,11 @@ function predictionList(panel, f) {
     row.appendChild(main);
 
     const eff = mk("b", "rpleff" + (st.disabled || st.future ? " off" : ""), effectText(g.delta));
+    /* the number is the effect of having it on: switching it off moves the estimate by minus it */
+    eff.title = st.future
+      ? "not active on this date: it changes the estimate only from " + (st.date || "its start")
+      : "effect when included: switching it off moves the estimate by " +
+        (g.delta >= 0 ? "\u2212" : "+") + Math.abs(g.delta).toFixed(1) + " yr";
     row.appendChild(eff);
     row.appendChild(mk("span", "rplunit", "yr"));
 
@@ -5650,11 +5662,20 @@ function predictionList(panel, f) {
 
   const off = groups.filter(g => g.disabled);
   const note = mk("p", "rpnote moves");
-  const lost = off.reduce((a, g) => a + (g.disabled ? -g.delta : 0), 0);
+  /* ISSUE_1: what the switches withhold is the difference between two complete scenarios — this
+     page with everything on, and this page as it stands. Adding the marginal effects gave a
+     number that no scenario produces: the factors interact, and one of them can pay back more
+     than it costs, so the sum was not the withheld years and its sign could point the wrong way. */
+  const then = (f && f.then) || {};
+  const lost = typeof then.yearsAllOn === "number" && typeof then.years === "number"
+    ? then.yearsAllOn - then.years
+    : null;
   note.textContent = off.length
     ? off.length + " of " + groups.length + " off \u00b7 " +
-      (Math.abs(lost) < 0.05 ? "no years withheld" : Math.abs(lost).toFixed(1) + " yr " + (lost > 0 ? "put back" : "withheld")) +
-      " \u00b7 the number above is computed from the ones that are on"
+      (lost == null ? "the number above is computed from the ones that are on"
+        : Math.abs(lost) < 0.05 ? "no years withheld"
+        : Math.abs(lost).toFixed(1) + " yr " + (lost > 0 ? "withheld" : "put back")) +
+      " \u00b7 measured as the whole page with them all on, less this one"
     : "each row is what the page measures without it \u00b7 switching one off recomputes the number and the curve, and writes nothing";
   wrap.appendChild(note);
   return wrap;
