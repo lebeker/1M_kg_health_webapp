@@ -88,10 +88,21 @@ it says something the name does not. A generator's commentary is never the decis
 
 A **generated** summary — the `today` row and an `annual:YYYY` marker — cannot judge: it counts the
 plan items and the events inside its period, and says in one line that nobody has said what held
-and what was dropped. It does not invent the two lists.
+and what was dropped. It does not invent the two lists, and `unassessed: true` is what the page
+reads so it prints *outcome not documented* instead of the two definitive negatives.
+
+**Advice is read from the edges, through the same traversal the right panel uses.** Since
+ISSUE_2 the summary carries an `advised` list built by `body/lib/advice.js` — the one function
+both views call — so the centre can no longer say "nothing was planned" beside a panel listing nine
+recommendations. Each row is one target with its latest advice inside the period and the date of
+the advice, plus the dated record that follows it (`after the advice`), the target's own record on
+the same day (`on the day of the advice`), records that only predate it (`not follow-up`), or
+`no later evidence recorded`. It never claims adherence, completion or failure: none of those is in
+the document. The period applies to the **advice date**, so an annual report keeps the year's
+advice even when the target is recorded in a later year.
 
 **A summary draws no links and no assignments.** That is the acceptance, not an omission: a summary
-reports; it does not prescribe. `summaryOf` returns only the six fields above, so a link cannot leak
+reports; it does not prescribe. `summaryOf` returns only the fields above, so a link cannot leak
 into it by accident.
 
 ## Linked items

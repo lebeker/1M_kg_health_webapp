@@ -357,12 +357,21 @@
   }
 
   /* A summary reports; it does not prescribe. A stored one carries its own four lists. A
-     generated one can only count what the document holds inside its period — it has no judgement
-     to show, and saying so is the honest empty state instead of a list somebody invented. */
+     generated one counts what the document holds inside its period — and, since ISSUE_2, it reads
+     advice the way the right panel does: through the document's `advised` edges, with the shared
+     traversal in `advice.js`. Counting only `prediction` and `decision` nodes let this screen say
+     "nothing was planned" beside a panel listing nine recommendations.
+
+     What it still may not do is judge. A recorded start after the advice is evidence that
+     something happened, never that the patient kept taking it; a record before the advice is a
+     prior result, not follow-up; the absence of a record is said as absence, not as failure. And
+     the two lists nobody filled — held and dropped — are marked `unassessed`, so the page cannot
+     print them as definitive negatives. */
   function summaryOf(row, node, context) {
     var ctx = context || {};
     var generated = !node || (row && row.stored === false);
-    var out = { generated: !!generated, period: "", planned: [], done: [], held: [], dropped: [], note: "" };
+    var out = { generated: !!generated, period: "", planned: [], done: [], held: [], dropped: [],
+                advised: [], unassessed: false, note: "" };
     if (!generated) {
       out.period = text(node.period) || (dateOf(node) ? "period ending " + dateOf(node) : "");
       out.planned = lines(node.plan != null ? node.plan : node.planned);
@@ -373,6 +382,9 @@
     }
     var span = spanOf(row, ctx.nodes, ctx.today);
     out.period = span.label;
+    /* Evidence stops at the earlier of the period's end and today: a report on 2024 cannot be
+       supported by a 2026 test, and today's summary cannot be supported by tomorrow's. */
+    var cutoff = span.to && (!ctx.today || span.to < ctx.today) ? span.to : text(ctx.today) || span.to;
     var inside = function (other) {
       var d = dateOf(other);
       return !!d && (!span.from || d >= span.from) && (!span.to || d <= span.to);
@@ -390,8 +402,74 @@
         if (!ctx.today || d <= ctx.today) out.done.push(labelOf(other) + " · " + d);
       }
     });
+    /* The advice, read through the same traversal the panel uses, with the period applied to the
+       advice date rather than to the target's. Kept as occurrences first, so a target advised in
+       2024 and again in 2026 keeps both years; the one-per-target view is the snapshot below. */
+    var advice = (root.KGAdvice && root.KGAdvice.occurrences(ctx.nodes, ctx.edges, ctx.byId,
+      { limit: cutoff, from: span.from, to: span.to })) || [];
+    var recordsFor = function (targetId) {
+      var out = [], seen = {};
+      (ctx.edges || []).forEach(function (edge) {
+        if (!edge) return;
+        var rel = text(edge.label);
+        if (rel === "advised" || rel === "recommended") return;
+        var a = text(edge.from), b = text(edge.to);
+        var otherId = a === targetId ? b : b === targetId ? a : "";
+        if (!otherId || seen[otherId]) return;
+        var other = ctx.byId && ctx.byId(otherId);
+        var d = dateOf(other);
+        if (!other || !d || !cutoff || d > cutoff) return;
+        seen[otherId] = true;
+        out.push({ id: otherId, label: labelOf(other), date: d });
+      });
+      out.sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : 0; });
+      return out;
+    };
+    /* One row per target: the latest advice inside the period. Each row carries the dated record
+       that follows the advice if there is one, says "prior" when the only records predate it, and
+       says "no later evidence recorded" when there is none — never "not followed". */
+    (root.KGAdvice ? root.KGAdvice.latest(advice) : advice).forEach(function (hit) {
+      /* The target's own recorded date is the first piece of evidence there is: a drug advised on
+         8 April and started on the 15th is a start, and the summary may say so — once the cutoff
+         has reached the 15th and not before. */
+      var own = dateOf(hit.target);
+      /* an own date beyond the cutoff has not happened yet as far as this summary is concerned:
+         the 2021-04-15 start cannot be printed on a summary written on 2021-04-10 */
+      var ownKnown = own && (!cutoff || own <= cutoff) ? own : "";
+      var candidates = [];
+      if (ownKnown) candidates.push({ label: labelOf(hit.target), date: ownKnown });
+      recordsFor(hit.targetId).forEach(function (r) {
+        if (!candidates.some(function (c) { return c.date === r.date && c.label === r.label; })) candidates.push(r);
+      });
+      candidates.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : 0; });
+      var after = candidates.filter(function (c) { return c.date > hit.advisedOn; })[0] || null;
+      var before = candidates.filter(function (c) { return c.date < hit.advisedOn; })
+        .sort(function (x, y) { return x.date < y.date ? 1 : -1; })[0] || null;
+      var onRecord = ownKnown ? " · recorded " + ownKnown : "";
+      /* the honest states, in order: the target's own record follows the advice (a start, and only
+         that it happened); the target is recorded on the day of the advice; another record follows
+         it; the only records predate it (a prior result, never follow-up); nothing at all (absence,
+         never failure and never adherence) */
+      var evidence;
+      if (ownKnown && ownKnown > hit.advisedOn) evidence = "after the advice";
+      else if (ownKnown && ownKnown === hit.advisedOn) evidence = "on the day of the advice";
+      else if (after) evidence = "after the advice: " + after.label + " · " + after.date;
+      else if (before && before.label === labelOf(hit.target) && before.date === ownKnown) evidence = "recorded before the advice — not follow-up";
+      else if (before) evidence = "only earlier records: " + before.label + " · " + before.date + " — not follow-up";
+      else evidence = "no later evidence recorded";
+      out.advised.push({
+        id: hit.targetId,
+        label: labelOf(hit.target),
+        advisedOn: hit.advisedOn,
+        by: labelOf(hit.by),
+        evidence: evidence,
+        text: labelOf(hit.target) + " · advised " + hit.advisedOn + onRecord + " · " + evidence
+      });
+      out.planned.push("advised " + hit.advisedOn + ": " + labelOf(hit.target));
+    });
     out.planned.sort();
     out.done.sort();
+    out.unassessed = true;
     out.note = (ctx.nodes || []).length
       ? "computed from the document: nobody has said what held and what was dropped"
       : "nothing is recorded yet: there is no plan and nothing done to roll up";

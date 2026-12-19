@@ -400,23 +400,17 @@
     return at && at <= asOf ? "noted " + at : "advised";
   }
 
-  /* What the document itself says was advised, by a dated encounter, on or before `asOf`. */
+  /* What the document itself says was advised, by a dated encounter, on or before `asOf`.
+     The traversal is `advice.js`'s, not this file's: the centre summary reads the same edges, and
+     when the two had their own copies the same screen could list nine recommendations on the right
+     and "nothing was planned" in the centre (ISSUE_2). Only the shaping below is local. */
   function adviceAt(nodes, edges, asOf, byId) {
+    var hits = root.KGAdvice
+      ? root.KGAdvice.latest(root.KGAdvice.occurrences(nodes, edges, byId, { limit: asOf }))
+      : [];
     var byTarget = {};
-    (edges || []).forEach(function (edge) {
-      if (!edge) return;
-      var rel = String(edge.label || "");
-      if (rel !== "advised" && rel !== "recommended") return;
-      var from = byId(edge.from);
-      var to = byId(edge.to);
-      if (!from || !to) return;
-      var on = dateOf(from);
-      if (!on || on > asOf) return;
-      var id = String(to.id);
-      var current = byTarget[id];
-      if (!current || on > current.advisedOn) {
-        byTarget[id] = { id: id, advisedOn: on, by: from, node: to };
-      }
+    hits.forEach(function (hit) {
+      byTarget[hit.targetId] = { id: hit.targetId, advisedOn: hit.advisedOn, by: hit.by, node: hit.target };
     });
     var out = {};
     Object.keys(byTarget).forEach(function (id) {

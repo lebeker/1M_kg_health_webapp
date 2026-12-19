@@ -24,7 +24,8 @@ type Context = { nodes?: Node[]; edges?: Edge[]; byId?: (id: unknown) => Node | 
 
 type Marker = { name: string; value: number; unit: string; ref: [number | null, number | null] | null; reference: string; flag: string; from: string; out: boolean }
 type Assignment = { id: string; label: string; detail: string; date: string; tone: string; why: string; confirmed: boolean }
-type Summary = { generated: boolean; period: string; planned: string[]; done: string[]; held: string[]; dropped: string[]; note: string }
+type AdviceRow = { id: string; label: string; advisedOn: string; by: string; evidence: string; text: string }
+type Summary = { generated: boolean; period: string; planned: string[]; done: string[]; held: string[]; dropped: string[]; advised: AdviceRow[]; unassessed: boolean; note: string }
 type MainView = {
   viewOf: (row: Row | null, node: Node | null) => string
   markers: (node: Node | null) => Marker[]
@@ -48,6 +49,7 @@ type MainView = {
 }
 const sandbox: { MainView?: MainView } = {}
 vm.createContext(sandbox)
+vm.runInContext(read('body/lib/advice.js'), sandbox)
 vm.runInContext(read('body/lib/main-view.js'), sandbox)
 const MV = sandbox.MainView as MainView
 
@@ -379,8 +381,74 @@ describe('summary: a report, not a prescription', () => {
 
   test('a summary hands out no links and no assignments — there is no such field', () => {
     const s = MV.summaryOf(row(NODES[13]), byId('summ'), ctx())
-    expect(Object.keys(s).sort()).toEqual(['done', 'dropped', 'generated', 'held', 'note', 'period', 'planned'])
+    expect(Object.keys(s).sort()).toEqual(['advised', 'done', 'dropped', 'generated', 'held', 'note',
+      'period', 'planned', 'unassessed'])
     expect(MV.summaryOf(row(NODES[13]), byId('summ'), ctx()).planned.every((l) => typeof l === 'string')).toBe(true)
+  })
+
+  test('a stored summary is the author’s four lists: no advice, nothing marked unassessed', () => {
+    const s = MV.summaryOf(row(NODES[13]), byId('summ'), ctx())
+    expect(s.advised).toEqual([])
+    expect(s.unassessed).toBe(false)
+  })
+
+  test('a generated summary marks held and dropped unassessed instead of claiming they were empty', () => {
+    const s = MV.summaryOf({ id: 'today', kind: 'today', date: TODAY, title: 'today summary', note: '', stored: false }, null, ctx())
+    expect(s.unassessed).toBe(true)
+    expect(s.held).toEqual([])
+    expect(s.dropped).toEqual([])
+  })
+
+  /* ISSUE_2, at unit scale: advice lives in the document's edges, and a row is one target with
+     its latest advice — a repeat next year is a second occurrence, not a replacement. */
+  test('advice reaches the summary through the edges, one row per target, at its date', () => {
+    const nodes: Node[] = [
+      { id: 'visit-2024', kind: 'encounter', label: 'Visit 2024', when: { from: '2024-02-13' } },
+      { id: 'visit-2026', kind: 'encounter', label: 'Visit 2026', when: { from: '2026-11-19' } },
+      { id: 'drug-x', kind: 'medication', label: 'Drug X', when: { from: '2024-03-01' } }
+    ]
+    const edges: Edge[] = [
+      { from: 'visit-2024', to: 'drug-x', label: 'advised' },
+      { from: 'visit-2026', to: 'drug-x', label: 'advised' },
+      { from: 'visit-2026', to: 'drug-x', label: 'advised' }
+    ]
+    const local = (id: unknown) => nodes.find((n) => String(n.id) === String(id)) || null
+    const s = MV.summaryOf({ id: 'today', kind: 'today', date: TODAY, title: 'today summary', note: '', stored: false },
+      null, { nodes, edges, byId: local, today: TODAY })
+    expect(s.advised.length).toBe(1)
+    expect(s.advised[0].advisedOn).toBe('2026-11-19')
+    expect(s.advised[0].text).toContain('2024-03-01')
+    // the drug's own date predates the latest advice: a record before it, never follow-up
+    expect(s.advised[0].evidence).toContain('not follow-up')
+  })
+
+  test('a period applies to the advice date, so the 2024 report keeps the 2024 advice', () => {
+    const nodes: Node[] = [
+      { id: 'visit-2024', kind: 'encounter', label: 'Visit 2024', when: { from: '2024-02-13' } },
+      { id: 'visit-2026', kind: 'encounter', label: 'Visit 2026', when: { from: '2026-11-19' } },
+      { id: 'drug-x', kind: 'medication', label: 'Drug X', when: { from: '2024-03-01' } }
+    ]
+    const edges: Edge[] = [
+      { from: 'visit-2024', to: 'drug-x', label: 'advised' },
+      { from: 'visit-2026', to: 'drug-x', label: 'advised' }
+    ]
+    const local = (id: unknown) => nodes.find((n) => String(n.id) === String(id)) || null
+    const s = MV.summaryOf({ id: 'annual:2024', kind: 'summary', date: '2025-01-01', title: 'annual summary', note: '', stored: false },
+      null, { nodes, edges, byId: local, today: TODAY })
+    expect(s.advised.map((a) => a.advisedOn)).toEqual(['2024-02-13'])
+    expect(s.period).toBe('2024-01-01 – 2024-12-31')
+  })
+
+  test('an advice date after the cutoff is not yet known: the row is absent, not empty', () => {
+    const nodes: Node[] = [
+      { id: 'visit-late', kind: 'encounter', label: 'Visit late', when: { from: '2026-11-19' } },
+      { id: 'drug-x', kind: 'medication', label: 'Drug X', when: { from: '2026-12-01' } }
+    ]
+    const edges: Edge[] = [{ from: 'visit-late', to: 'drug-x', label: 'advised' }]
+    const local = (id: unknown) => nodes.find((n) => String(n.id) === String(id)) || null
+    const s = MV.summaryOf({ id: 'today', kind: 'today', date: '2026-11-01', title: 'today summary', note: '', stored: false },
+      null, { nodes, edges, byId: local, today: '2026-11-01' })
+    expect(s.advised).toEqual([])
   })
 })
 

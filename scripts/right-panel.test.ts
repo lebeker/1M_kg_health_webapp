@@ -55,6 +55,7 @@ type RightPanel = {
 
 const sandbox: { RightPanel?: RightPanel } = {}
 vm.createContext(sandbox)
+vm.runInContext(read('body/lib/advice.js'), sandbox)
 vm.runInContext(read('body/lib/right-panel.js'), sandbox)
 const RP = sandbox.RightPanel as RightPanel
 

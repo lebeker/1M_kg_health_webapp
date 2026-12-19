@@ -930,6 +930,7 @@
 <script src="lib/timeline-step.js"></script>
 <script src="lib/prognosis.js"></script>
 <script src="lib/state-list.js"></script>
+<script src="lib/advice.js"></script>
 <script src="lib/main-view.js"></script>
 <script src="lib/right-panel.js"></script>
 <script src="lib/profile-view.js"></script>
@@ -4801,11 +4802,26 @@ function renderSummary(body, row, node, context) {
   if (node && node.confirmed !== true) body.appendChild(mk("span", "mbadge", "not confirmed"));
 
   /* widgets 16, 17, 18. A summary reports; it carries no links and no assignments, so this view
-     has none to draw — and that is the acceptance, not an omission. */
-  summaryBlock(body, "what was planned", summary.planned, "nothing was planned in this period");
+     has none to draw — and that is the acceptance, not an omission.
+
+     ISSUE_2: the advice the document carries through its `advised` edges leads, with the dated
+     record that follows it or the honest absence of one; the rest of the period's events follow.
+     The two judgement lists are only printed when somebody filled them — a generated summary has
+     no verdict, and "nothing held" is a verdict. */
+  if (summary.advised.length) {
+    summaryBlock(body, "advised, and what is recorded after it", summary.advised.map(a => a.text));
+  }
+  summaryBlock(body, "what was planned", summary.planned,
+    summary.advised.length ? "no prediction and no decision recorded in this period"
+                           : "no recommendations recorded for this period");
   summaryBlock(body, "what was done", summary.done, "nothing was done in this period");
-  summaryBlock(body, "went to plan", summary.held, "", "nothing held");
-  summaryBlock(body, "went to hell", summary.dropped, "", "nothing was dropped");
+  if (summary.unassessed) {
+    body.appendChild(mk("div", "mgap", "outcome not documented: the document records no judgement " +
+      "about what held and what was dropped"));
+  } else {
+    summaryBlock(body, "went to plan", summary.held, "", "nothing held");
+    summaryBlock(body, "went to hell", summary.dropped, "", "nothing was dropped");
+  }
   if (summary.note) body.appendChild(mk("div", "mgap", summary.note));
 }
 
