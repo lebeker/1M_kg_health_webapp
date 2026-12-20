@@ -311,7 +311,10 @@
     /* The same page with every strategy on: the only honest way to say what the switches are
        withholding. The list footer used to add the marginal effects, which is arithmetic that has
        no answer when the factors interact. */
-    var allOn = live.concat(skipped).concat(pending).filter(function (m) { return m !== base; });
+    /* ISSUE_1: a strategy that has not started on the date being read is not in today's number and
+       is not in the "every switch on" number either — counting it there would withhold years the
+       page never charged. */
+    var allOn = live.concat(skipped).filter(function (m) { return m !== base; });
     var yearsAllOn = yearsOf(curveFor(live.length === allOn.length ? live : allOn));
 
     /* What each strategy is worth, measured the only honest way: the same page with it and without
@@ -335,7 +338,9 @@
         var inLive = live.indexOf(s) >= 0;
         var withoutList = live.filter(function (m) { return String(m.id) !== self; });
         var withList = inLive ? live : withoutList.concat([s]);
-        delta = yearsOf(curveFor(withList)) - yearsOf(curveFor(withoutList));
+        /* a future factor has no current effect: the row says "not active on this date" instead of
+           printing a number the reader could add to today's estimate */
+        delta = s.pending ? null : yearsOf(curveFor(withList)) - yearsOf(curveFor(withoutList));
       }
       groups.push({
         id: self,
@@ -374,6 +379,25 @@
     };
   }
 
+  /* ISSUE_1: one helper for the pair a switch moves between. `on` is the page with this strategy
+     included and every other switch as the reader left it; `off` is the same page with it withdrawn;
+     `effect` is `on − off`, the number the row prints and the amount a click changes the headline
+     by. Both scenarios share the curve builder, the calibration and `yearsOf`, so they cannot drift
+     apart — which is exactly how the row and the headline disagreed before. */
+  function scenarios(nodes, asOf, options) {
+    var opts = options || {};
+    var id = opts.strategy == null ? null : String(opts.strategy);
+    var base = Object.assign({}, opts.disabled || {});
+    if (id) delete base[id];
+    var on = evaluate(nodes, asOf, Object.assign({}, opts, { disabled: base }));
+    if (!id) return { on: on, off: on, effect: 0 };
+    var offMap = Object.assign({}, base);
+    offMap[id] = true;
+    var off = evaluate(nodes, asOf, Object.assign({}, opts, { disabled: offMap }));
+    var effect = on && off && on.available && off.available ? on.years - off.years : null;
+    return { on: on, off: off, effect: effect };
+  }
+
   /* A mixture's own curve: `1-c` of the path dies along the window's excess hazard, `c` carries on.
      Only used for the per-strategy attribution, so the number a reader sees on the row is the same
      arithmetic that produced the total. */
@@ -397,6 +421,7 @@
   root.Prognosis = Object.freeze({
     strategies: strategyNodes,
     evaluate: evaluate,
+    scenarios: scenarios,
     survival: survival,
     lifeExpectancy: lifeExpectancy,
     remaining: remaining,

@@ -524,6 +524,11 @@
     color:#7f8b98; margin-bottom:1px; white-space:nowrap; }
   .rpsec .rpval { font-size:26px; font-weight:600; color:#eef4fa; font-variant-numeric:tabular-nums; }
   .rpsec .rpun { color:var(--mut); font-size:11.5px; margin-left:3px; }
+  /* the second reading under the age: years left at this date, same cell, smaller, so a reader can
+     have both without the headline changing meaning between builds (ISSUE_1) */
+  .rpsec .rpsub { display:block; margin-top:2px; color:var(--mut); font-size:10px; letter-spacing:.02em; }
+  #rightBody .rpfc[data-layout="col"] .rpsub,
+  #rightBody .rpfc[data-form="chart"] .rpsub { display:none; }
   .rpsec .rpdatanone { color:#8a7a4a; font-size:12px; font-style:italic; }
   .rpsec .rpnote { color:#6f7f90; font-size:10.5px; line-height:1.45; margin:4px 0 0; }
   .rpsec .rpdelta { margin:7px 0 0; padding:6px 8px; border-left:2px solid #3d5a78;
@@ -655,6 +660,13 @@
   #rightBody .rpleff { flex:none; color:#c9a04a; font-size:12px; font-variant-numeric:tabular-nums; min-width:34px; text-align:right; }
   #rightBody .rpleff.off { color:#5f6f7e; }
   #rightBody .rplunit { flex:none; color:#7d8e9e; font-size:9px; }
+  /* ISSUE_1: the column says what its numbers are. The row title already spelled it out, but a
+     tooltip is not a label — a reader who never hovers still has to be told this is an effect "when
+     included", and in years. */
+  #rightBody .rplhead { display:flex; align-items:baseline; gap:8px; padding:0 4px 2px;
+    color:#6f7f90; font-size:9px; letter-spacing:.03em; }
+  #rightBody .rplhead .rplheadname { flex:1 1 auto; }
+  #rightBody .rplhead .rplheadeff { flex:none; }
   /* a switched-off prediction keeps its link, and the link keeps its colour: reading about a claim
      is exactly what you want to do before switching it back on */
   #rightBody .rplopen { flex:none; color:#8fc0ff; font-size:9px; text-decoration:none; opacity:.85; }
@@ -4630,11 +4642,14 @@ function renderPrediction(body, node, context) {
      is the effect printed under the title — the only honest way to price one claim out of six. */
   let withYears = null, withoutYears = null, group = null, withCurve = null, withoutCurve = null;
   let onResult = null;
+  /* the date every number on this page is priced at: the one the panel is reading. `at` is the
+     prediction's own date and belongs to the heading; a note that says "at 2023-05-16" over numbers
+     priced today is two dates in one sentence (ISSUE_1). */
+  const readAt = state.date || today;
   if (window.Prognosis) {
     /* the page prices the prediction at the same date the panel is reading, so the number under the
        title and the number on the row are the same number — a page that quietly priced at today
        disagreed with the list the moment the reader moved the timeline */
-    const readAt = state.date || today;
     /* the page prices the prediction whatever its switch currently says: the switch is a view
        state, and a reader who opened a page about a claim wants the claim's price, not zero */
     const onMap = Object.assign({}, state.prognosisOff || {});
@@ -4644,16 +4659,13 @@ function renderPrediction(body, node, context) {
     /* ISSUE_1: both scenarios are read at the age the reader is on, the same measure the row and
        the panel use. With `age: null` this page priced a whole life from birth while the panel
        priced the years left from 65, and the two numbers could not agree. */
-    const on = Prognosis.evaluate(DOC_NODES, readAt, {
+    /* one helper builds both scenarios from the same curve, calibration and `yearsOf` — the row and
+       this page are the same measurement, not two that happen to round alike (ISSUE_1) */
+    const pair = Prognosis.scenarios(DOC_NODES, readAt, {
       baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: ageAt, disabled: onMap, byId,
-      sex: state.sex || prof.sex, region: prof.region || "world"
+      sex: state.sex || prof.sex, region: prof.region || "world", strategy: node.id
     });
-    const offMap = Object.assign({}, state.prognosisOff || {});
-    offMap[String(node.id)] = true;
-    const off = Prognosis.evaluate(DOC_NODES, readAt, {
-      baseline: base, birth: BIRTH ? iso(BIRTH) : null, age: ageAt, disabled: offMap, byId,
-      sex: state.sex || prof.sex, region: prof.region || "world"
-    });
+    const on = pair.on, off = pair.off;
     onResult = on;
     if (on && on.available) { withYears = on.years; withCurve = on.curve; }
     if (off && off.available) { withoutYears = off.years; withoutCurve = off.curve; }
@@ -4684,17 +4696,27 @@ function renderPrediction(body, node, context) {
   /* the effect, in the same shape the list prints it */
   const eff = mk("div", "meffect");
   eff.appendChild(mk("b", "meffnum", effectText(delta)));
-  eff.appendChild(mk("span", "meffunit", "yr"));
+  eff.appendChild(mk("span", "meffunit", "years"));
   /* ISSUE_1: the effect is "when included", read at the same date and age as the headline, and
      switching it off moves the estimate by exactly minus this number. The old note called it a
      whole-life cost while the number beside it was priced from 65, so the two sentences described
      different quantities. */
   eff.appendChild(mk("span", "meffnote", delta == null ? "the page cannot price this one"
-    : "effect when included, at " + (at || "this date") + " \u00b7 off " +
+    : "effect when included, at " + readAt + " \u00b7 off " +
       (withoutYears != null ? withoutYears.toFixed(1) : "\u2014") + " \u00b7 on " +
       (withYears != null ? withYears.toFixed(1) : "\u2014") +
       ((state.prognosisOff || {})[String(node.id)] ? " \u00b7 currently switched off" : "")));
   body.appendChild(eff);
+
+  /* ISSUE_1: the page's headline number is an age, so it says so, and puts the years left beside it.
+     The effect above is read at the same date, from the same curve, at the same age. */
+  if (onResult && onResult.available && typeof onResult.age === "number") {
+    body.appendChild(mk("p", "mno", "estimated age " + withYears.toFixed(1) + " at " + readAt +
+      " \u00b7 " + (withYears - onResult.age).toFixed(1) + " years remaining" +
+      " \u00b7 " + (onResult.group ? onResult.group.region : "world") + " \u00b7 " +
+      (onResult.group && onResult.group.sex ? onResult.group.sex : "male") +
+      " \u00b7 UN WPP 2024, 2019 estimates, medium variant"));
+  }
 
   body.appendChild(mk("div", "msec", "what it does to the curve"));
   body.appendChild(predictionPageChart({ withCurve, withoutCurve }));
@@ -5425,10 +5447,15 @@ function prognosisGroups(groups) {
     row.appendChild(box);
     const name = mk("span", "rpgroupname", String(g.label));
     row.appendChild(name);
-    const val = mk("b", "rpgroupval",
-      (g.delta > 0 ? "+" : g.delta < 0 ? "\u2212" : "\u00b1") + Math.abs(g.delta).toFixed(1));
+    const val = mk("b", "rpgroupval", g.pending ? "\u2014"
+      : (g.delta > 0 ? "+" : g.delta < 0 ? "\u2212" : "\u00b1") + Math.abs(g.delta).toFixed(1));
     row.appendChild(val);
-    const unit = mk("span", "rpgroupunit", g.form === "background" ? "base" : (g.delta >= 0 ? "years lost" : "years gained"));
+    /* ISSUE_1: one label for one quantity. "years lost"/"years gained" turned a switched-off row
+       into a different thing from a switched-on one, and a positive effect read as a loss. The row
+       is an effect when included; the sign says the direction, and switching it off moves the
+       estimate by minus this number. */
+    const unit = mk("span", "rpgroupunit", g.pending ? "not active on this date"
+      : g.form === "background" ? "base" : "effect when included");
     row.appendChild(unit);
     wrap.appendChild(row);
   });
@@ -5562,6 +5589,13 @@ function predictionList(panel, f) {
       "the table alone and there is nothing to switch"));
     return wrap;
   }
+  /* ISSUE_1: the column label. Each row's number is the effect of including that strategy, in
+     years — switching the knob off moves the estimate by minus it. Said once, above the list,
+     where a reader looks before reading the numbers. */
+  const head = mk("div", "rplhead");
+  head.appendChild(mk("span", "rplheadname", "strategy"));
+  head.appendChild(mk("span", "rplheadeff", "effect when included, years"));
+  wrap.appendChild(head);
   /* the date the reader is on decides what has started: panel.asOf is the date being read, and
      panel.today only repeats it when the reader is at the end. Taking `today` first made every row
      look started on every date. */
@@ -5614,7 +5648,7 @@ function predictionList(panel, f) {
       : "effect when included: switching it off moves the estimate by " +
         (g.delta >= 0 ? "\u2212" : "+") + Math.abs(g.delta).toFixed(1) + " yr";
     row.appendChild(eff);
-    row.appendChild(mk("span", "rplunit", "yr"));
+    row.appendChild(mk("span", "rplunit", st.future ? "not active on this date" : "yr"));
 
     /* the way out to the page: a link, always drawn and always live — a prediction that is switched
        off can still be read about, which is the one thing you want before switching it back on */
@@ -5784,8 +5818,17 @@ function renderRightPanel() {
           panel.past ? (key === "then" ? "then \u00b7 " + panel.asOf : "now \u00b7 " + panel.today)
                      : "today \u00b7 " + panel.asOf));
         if (st.available) {
+          /* ISSUE_1: the number is the estimated age at death, not years remaining. It printed
+             "years" beside a 74.46 that was an age, so a reader at 65 read 74.5 as nine years left
+             when the engine meant a life ending at 74.5. Both readings are now on the cell: the
+             age, and the years left at the date the column names. */
           c.appendChild(mk("b", "rpval", st.years.toFixed(1)));
-          c.appendChild(mk("span", "rpun", "years"));
+          c.appendChild(mk("span", "rpun", "estimated age"));
+          if (typeof st.age === "number" && isFinite(st.age)) {
+            c.appendChild(mk("span", "rpsub",
+              (st.years - st.age).toFixed(1) + " years remaining" +
+              (key === "now" && panel.past ? " at " + panel.today : "")));
+          }
         } else {
           c.appendChild(mk("span", "rpdatanone", "not enough data"));
         }

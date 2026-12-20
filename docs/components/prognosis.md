@@ -45,6 +45,19 @@ without it.
 
 Each switch moves the number: type 2 diabetes off → 74.5 → 75.7 in the built page.
 
+## what the headline and the rows say
+
+The headline is an **estimated age at death**, and it says so: `74.5 · estimated age`, with
+`8.9 years remaining` under it at the same date. It used to print `74.5 years` — an age wearing the
+unit of a duration, which a reader at 65 has no choice but to read as nine years left. The two
+readings are now both on the cell, one under the other, and the prediction page repeats them with
+the basis beside them: `estimated age 74.5 at 2026-12-19 · 8.9 years remaining · UA · male · UN WPP
+2024, 2019 estimates, medium variant`.
+
+A row that has not started on the date being read prints **— · not active on this date**, and is
+left out of both the current estimate and the "every switch on" comparison: a strategy dated 2030
+cannot withhold years from a page read in 2026.
+
 ## what a row's number means
 
 A row is the **effect when included**: the same page at the same date, same age, same switches,
@@ -61,6 +74,24 @@ that is the reversal the report asked to preserve, not a sign to be forced.
 The footer is the same rule at scenario scale: what the switches withhold is *the page with them
 all on, minus the page as it stands*. It is never the sum of the rows — the factors interact, and
 one of them pays back more than it costs, so a sum is a number no scenario produces.
+
+## the mixture, resolved rather than forced
+
+`prog-colorectal` is a mixture: 98.5 % cured, the rest running a 2.4 excess hazard for six years
+after the polypectomy of 2023-05-16. Its note calls it "declared and unused", and the engine applies
+it — a contradiction the report asked to settle rather than paper over. Settled as **intentional**,
+because the procedure is in the record and a surveillance path is what a removed 6 mm adenoma
+carries; "unused" describes what it is *not* (a cancer path), not that it is inert. Two things make
+that safe to print:
+
+- the effect is **conditional on the date** — the window closes in 2029, and read at 2032 the row is
+  worth 0.00, so `+0.3` is a property of 2026 and not a constant with a wrong sign;
+- the sign is **derived**, never forced: `a fixed proportion carries on` means a few paths run a
+  higher hazard for six years and the rest are cured, which is why conditioning on survival to 65
+  can pay a little back. Switching it off lowers the page by exactly 0.3.
+
+If the document ever means "inert", the row must go with it: an unused strategy has no effect, and
+a test that only matches arithmetic would not notice.
 
 ## two defects this cost, both worth remembering
 

@@ -16,7 +16,11 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 type Group = { id: string; label: string; form: string; delta: number; disabled: boolean }
 type Point = { age: number; s: number }
 type Result = { available: boolean; years: number; yearsAllOn: number; groups: Group[]; curve: Point[] }
-type Prognosis = { evaluate: (nodes: any[], asOf: string, opts: any) => Result }
+type Pair = { on: Result; off: Result; effect: number | null }
+type Prognosis = {
+  evaluate: (nodes: any[], asOf: string, opts: any) => Result
+  scenarios: (nodes: any[], asOf: string, opts: any) => Pair
+}
 
 const sandbox: { Prognosis?: Prognosis } = {}
 vm.createContext(sandbox)
@@ -100,6 +104,51 @@ describe('the row and the headline are one measurement', () => {
     const localById = (id: unknown) => without.find((n) => String(n.id) === String(id)) || null
     const on = P.evaluate(without, AT, { ...opts({ byId: localById }) })
     expect(on.groups.some((g) => g.id === 'prog-colorectal')).toBe(false)
+  })
+
+  test('one helper builds both scenarios, and its effect is the row the panel prints', () => {
+    const on = evalAt()
+    for (const g of on.groups) {
+      if (g.form === 'background') continue
+      const pair = P.scenarios(NODES, AT, opts({ strategy: g.id }))
+      expect(pair.effect as number).toBeCloseTo(g.delta, 9)
+      expect(pair.on.years).toBeCloseTo(on.years, 9)
+      expect(pair.on.years - pair.off.years).toBeCloseTo(g.delta, 9)
+    }
+  })
+
+  test('a strategy dated after the date read is not active on it: no effect, nothing withheld', () => {
+    // dated after the date read, whatever it is: the row is carried, marked, and priced at nothing
+    const future = {
+      id: 'prog-future', kind: 'prognosis', label: 'A future claim', when: '2030-01-01',
+      role: 'add', form: 'shift', combine: 'add', params: { years: 2 }, source: 'x'
+    }
+    const nodes = NODES.concat([future])
+    const localById = (id: unknown) => nodes.find((n) => String(n.id) === String(id)) || null
+    const on = P.evaluate(nodes, AT, { ...opts({ byId: localById }) })
+    const row = on.groups.find((g) => g.id === 'prog-future') as Group & { pending?: boolean }
+    expect(row.pending).toBe(true)
+    expect(row.delta).toBe(null)
+    expect(on.yearsAllOn).toBeCloseTo(on.years, 9)
+  })
+
+  test('the mixture is conditional by construction: its effect fades once its window is behind', () => {
+    // 2023-05-16 + 6 years: after 2029 the surveillance path carries no excess, so the row is worth
+    // nothing there. The +0.3 is therefore a property of the date, not a constant with a wrong sign.
+    const now = evalAt('2026-06-01').groups.find((g) => g.id === 'prog-colorectal') as Group
+    const later = evalAt('2032-06-01').groups.find((g) => g.id === 'prog-colorectal') as Group
+    expect(now.delta).toBeGreaterThan(0.1)
+    expect(Math.abs(later.delta)).toBeLessThan(0.05)
+  })
+
+  test('the panel says what the number is: an age, the years remaining, and an effect when included', () => {
+    const html = read('body/index.html')
+    expect(html).toContain('estimated age')
+    expect(html).toContain('years remaining')
+    expect(html).toContain('effect when included')
+    expect(html).toContain('not active on this date')
+    // the unit beside the headline number is no longer the bare word "years"
+    expect(html).not.toContain('c.appendChild(mk("span", "rpun", "years"))')
   })
 
   test('the curve stays a survival curve: bounded, and non-increasing with age', () => {
