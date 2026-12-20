@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-20T15:25:34Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-20T20:57:47Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -100,11 +100,15 @@
   svg { display:block; }
   /* collapsed: the whole left column folds to the button, which is how the stage's layout maths
      (panelL = 28 when collapsed) has always measured it */
-  #leftCol.collapsed { width:28px; }
-  #leftCol.collapsed #state, #leftCol.collapsed .legend .rows { display:none; }
-  #leftCol.collapsed .legend header span { display:none; }
-  #leftCol.collapsed .legend { border-top:0; max-height:none; }
-  #leftCol.collapsed .legend header { justify-content:center; padding:8px 0; border-bottom:0; }
+  /* the fold belongs to the graph page, and only to the graph page: the same class used to survive
+     "back" and hide the records list while layoutColumns() handed the dashboard its 236px — an
+     empty column with no header, no rows and no rail. Qualified here so no code path can do it. */
+  body.graph-open #leftCol.collapsed { width:28px; }
+  body.graph-open #leftCol.collapsed #state,
+  body.graph-open #leftCol.collapsed .legend .rows { display:none; }
+  body.graph-open #leftCol.collapsed .legend header span { display:none; }
+  body.graph-open #leftCol.collapsed .legend { border-top:0; max-height:none; }
+  body.graph-open #leftCol.collapsed .legend header { justify-content:center; padding:8px 0; border-bottom:0; }
   /* organ tree: the organs row is a folder, every organ is a row of its own */
   .row .chev { width:18px; height:20px; flex:none; display:grid; place-items:center; padding:0;
     border:1px solid transparent; background:transparent; color:var(--mut); font-size:10px; }
@@ -743,7 +747,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-20T15:25:34Z">My health story</b>
+  <b class="only-main" title="built 2026-12-20T20:57:47Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -6567,6 +6571,12 @@ function setGraphView(open) {
     askLayer3d(false);
     refreshPick();
   }
+  /* the graph's fold is the graph's state, and the dashboard's column is not it: leaving the graph
+     puts the class back where it was earned, and re-lays the columns, which otherwise kept the
+     28px the graph had measured. */
+  const leftCol = document.getElementById("leftCol");
+  if (leftCol) leftCol.classList.toggle("collapsed", state.graph && state.collapsed);
+  layoutColumns();
 }
 
 document.getElementById("openGraph").onclick = () => setGraphView(true);
