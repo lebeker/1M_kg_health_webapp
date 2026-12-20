@@ -5694,7 +5694,11 @@ function predictionList(panel, f) {
     }
   });
 
-  const off = groups.filter(g => g.disabled);
+  /* ISSUE_1: the count is over switches that can be on at this date. A future factor is drawn and
+     keeps its saved state, but it is not one of the switches whose position the footer describes —
+     disabling only a future factor used to read "1 of 6 off" and change what the number meant. */
+  const eligible = groups.filter(g => !g.pending);
+  const off = eligible.filter(g => g.disabled);
   const note = mk("p", "rpnote moves");
   /* ISSUE_1: what the switches withhold is the difference between two complete scenarios — this
      page with everything on, and this page as it stands. Adding the marginal effects gave a
@@ -5705,10 +5709,11 @@ function predictionList(panel, f) {
     ? then.yearsAllOn - then.years
     : null;
   note.textContent = off.length
-    ? off.length + " of " + groups.length + " off \u00b7 " +
+    ? off.length + " of " + eligible.length + " off \u00b7 " +
       (lost == null ? "the number above is computed from the ones that are on"
-        : Math.abs(lost) < 0.05 ? "no years withheld"
-        : Math.abs(lost).toFixed(1) + " yr " + (lost > 0 ? "withheld" : "put back")) +
+        : Math.abs(lost) < 0.05 ? "no changed years"
+        : lost > 0 ? Math.abs(lost).toFixed(1) + " yr withheld by the switches"
+        : Math.abs(lost).toFixed(1) + " yr higher than with everything on") +
       " \u00b7 measured as the whole page with them all on, less this one"
     : "each row is what the page measures without it \u00b7 switching one off recomputes the number and the curve, and writes nothing";
   wrap.appendChild(note);

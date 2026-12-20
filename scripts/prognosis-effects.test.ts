@@ -73,6 +73,21 @@ describe('the row and the headline are one measurement', () => {
     expect(on.yearsAllOn).toBeCloseTo(on.years, 9)
   })
 
+  test('the reference restores the regional baseline for every switch state', () => {
+    // ISSUE_1: the reference curve inherited the selected calibration, so with Background off the
+    // reference was "the world row with everything on" and the footer read zero change.
+    const expected = evalAt(AT).years
+    for (const ids of [
+      ['prog-background'],
+      ['prog-background', 'prog-diabetes'],
+      ['prog-ckd', 'prog-diabetes'],
+    ]) {
+      const disabled = Object.fromEntries(ids.map((id) => [id, true]))
+      const current = evalAt(AT, { disabled })
+      expect(Math.abs(current.yearsAllOn - expected)).toBeLessThan(1e-6)
+    }
+  })
+
   test('two switched off: the withheld years are one scenario difference, not a sum of rows', () => {
     const allOn = evalAt()
     const twoOff = evalAt(AT, { disabled: { 'prog-ckd': true, 'prog-diabetes': true } })

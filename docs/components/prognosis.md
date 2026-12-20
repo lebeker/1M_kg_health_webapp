@@ -25,7 +25,7 @@ falls back to the old table-plus-track behaviour, and a document with no records
 |---|---|---|
 | `background` | Gompertz–Makeham `h(x) = A + B·exp(c·(x−x₀))` fitted to **two published numbers per group** — e0 and e65, the years left at 65. The file carries `params.life_expectancy[region][sex] = {e0, e65}`; the `world` row is the default behind it, so switching the person's own curve off leaves a general trend, never a population with no mortality. One anchor is not enough: fitting e0 alone lets the constant hazard absorb the gap, which flattens the curve — 44 % of a cohort dead before 65 and sixteen years handed to the survivors, both wrong, cancelling in the one number being fitted. With e0 and e65 the same family has to pass through the age the reader is standing on. | one, `role: base`, table `world/UA/US × male/female` (UN WPP 2024, 2019 estimates) |
 | `multiplier` | a hazard ratio applied **from the day the matching condition started**, for every year after it. `applies_to` must match *every* criterion it declares. | hypertension 1.12, hyperlipidaemia 1.08, type 2 diabetes 1.25 |
-| `mixture` | a weighted second path with a window: share `1−c` fails inside the window, share `c` carries on | declared and unused — a 6 mm tubular adenoma fully removed is surveillance, not a cancer path |
+| `mixture` | a weighted second path with a window: share `1−c` fails inside the window, share `c` carries on | an active, time-limited surveillance scenario here — a 6 mm tubular adenoma fully removed is surveillance, not a cancer path |
 | `shift` | a declared offset in years, for a strategy that only ever claimed "about five years" | none yet |
 
 **Disable ≠ delete.** Switching a row off is view state: the engine recomputes the curve without that
@@ -36,14 +36,15 @@ without it.
 
 | date | number | why |
 |---|---|---|
-| 2006-04-18 | **73.59** | the group's curve, no condition yet |
-| 2012-03-14 | **73.64** | hypertension lands and ages with the reader |
+| 2006-04-18 | **73.75** | the group's curve, no condition yet |
+| 2012-03-14 | **73.87** | hypertension lands and ages with the reader |
 | 2016-09-20 | **74.20** | hyperlipidaemia lands |
-| 2021-04-08 | **73.79** | type 2 diabetes lands |
-| 2026-12-19 | **74.46** | the reader's today |
+| 2021-04-08 | **74.17** | type 2 diabetes lands |
+| 2026-12-19 | **74.47** | the reader's today |
 | 2026-12-19, every strategy off | **80.95** | the group's curve alone, nothing declared on top |
 
-Each switch moves the number: type 2 diabetes off → 74.5 → 75.7 in the built page.
+Each switch moves the number: type 2 diabetes off → 74.5 → 75.8 in the built page, and Background
+off → 74.5 → 76.0, because the reference is pinned to the reader's own row (see below).
 
 ## what the headline and the rows say
 

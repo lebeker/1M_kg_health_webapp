@@ -1801,7 +1801,7 @@
         }
       },
       "source": "doc-2023-05-16-colonoscopy",
-      "note": "declared and unused: a 6 mm tubular adenoma fully removed carries a surveillance curve, not a cancer path — the engine shows its weight only when it moves the number"
+      "note": "an active, time-limited surveillance scenario in this fictional case: a 6 mm tubular adenoma fully removed carries a surveillance curve, not a cancer path — 98.5 % cured, the rest at a 2.4 excess hazard for six years from 2023-05-16, so the row is worth about +0.3 years read in 2026 and nothing once the window closes"
     },
     {
       "id": "prog-hypertension",

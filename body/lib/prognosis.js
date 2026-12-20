@@ -315,7 +315,11 @@
        is not in the "every switch on" number either — counting it there would withhold years the
        page never charged. */
     var allOn = live.concat(skipped).filter(function (m) { return m !== base; });
-    var yearsAllOn = yearsOf(curveFor(live.length === allOn.length ? live : allOn));
+    /* ISSUE_1: the reference is the page with every switch on, at the reader's own calibration.
+       `curveFor` defaults to `cal`, which is the world row while Background is off — so the
+       reference inherited the very switch it was meant to measure, and the footer reported zero.
+       The current headline keeps the selected calibration; only the reference is pinned. */
+    var yearsAllOn = yearsOf(curveFor(allOn, calUser));
 
     /* What each strategy is worth, measured the only honest way: the same page with it and without
        it. The difference is the same quantity in every state — on, off, or not started yet — so a
