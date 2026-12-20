@@ -1,94 +1,123 @@
-# Health map — the template half
+# Health map
 
-**This repository is the template for the KG skill: [`lebeker/1M_kg_skill`](https://github.com/lebeker/1M_kg_skill).**
-That skill is what sits with a person, asks the questions and writes their `kg.json`. This repository
-is what that document is then rendered in — it never produces a document of its own, and the demo it
-ships is a fixture, not somebody's history. If you are looking for the thing that reads a person's
-records and builds the file, you want the skill, not this repo.
+A `kg/1-health` document is the facts of a medical history — labs, diagnoses, visits, drugs, each
+with its date and its source. **This repository is how those facts look:** a life you can stand on
+a date in, a column that says what was known then, a centre that shows the record in full, and an
+estimate that carries its basis and its reason.
 
-The web half of the health map. A `kg/1-health` document is the facts — labs, diagnoses, visits,
-drugs, each with its date and its source — and this repository is how those facts look: a timeline
-you can stand on a date in, a left column that says what was known then, a centre that shows the
-selected record in full, and estimates that carry their interval and their reason.
+It is the renderer half of the [`kg` skill](https://github.com/lebeker/1M_kg_skill). The skill sits
+with a person and writes `kg.json`; nothing here invents a fact, and the demo it ships is a fixture,
+not somebody's history.
 
-Three things ship from here:
+| | |
+|---|---|
+| **Live case** — the published page, nothing to install | <https://lebeker.github.io/1M_kg_health_webapp/> |
+| **Single file** — the whole app in one HTML, offline | `bun run build:demo` → `dist/demo.html` (21 MB; the anatomy is inlined, so it opens from `file://`) |
+| **The graph view** — every node and edge of the document, in 3D | the **open graph** button, top left; `dist/graph.html` |
 
-| what | where | what it is |
-|---|---|---|
-| the main page | `body/index.html` | the template: the health view, the anatomy under it, and the `#kg-graph` slot a document is rendered into |
-| the graph view | `src/` → `dist/graph.html` | the same document rendered as a graph, opened behind the "open graph" button, read-only; its entry document is `graph.html` |
-| the case page | `index.html` and `case.html` | the published page: the template with `kg_demo.json` in its slot — what the site's bare address and `/case.html` both serve |
-| the skills | `skills/` | what this app hands to the parent `kg` skill: markers → PDF, markers → FHIR, and `add-prediction` |
+## Look at it first
 
-The app's own identity is `app.json` → `id: health-viewer`, `title: Health map`. A skill routes on
-that file, not on the package name. Everything about publishing, licences and the model set is in
-[`docs/RELEASE.md`](docs/RELEASE.md).
+The published page opens on **today** with the latest record in the centre and nothing to click.
+Scrub the ruler at the top and all three columns follow the date: in 2012 the record is a
+blood-pressure diary and two clinic visits, and the forecast has not yet met diabetes.
 
-**Read first:** [PRODUCT](docs/PRODUCT.md) (what it is for and what it refuses to do),
-[ARCHITECTURE](docs/ARCHITECTURE.md) (the four layers and the seams between them),
-[DATA-CONTRACT](docs/DATA-CONTRACT.md) (the `kg/1-health` document), and
-[ANATOMY-VOCABULARIES](ANATOMY-VOCABULARIES.md) (the organ vocabulary the meshes are named in).
+Everything below is computed from `kg_demo.json` when the page loads — no API, no server:
 
-## Quick start
+- **Estimate** — `74.5 · estimated age`, `8.5 years remaining`, from the person's own row of the UN
+  WPP 2024 table (Ukraine, male, `e0 68.87 · e65 13.93`), fitted to both anchors.
+- **What moves it** — six strategies, each priced as *the page with it, minus the page without it*:
+  background −1.6, hypertension −0.6, untreated LDL −0.4, diabetes −1.3, post-polypectomy
+  surveillance **+0.3**, kidney disease (the unconfirmed "what if") −2.1. Switch Background off and
+  the page reads 76.0, with the footer saying `1 of 6 off · 1.6 yr higher than with everything on`.
+- **The record** — 19 documents, each with a paper trail: every `link` in the document resolves to a
+  fixture in [`sources/`](sources) that opens from the page, labelled as synthetic.
+- **The card** — the whole file as a medical card, read-only, in conventional units beside the SI
+  values the labs printed (`8.4 mmol/L → 151.4 mg/dL`, `2.0 → 177.1`, `139 g/L → 13.9 g/dL`).
+- **The graph** — 80 nodes and 87 edges in 3D, with the organ layer as anatomy the document's
+  `organ` fields address; edges keep their relation (`derived_from`, `tracks`, `treated_by`,
+  `advised`).
+
+## The case
+
+`kg_demo.json` is one invented patient: a Ukrainian man, born 1961, twenty years of records from a
+2006 check-up to a 2026 cardiology note. **80 nodes, 87 edges** — 19 documents, 27 observations, 10
+encounters, 6 conditions, 5 medications, 2 procedures, 3 immunizations, a hearing aid, an allergy,
+and 6 prognoses. Every fact names the document it came from; the document names the file.
+
+It says what it is: the sources are generated from the document by `bun scripts/make-sources.ts`,
+and each one opens with *ILLUSTRATIVE DEMO RECORD. Synthetic, invented for this case. Not a real
+medical document.*
+
+## The model, in one page
+
+The forecast is not a score. It is a survival curve for the person's own group, and the number is
+the **age at death** the curve implies from the age they are standing on.
+
+- **Two anchors, not one.** The table publishes `e0` and `e65`; fitting only `e0` lets the constant
+  hazard absorb the gap and flattens the curve — which is how a page ends up promising sixteen more
+  years to a man of 65 while killing 44 % of his cohort first. Both numbers are fitted, so the
+  family has to pass through the age the reader is at.
+- **A ratio starts at the diagnosis**, never at birth — otherwise the page prices years the patient
+  has already outlived.
+- **An effect is a difference of two complete pages**, at the same date, age, region and sex, with
+  every other switch held. Switching a row off moves the estimate by exactly minus that number.
+- **The footer is two scenarios**, not a sum of rows: *everything on* minus *as it stands*. The
+  factors interact, and one of them pays back more than it costs.
+- **A strategy that has not started is not in the number** — it is drawn, marked *not active on this
+  date*, and left out of both scenarios.
+- **The basis is on screen**: `UA · male · UN WPP 2024, 2019 estimates, medium variant` beside the
+  estimate, and the derivation in [`docs/components/prognosis.md`](docs/components/prognosis.md).
+
+What it refuses to do is in [`docs/PRODUCT.md`](docs/PRODUCT.md): no diagnosis, no treatment advice,
+no number without a source, nothing generated presented as confirmed.
+
+## Run it
 
 ```bash
-bun install                 # or: npm install
-bun run dev                 # the graph view on the dev server, at /graph.html (`/` is the case page)
-python3 -m http.server 8770 --bind 127.0.0.1    # then http://127.0.0.1:8770/body/
-bun run build               # dist/graph.html (the graph page) + dist/demo.html, index.html, case.html (the case page)
-bun run build:demo          # dist/demo.html only, from kg_demo.json
-bun run build:case          # index.html and case.html — the published pages, from the same two inputs
-bun run verify              # lint, types, published page current, case build, unit, contract fixtures, branch rule, split regression
+bun install
+bun run build:demo          # dist/demo.html — open it directly, no server needed
+bun run dev                 # the graph view on the dev server, /graph.html (`/` is the case page)
+python3 -m http.server 8770 --bind 127.0.0.1   # then http://127.0.0.1:8770/body/
+bun run verify              # lint, types, current pages, unit, contract, branch rule, split regression
 ```
 
-The body page has no runtime build step and no network. `body/index.html` is the template: it carries
-the `#kg-graph` placeholder and nothing else. Open it over a local server rather than `file://` — the
-3D layer loads `models/*.glb` when, and only when, the reader asks for it.
+The body page has no runtime build step and no network. `body/index.html` is the template: it
+carries the `#kg-graph` placeholder and nothing else. Open it over a local server rather than
+`file://` — the 3D layer loads `models/*.glb` when, and only when, the reader asks for it.
+
+| command | output | why |
+|---|---|---|
+| `bun run build` | `dist/graph.html` (~2 MB) + `dist/demo.html` + `index.html` + `case.html` | what the skill ships, plus the case page |
+| `bun run build:demo` | `dist/demo.html` + `dist/lib/` + `dist/sources/` | the case page alone, from `kg_demo.json` |
+| `bun run build:case` | `index.html` and `case.html` at the root | the published page at both addresses |
+| `bun run build:multi` | `dist-multi/` | what a hosted app serves; 3D is fetched on demand |
 
 ## The published page
 
-Pages serves this repository from `main` at its root, and `dist/` is never published. So the page a
-reader opens without cloning anything is the root `index.html`: the case page, generated from
-`body/index.html` and `kg_demo.json` and committed, at
-<https://lebeker.github.io/1M_kg_health_webapp/> — the bare address, the one a reader reaches
-without knowing a filename. `case.html` is the same bytes under the name the docs have always used,
-at <https://lebeker.github.io/1M_kg_health_webapp/case.html>, so neither address is the odd one out.
-Both are the artifact with one `<base>` naming `body/`, because the page addresses its assets
-relatively and they live there; opening either draws the 47-record case with no interaction and no
-button, and stores nothing.
+Pages serves this repository from `main` at its root, and never publishes `dist/`. So the page a
+reader opens without cloning anything is the root `index.html`, generated from `body/index.html`
+and `kg_demo.json` and committed: <https://lebeker.github.io/1M_kg_health_webapp/> is the bare
+address, the one you reach without knowing a filename, and
+<https://lebeker.github.io/1M_kg_health_webapp/case.html> is the same bytes under the name the docs
+have always used. Both are the artifact with one `<base href="body/">`, because the page addresses
+its assets relatively and they live there; opening either draws the case with no interaction and
+stores nothing.
 
-The viewer's own entry document cannot live at `index.html` any more — one file cannot be both — so
-it is `graph.html`, and the build emits it as `dist/graph.html`; on the dev server the graph page is
-at `/graph.html`, while `/` is the case.
+The viewer's own entry document cannot live at `index.html` — one file cannot be both — so it is
+`graph.html`, emitted as `dist/graph.html`; on the dev server the graph is at `/graph.html`, while
+`/` is the case.
 
-`bun run build:case` writes both pages and `bun run check:case` fails on a stale copy of either, both
-wired into `bun run verify` and CI. The template stays empty: the case exists as one document
-(`kg_demo.json`) and one generated page, never as code in the template a reader's own document is
-rendered from.
-
-## The case page is not a user
-
-`kg_demo.json` is an invented patient (man, 65, twenty years of history). `bun run build:demo` writes
-that document into the template's placeholder and produces `dist/demo.html`, with the page's `lib/`
-beside it; open it and the case is on screen — the latest record in the centre column, no button, no
-interaction. `bun run build:case` produces the published copy of the same page (`case.html`, see
-[the published page](#the-published-page)). The template itself carries no records, so a page
-rendered for a reader's own document draws that document.
-
-Opening the built page writes nothing into a profile: after it opens, the user's own workspace is
-still empty. That rule has its own test (`scripts/page-storage.test.ts`), which runs the page's own
-reader over the artifact's document with an empty storage and fails if a key appears — the one failure
-this product cannot survive is someone else's labs appearing in your health record.
+`bun run build:case` writes both pages, and `bun run check:case` fails on a stale copy of either.
+Both are wired into `bun run verify` and CI. The template stays empty: the case exists as one
+document (`kg_demo.json`) and one generated page, never as code in the template a reader's own
+document is rendered from.
 
 ## The graph view
 
 A graph answers "what connects to what"; a health question usually wants "what is true on this
 date", which the three columns answer better. So the graph is a tool behind a button, never the home
-screen: the button opens this repository's own viewer as a separate view, read-only — no create, no
-connect, no delete — and back returns to the date you were reading. The rules and the evidence are
-in [`docs/GRAPH-VIEW.md`](docs/GRAPH-VIEW.md).
-
-## The graph object
+screen: it opens read-only — no create, no connect, no delete — and back returns to the date you
+were reading. The rules and the evidence are in [`docs/GRAPH-VIEW.md`](docs/GRAPH-VIEW.md).
 
 One representation, three renderers:
 
@@ -97,87 +126,88 @@ kg/1 JSON  ──toKg()──▶  { graph: Graph (graphology), meta }  ──┬
                                                                └─▶ adapters/forceGraph.ts ─▶ 3d-force-graph (3D)
 ```
 
-`kg.graph` is a **graphology** instance and is the only graph state anything
-reads. `src/kg.ts` builds it from the document (and fills in node colours from
-`meta.colors`, hash-coloured per `kind` for anything unspecified).
-`src/adapters/forceGraph.ts` turns the same graph into the `{ nodes, links }`
-shape 3d-force-graph wants — it returns fresh objects every call, because
-3d-force-graph mutates its input in place (it swaps `source`/`target` strings for
-node references and writes `x`/`y`/`z` back onto nodes). Passing it the live
-graph would corrupt the shared data layer.
+`kg.graph` is a **graphology** instance and the only graph state anything reads. `src/kg.ts` builds
+it from the document and fills node colours from `meta.colors` (hash-coloured per `kind` for
+anything unspecified). `src/adapters/forceGraph.ts` turns the same graph into the `{ nodes, links }`
+shape 3d-force-graph wants — fresh objects every call, because 3d-force-graph mutates its input in
+place (it swaps `source`/`target` strings for node references and writes `x`/`y`/`z` back onto
+nodes). Passing it the live graph would corrupt the shared data layer. `z` carries hierarchy when
+the document has `level`; otherwise it is 0 and the layout arranges depth itself.
 
-`z` carries hierarchy when the document has `level`; otherwise it is 0 and the
-force layout arranges depth itself.
+`vite-plugin-singlefile` sets `codeSplitting: false` (Rollup's `inlineDynamicImports`), so **lazy
+loading and single-file output cannot coexist in one build** — it is one or the other. `build:multi`
+splits the 3D chunk (`3d-force-graph-*.js`, 1.39 MB) and does not fetch it until the 3D button is
+pressed; in the single-file build everything is present but 3D still only *executes* when opened.
 
-## Two builds, on purpose
+## The document, and the file the page carries
 
-| command | output | why |
-|---|---|---|
-| `bun run build` | `dist/graph.html` — one file, ~2 MB — and `dist/demo.html` + `index.html` + `case.html` | what the skill ships, plus the case page (local and published); both published names open from their address |
-| `bun run build:demo` | `dist/demo.html` + `dist/lib/` | the case page alone, from `kg_demo.json` |
-| `bun run build:case` | `index.html` and `case.html` at the repository root | the published case page at both addresses; the same artifact with a `<base>` naming `body/` |
-| `bun run build:multi` | `dist-multi/` — code-split | what a hosted app serves; 3D is fetched on demand |
-
-`vite-plugin-singlefile` sets `codeSplitting: false` (Rollup's
-`inlineDynamicImports`), so **lazy loading and single-file output cannot coexist
-in one build** — it is one or the other. Hence the flag. In `build:multi` the 3D
-code is its own chunk and is not fetched until the 3D button is pressed:
-
-```
-dist-multi/assets/index-*.js            383.79 kB │ gzip: 107.88 kB   app + sigma + graphology
-dist-multi/assets/3d-force-graph-*.js 1,388.13 kB │ gzip: 371.21 kB   three + 3d-force-graph — on demand
-```
-
-In the single-file build everything is present but 3D still only *executes* when
-it is opened.
-
-## Getting the graph in
-
-A page opened from `file://` **cannot** `fetch()` a sidecar JSON file — the
-browser blocks it. So the graph is inlined into the document:
+A page opened from `file://` **cannot** `fetch()` a sidecar JSON file — the browser blocks it. So the
+document is inlined:
 
 ```html
 <script id="kg-graph" type="application/json">__KG_GRAPH__</script>
 ```
 
-The build output keeps that element and that placeholder verbatim. Whatever
-produces the final page replaces the element's text with the `kg/1` JSON and
-changes nothing else. Opening the file with the placeholder still in place shows
-an empty graph and logs no errors.
-
-The documents beside the graph travel the same way, so the page needs no folder:
+The build output keeps that element and that placeholder verbatim; whatever produces the final page
+replaces the text and changes nothing else. Opening the file with the placeholder still in place
+draws an empty graph and logs no errors. The documents beside the graph travel the same way:
 
 ```html
 <script id="kg-docs" type="application/json">__KG_DOCS__</script>
 ```
 
-It is a map of `docs/<file>` → text. When more than one is present the page opens
-them as a folder — a list on the left, the document beside it, a node id in
-backticks selecting that node on the map — and `meta.docs` (written by
-`docs/index.json`) gives each one its title and role. A page with only a single
-note still shows a plain **notes** button.
+It is a map of `docs/<file>` → text; `meta.docs` gives each one its title and role.
 
-## The app's declaration — `app.json`
+The contract — kinds, dates, sources, the rules the app enforces — is in
+[`docs/DATA-CONTRACT.md`](docs/DATA-CONTRACT.md) and [`check/`](check), the validator the skill runs
+too: a document the skill calls conformant and the app rejects is a bug in both.
 
-This repository ships two things, not one. The second is `app.json`: what this app **is for**,
-what it **needs** in order to be useful, and the node kinds and edge patterns a graph for it
-is made of.
+## Repository map
 
-It is what turns "make me a graph" into a specific thing to build. A skill reads it to:
+```
+body/            the app: index.html (the template), lib/ (prognosis, right panel, card, advice), models/
+src/             the graph view: kg.ts (graphology), adapters/forceGraph.ts, styles
+kg_demo.json     the case document — one invented patient, twenty years
+sources/         the case's paper trail, generated from the document (18 files, labelled synthetic)
+check/           the app's own validator and schema
+skills/          what this app hands to `kg`: markers→PDF, markers→FHIR, add-prediction
+app.json         what this app is for, what it needs, which kinds and edges a graph for it uses
+docs/            the long forms: PRODUCT, ARCHITECTURE, DATA-CONTRACT, GRAPH-VIEW, SOURCES, RELEASE
+scripts/         build, validators, tests, the source generator, bundling into a skill repo
+```
 
-- match a user's words to this app rather than to whatever is first in a list,
-- tell the user what has to be installed first — and **why** (`tool_notes`: the `kg` skill writes the
-  document and the three skills in `skills/` export or extend it; nothing here guesses a lab value,
-  so a photo of a printout is what a graph actually starts from),
-- build the graph to this app's conventions: `kinds` seed the palette (`observation`, `condition`,
-  `encounter`, `medication`, `procedure`, `summary`, `prediction`, `document`), and `edges` are the
-  patterns that make a history legible — `tracks`, `treated by`, `contradicts`, `derived from`,
-  `advised` — so a forecast is projected from a condition and never stated as a fact.
+## Tests pin the claims, not the pixels
 
-Edit it here, in this repo — the app owns the definition of its own goal. It is published at
-`…/main/app.json` (not tag-pinned: what the app is *for* does not change when the build
-does), and picked up by `fetch-app`, or copied in by `bundle.mjs` as
-`assets/viewer.app.json`.
+794 tests, no mock of the thing under test. The ones worth knowing about:
+
+- `scripts/prognosis-effects.test.ts` — a row and the headline are one measurement (1e-6); the
+  reference is the reader's own row whatever is switched off; a future factor cannot move an earlier
+  date; the curve stays bounded and non-increasing.
+- `scripts/page-storage.test.ts` — opening the built page writes nothing into storage: someone
+  else's labs appearing in your record is the one failure this product cannot survive.
+- `scripts/published-case.test.ts` — the published page is the template plus the document plus one
+  `<base>`, byte for byte, or it fails.
+- `scripts/demo-sources.test.ts` — every reference resolves, is non-empty, and is byte-identical to
+  its fixture; a failure names every record that points at the path.
+- `bun run check:demo` — the same, against the built artifact.
+
+## Landing it in a skill
+
+```bash
+bun run build
+node scripts/bundle.mjs /path/to/skill-repo
+```
+
+Copies `dist/graph.html` to `<skill-repo>/assets/viewer.html`, `app.json` to
+`assets/viewer.app.json`, and writes `assets/viewer.version` (repo, commit, build time, where to
+fetch a newer one). The files are **copied, not symlinked**: a skill repo has to work from a clone,
+on its own, with no build step and no reference back here.
+
+The single-file demo is published as a release asset, so a skill can install it without node:
+
+```bash
+python3 scripts/kg.py fetch-app health-viewer     # in the kg skill
+```
 
 ## Skills this app hands to `kg`
 
@@ -189,22 +219,10 @@ does), and picked up by `fetch-app`, or copied in by `bundle.mjs` as
 | `markers-to-fhir` | no | the same markers as an HL7 FHIR R4 bundle, with the mapping and its limits documented |
 | `add-prediction` | yes | one PubMed paper → its ratio and interval → a cohort check → a `prediction` node and a `projected` edge, both left `confirmed: false` |
 
-A skill that ships code carries it twice — the `.py` in `skills/<name>/scripts/` and a verbatim
-block inside `SKILL.md`, because a skill arrives as one file. `bun scripts/skills.ts --embed`
-refreshes the block and `scripts/skills.test.ts` fails when the two disagree. The long forms are
+A skill that ships code carries it twice — the `.py` in `skills/<name>/scripts/` and a verbatim block
+inside `SKILL.md`, because a skill arrives as one file. `bun scripts/skills.ts --embed` refreshes the
+block and `scripts/skills.test.ts` fails when the two disagree. The long forms are
 [`docs/EXPORT.md`](docs/EXPORT.md) and [`docs/ADD-PREDICTION.md`](docs/ADD-PREDICTION.md).
-
-## Landing it in a skill
-
-```bash
-bun run build
-node scripts/bundle.mjs /path/to/skill-repo
-```
-
-Copies `dist/graph.html` to `<skill-repo>/assets/viewer.html`, `app.json` to
-`assets/viewer.app.json`, and writes `assets/viewer.version` (repo, commit, build time, where
-to fetch a newer one). The files are **copied, not symlinked**: a skill repo has to work from
-a clone, on its own, with no build step and no reference back here.
 
 ## Publishing a new build
 
@@ -212,35 +230,33 @@ a clone, on its own, with no build step and no reference back here.
 bun run build:local && bun run release
 ```
 
-`release` writes the artifact to a `dist` branch (git plumbing, never a checked-out orphan
-branch) and tags it `viewer-v<version>`: an immutable URL, one `curl`, no node and no bun for
-whoever wants the viewer. A fix gets a new version — the old tag keeps serving exactly what
-it served. With `gh` authenticated it also attaches the file to a GitHub Release. The
-rules around it — what travels in the artefact, how the version is bumped, what the model
-set is and is not — are in [`docs/RELEASE.md`](docs/RELEASE.md).
+`release` writes the artifact to a `dist` branch (git plumbing, never a checked-out orphan branch)
+and tags it `viewer-v<version>`: an immutable URL, one `curl`, no node and no bun for whoever wants
+the viewer. A fix gets a new version — the old tag keeps serving exactly what it served. The rules —
+what travels in the artefact, how the version is bumped, what the model set is and is not — are in
+[`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Using the same bundle as an MCP-App
 
-The bundle is host-agnostic. To render it inside an AI app, serve this exact
-file as an MCP resource at a `ui://` URI with mime `text/html;profile=mcp-app`
-and have the tool advertise `_meta.ui.resourceUri`; the host fetches it and
-renders it in a sandboxed iframe, and the page talks to the host over
-postMessage via `@modelcontextprotocol/ext-apps`. No change to the HTML.
+The bundle is host-agnostic. To render it inside an AI app, serve this exact file as an MCP resource
+at a `ui://` URI with mime `text/html;profile=mcp-app` and have the tool advertise
+`_meta.ui.resourceUri`; the host fetches it and renders it in a sandboxed iframe, and the page talks
+to the host over postMessage via `@modelcontextprotocol/ext-apps`. No change to the HTML.
 
 ## Licences and attribution
 
-This repository is a collection of three kinds of material, and they do not share a licence:
+Three kinds of material, three licences:
 
 - **the code** — `src/`, `scripts/`, `body/`, `skills/`, the docs — **MIT**, © 2026 Denis Tatarenko
   (`LICENSE`).
-- **the anatomy** — the GLB layers exported from the Z-Anatomy atlas, which is based in part on
-  BodyParts3D by the Database Center for Life Science — **CC BY-SA 4.0**. Share-alike travels with
-  the models and with anything derived from them.
+- **the anatomy** — the GLB layers exported from the Z-Anatomy atlas, based in part on BodyParts3D
+  by the Database Center for Life Science — **CC BY-SA 4.0**. Share-alike travels with the models
+  and with anything derived from them.
 - **the female body surface** — the Blender Studio / Wikimedia scan — **CC0 1.0**.
 
-[`NOTICE.md`](NOTICE.md) is the path-by-path map and carries the credits that have to travel with
-a redistribution; the full licence texts are in [`LICENSES/`](LICENSES/). The published viewer
-artefact is code only and contains no models.
+[`NOTICE.md`](NOTICE.md) is the path-by-path map and carries the credits that have to travel with a
+redistribution; the full texts are in [`LICENSES/`](LICENSES/). The published viewer artefact is code
+only and contains no models.
 
 ## Provenance
 
@@ -248,4 +264,4 @@ This repository began as a copy of the science viewer (`kg-viewer` 0.0.54) plus 
 three.js page for the body. The science viewer's own two worked cases — a drug overview and a field
 survey — are still published from `docs/lynkuet/` and `docs/catmap/` and describe that product, not
 this one; the parent repository is
-[lebeker/1M_kg_sciense-kg_webapp](https://github.com/lebeker/1M_kg_sciense-kg_webapp).
+[`lebeker/1M_kg_sciense-kg_webapp`](https://github.com/lebeker/1M_kg_sciense-kg_webapp).
