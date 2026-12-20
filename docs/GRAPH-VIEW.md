@@ -29,6 +29,15 @@ template app has no write path, so there is nothing to reduce.
   `state.event`. Closing rebuilds the ruler's marker, the marked row and the centre view from the
   date, so the reader lands on the record they opened the graph from. The timeline stays visible in
   both views: it is the product's navigator, not the graph's.
+- **Every node opens somewhere.** The node panel's action resolves the destination from the node
+  before the view changes (`KGNav.destination`, `body/lib/nav.js`): a timeline row opens on its own
+  date and id; a prognosis opens its prediction page at the reader's date; a document opens a page
+  of its own — title, date, publisher, what was taken out of it, the attachment; an unknown kind
+  moves nothing and says why. It is one table because the graph's button, the medical card's links
+  and the linked-items list asked the same question and used to answer it three ways. Before this,
+  `selectDate(day, id)` was used for all 80 nodes, and documents and prognoses — which `StateList`
+  keeps out of the timeline on purpose — landed on "no record on this date" (25 of 80, ISSUE_4).
+  Pinned by `scripts/nav.test.ts` against the whole case file.
 
 ## Where it lives
 

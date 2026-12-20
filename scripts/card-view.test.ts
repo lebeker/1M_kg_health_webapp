@@ -295,9 +295,12 @@ describe('the page draws it in the centre column (the built page, not the source
     expect(PAGE).toContain('<script src="lib/card-view.js"></script>')
   })
 
-  test('a click on a linked row hands the reader to that record', () => {
+  test('a click on a linked row hands the reader to that record, through the one navigation', () => {
+    /* ISSUE_4 A: the card's links, the linked-items list and the graph's button all ask the same
+       question, so they all go through `openNodeRecord` — a document or a prognosis reached from
+       the card lands on its page instead of an empty date */
     expect(PAGE).toContain('function openCardRecord(id) {')
-    expect(PAGE).toContain('selectDate(dayOf(at), id);')
+    expect(PAGE).toContain('openNodeRecord(id);')
     expect(PAGE).toContain('if (state.card) setCardView(false);')
   })
 

@@ -178,13 +178,15 @@ scripts/         build, validators, tests, the source generator, bundling into a
 
 ## Tests pin the claims, not the pixels
 
-798 tests, no mock of the thing under test. The ones worth knowing about:
+804 tests, no mock of the thing under test. The ones worth knowing about:
 
 - `scripts/prognosis-effects.test.ts` — a row and the headline are one measurement (1e-6); the
   reference is the reader's own row whatever is switched off; a future factor cannot move an earlier
   date; the curve stays bounded and non-increasing.
 - `scripts/panel-collapse.test.ts` — the graph's layers fold is the graph's: leaving the graph gives
   the dashboard its records list back, at full width, with the rows and the rail intact.
+- `scripts/nav.test.ts` — every one of the 80 nodes has somewhere to land: 55 timeline rows, 19
+  document pages, 6 prediction pages, zero dead ends; an unsupported kind moves nothing.
 - `scripts/page-storage.test.ts` — opening the built page writes nothing into storage: someone
   else's labs appearing in your record is the one failure this product cannot survive.
 - `scripts/published-case.test.ts` — the published page is the template plus the document plus one

@@ -947,6 +947,7 @@
 <script src="lib/prognosis.js"></script>
 <script src="lib/state-list.js"></script>
 <script src="lib/advice.js"></script>
+<script src="lib/nav.js"></script>
 <script src="lib/main-view.js"></script>
 <script src="lib/right-panel.js"></script>
 <script src="lib/profile-view.js"></script>
@@ -1816,15 +1817,15 @@ function selectKg(n) {
   document.getElementById("npDesc").textContent = bits.join(" · ");
   const acts = document.getElementById("npActs");
   acts.innerHTML = "";
+  const kind = String(n.kind || "");
   const open = document.createElement("button");
-  open.textContent = "open its record →";
+  /* the button names the page it opens: a document is not a record of the day it was filed on, and a
+     prognosis is a claim about the future — both used to fall through the timeline and print
+     "no record on this date" (ISSUE_4 A) */
+  open.textContent = kind === "document" ? "open the document \u2192"
+    : kind === "prognosis" ? "open the prediction \u2192" : "open its record \u2192";
   open.classList.add("on");
-  open.onclick = () => {
-    /* the same way the left list opens a record: the ruler moves to its day and the centre shows it */
-    setGraphView(false);
-    state.mainHidden = false;
-    selectDate(dayOf(kgWhen(n) || iso(new Date())), n.id);
-  };
+  open.onclick = () => openNodeRecord(n.id);
   acts.appendChild(open);
   const one = kgNodes.find(k => String(k.n.id) === String(n.id));
   if (one) focusOn(one.g);
@@ -2016,10 +2017,8 @@ function cardField(field) {
    its day and it becomes the record in the middle */
 function openCardRecord(id) {
   const node = docById(id);
-  const at = (node && whenOf(node)) || "";
-  if (!at) return;
-  state.mainHidden = false;
-  selectDate(dayOf(at), id);
+  if (!node) return;
+  openNodeRecord(id);
 }
 
 function renderCard() {
@@ -4248,6 +4247,14 @@ function refreshPick() {
   renderMain();           // the centre shows that record, in the layout its event type owns
   renderRightPanel();     // widgets 19–25 follow the same date: then solid, now paled
   applyListScope();       // and the left list narrows to what that record is connected to
+  /* the row the reader just asked for is brought into view: a record opened from the graph could be
+     marked correctly and still sit off the bottom of the narrowed list (ISSUE_4 B3) */
+  const standing = document.querySelector("#stateRows .srow.on");
+  if (standing) {
+    const box = document.getElementById("stateRows");
+    const b = box.getBoundingClientRect(), r = standing.getBoundingClientRect();
+    if (r.top < b.top || r.bottom > b.bottom) centreRow(standing);
+  }
 }
 
 /* ---- the left list: what was known then, one row per record (widget 7)
@@ -4477,8 +4484,7 @@ function linkedList(node, context) {
    stand on a timeline — so it says so instead of pretending. */
 function openLinked(item) {
   if (!item || !item.date) return;
-  state.mainHidden = false;
-  selectDate(dayOf(item.date), item.id);
+  openNodeRecord(item.id);
 }
 
 function renderAnalysis(body, node, row, context) {
@@ -5111,6 +5117,51 @@ function buildProfile() {
   }
 }
 
+/* A document is a node with a date, but it is not a row of the timeline: `StateList` keeps
+   documents out on purpose, so opening one as a day asked for a row that never existed (ISSUE_4 A).
+   Its page is the paper itself: what it is, when and who, what was taken out of it, and the file. */
+function renderDocument(body, node, context) {
+  const when = nodeDay(node) || "";
+  body.appendChild(mk("h2", "mtitle", node.label || node.id));
+  const sub = [when, node.publisher, node.address].filter(v => v !== undefined && v !== null && String(v).trim() !== "");
+  body.appendChild(mk("div", "msub", sub.length ? sub.join(" \u00b7 ") : node.id));
+  const prose = node.note || node.text || node.summary;
+  if (prose) body.appendChild(mk("p", "mtext", String(prose)));
+
+  /* what was read out of it: a record's `derived_from` edge ends here, so the other end is the
+     record the document asserts — oldest first, each one a door back into the timeline */
+  const held = (context.edges || [])
+    .filter(e => String(e.to) === String(node.id) && String(e.label || "") === "derived_from")
+    .map(e => context.byId(String(e.from)))
+    .filter(Boolean)
+    .sort((a, b) => String(nodeDay(a) || "").localeCompare(String(nodeDay(b) || "")));
+  body.appendChild(mk("div", "msec", held.length
+    ? held.length + (held.length === 1 ? " record taken from it" : " records taken from it")
+    : "nothing was taken out of it"));
+  if (!held.length) {
+    body.appendChild(mk("div", "mgap", "this document asserts nothing the file records as a separate node"));
+  }
+  held.forEach(n => {
+    const row = mk("div", "mrow");
+    row.appendChild(mk("span", "mrl", nodeDay(n) || ""));
+    const v = mk("span", "mrv");
+    v.appendChild(mk("span", "mlabel", n.label || n.id));
+    if (n.value !== undefined && n.value !== null && typeof n.value !== "object") {
+      v.appendChild(mk("span", "mdetail", n.value + (n.unit ? " " + n.unit : "")));
+    }
+    row.appendChild(v);
+    row.style.cursor = "pointer";
+    row.addEventListener("click", () => openNodeRecord(n.id));
+    body.appendChild(row);
+  });
+
+  body.appendChild(mk("div", "msec", "provenance"));
+  if (node.link) body.appendChild(linkEl("open the document", String(node.link)));
+  else body.appendChild(mk("div", "mgap",
+    "this citation carries no attachment \u2014 the note above is everything the file holds for it"));
+  body.appendChild(mk("div", "mrow", "document " + node.id + " \u00b7 read-only \u00b7 the file is the source, this page is its index"));
+}
+
 function renderMain() {
   const box = document.getElementById("main");
   const body = document.getElementById("mainBody");
@@ -5172,15 +5223,21 @@ function renderMain() {
   if (state.nodeOpen) {
     const one = docById(state.nodeOpen);
     if (one) {
+      /* a page opened by its own link: a prediction prices a claim, a document shows the paper. Two
+         kinds, two pages in one shell \u2014 the branch used to draw every direct-open node as a
+         prediction, which is why a document opened through it had no page (ISSUE_4 A). */
+      const view = KGNav.destination(one, STATE_ROWS).view === "document" ? "document" : "prediction";
+      const context = { nodes: DOC_NODES, edges: DOC_EDGES, byId: docById, today: iso(new Date()) };
       box.classList.remove("bare");
       body.innerHTML = "";
-      renderPrediction(body, one, { nodes: DOC_NODES, edges: DOC_EDGES, byId: docById, today: iso(new Date()) });
+      if (view === "document") renderDocument(body, one, context);
+      else renderPrediction(body, one, context);
       const kicker = document.getElementById("mainKicker");
-      if (kicker) kicker.textContent = (nodeDay(one) || "no date") + " \u00b7 prediction";
+      if (kicker) kicker.textContent = (nodeDay(one) || "no date") + " \u00b7 " + view;
       const rt = document.getElementById("railCentreType");
-      if (rt) rt.textContent = "prediction";
+      if (rt) rt.textContent = view;
       updateRails();
-      box.dataset.view = "prediction";
+      box.dataset.view = view;
       box.dataset.record = one.id;
       return;
     }
@@ -5532,6 +5589,38 @@ function togglePrediction(id) {
   state.prognosisOff = next;
   renderRightPanel();
 }
+/* One way to open a node's own page, whatever the node is. The timeline lists dated records only;
+   documents and prognoses are not rows, so `selectDate(day, id)` looked them up in a list they were
+   never in, found nothing, and the centre printed "no record on this date" \u2014 25 of the graph's
+   80 nodes ended there (ISSUE_4 A). The destination is resolved from the node first, and the graph
+   is left only once there is somewhere to land. */
+function openNodeRecord(id) {
+  const n = docById(id);
+  if (!n) return false;
+  const to = KGNav.destination(n, STATE_ROWS);
+  setGraphView(false);
+  if (state.card) setCardView(false);
+  if (state.profile) setProfileView(false);
+  state.mainHidden = false;
+  if (to.kind === "row") {
+    /* a real row: the ruler moves to its day and the centre draws it, as a click in the list does */
+    selectDate(dayOf(to.date || iso(new Date())), to.id);
+    return true;
+  }
+  if (to.kind === "page") {
+    /* a page of its own. The reader's date is untouched: a prediction is priced at the date the
+       panel is reading, and a document stands on its own date in its heading. */
+    state.nodeOpen = to.id;
+    renderMain();
+    return true;
+  }
+  /* no page exists for this kind: the selection stays where it was and the panel says why, instead
+     of jumping to today or to an unrelated record that happens to share the date */
+  const why = document.getElementById("npDesc");
+  if (why) why.textContent = to.why;
+  return false;
+}
+
 function openPrediction(id) {
   const n = docById(id);
   if (!n) return;
