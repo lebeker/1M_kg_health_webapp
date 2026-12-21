@@ -123,6 +123,9 @@ describe('the explainer at the root is the product explained, not the app again'
 
   test('every local link it carries resolves on the site that serves it', () => {
     for (const url of references(landing)) {
+      // Pages publishes the repository root and never `dist/`: a link into it is a 404 with a
+      // local file behind it, which is exactly the kind of dead end a disk check cannot see
+      expect(url.startsWith('dist/')).toBe(false)
       expect(existsSync(join(ROOT, url))).toBe(true)
     }
   })
