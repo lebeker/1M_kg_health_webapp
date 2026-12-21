@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-21T11:48:50Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-21T14:15:35Z">
+<link rel="icon" href="data:,">   <!-- a page with no icon asks for /favicon.ico and logs a 404 that is not the app's -->
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -743,7 +744,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-21T11:48:50Z">My health story</b>
+  <b class="only-main" title="built 2026-12-21T14:15:35Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -6742,6 +6743,19 @@ window.__graph = () => ({ open: state.graph, started: viewerStarted, anatomy: st
                           bytes: anatomyBytes(state.sex), date: state.date, event: state.event,
                           sel: state.sel, models: loadTotal });
 window.__openGraph = () => { setGraphView(true); return state.graph; };
+/* where a node is on screen, for the acceptance run that clicks the canvas itself: a pick has to be
+   a real pointer event at a real place, not a call to the same function the pick would call. */
+window.__pickAt = (x, y) => pickAt(x, y);      // what the canvas itself would answer at a point
+window.__nodeScreen = (id) => {
+  const hit = kgNodes.find(k => String(k.n.id) === String(id));
+  const g = hit && hit.g;
+  if (!g) return null;
+  const v = new THREE.Vector3();
+  g.getWorldPosition(v);
+  v.project(camera);
+  return [Math.round((v.x * 0.5 + 0.5) * innerWidth), Math.round((-v.y * 0.5 + 0.5) * innerHeight),
+          +v.z.toFixed(3)];
+};
 window.__closeGraph = () => { setGraphView(false); return state.graph; };
 /* widget 2 as data, for the acceptance run: opening the profile view must not move the date or the
    record, and the identity it shows is the document's, not a constant in the page. */

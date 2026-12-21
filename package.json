@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.55",
   "type": "module",
-  "description": "Single-file React viewer for a kg/1-health document — the template half of the health map.",
+  "description": "Single-file React viewer for a kg/1-health document \u2014 the template half of the health map.",
   "scripts": {
     "dev": "vite",
     "build": "vite build && bun scripts/build-demo.ts && bun scripts/build-case.ts",
@@ -33,7 +33,9 @@
     "lee": "bun scripts/lee.ts",
     "explain": "bun scripts/explain.ts",
     "strategies": "bun scripts/strategies.ts",
-    "test:split": "node body/tools/split-regression.mjs"
+    "test:split": "node body/tools/split-regression.mjs",
+    "accept": "node scripts/acceptance-issue4.mjs",
+    "shots": "node scripts/shots.mjs"
   },
   "dependencies": {
     "3d-force-graph": "^1.80.1",

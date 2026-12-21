@@ -100,22 +100,41 @@ for (const origin of ['doc-2006-04-18-checkup', 'prog-ckd']) {
   if (got.record !== 'obs-lipids-2006' || got.view !== 'analysis' || !got.text) {
     fail({ step: 'analysis after page', from: origin, expected: 'obs-lipids-2006' })
   }
+  /* the page is not enough: the row has to be the marked one and the ruler has to stand on the day.
+     A wrong page with the right date passed the first sweep; the row and the ruler are what the
+     reader compares against each other. */
+  const marked = [...d.querySelectorAll('#stateRows .srow.on')].map((el) => el.dataset.record)
+  if (marked.length !== 1 || marked[0] !== 'obs-lipids-2006') {
+    fail({ step: 'marked row', from: origin, marked })
+  }
+  if (!/2006-04-18/.test($('#tlDate').textContent)) fail({ step: 'ruler date', from: origin })
+  if (!/lipid/i.test(got.text)) fail({ step: 'lipid panel not on the page', from: origin })
   if (d.body.classList.contains('graph-open')) fail({ step: 'graph still open', from: origin })
 }
 
 /* Back without committing anything must still restore the page the reader left: looking around
-   the graph may not destroy it. */
-pick(byId('doc-2006-04-18-checkup'))
-$('#npActs button').click()
-$('#openGraph').click()
-if (!$('.folder[data-kind]')) $('[data-layer="kg"] .chev').click()
-if (!$('[data-analysis]')) $('.folder[data-kind="observation"]').click()
-$('[data-analysis="obs-lipids-2006"]').click()
-$('#graphBack').click()
+   the graph may not destroy it. Both origins, and an analysis on another day — a page that is not
+   the one the reader was on, so a Back that only remembers the date cannot pass. */
+for (const [origin, view] of [['doc-2006-04-18-checkup', 'document'], ['prog-ckd', 'prediction']]) {
+  pick(byId(origin))
+  $('#npActs button').click()
+  $('#openGraph').click()
+  if (!$('.folder[data-kind]')) $('[data-layer="kg"] .chev').click()
+  if (!$('[data-analysis]')) $('.folder[data-kind="observation"]').click()
+  $('[data-analysis="obs-lipids-2009"]').click()
+  $('#graphBack').click()
+  {
+    const got = centre()
+    if (got.record !== origin || got.view !== view) fail({ step: 'back without commit', expected: origin })
+  }
+}
+
+/* two records on one day: the marked row has to be the analysis that was chosen, not its neighbour */
+chooseAnalysis('obs-glucose-2006')
 {
-  const got = centre()
-  if (got.record !== 'doc-2006-04-18-checkup' || got.view !== 'document') {
-    fail({ step: 'back without commit', expected: 'doc-2006-04-18-checkup' })
+  const marked = [...d.querySelectorAll('#stateRows .srow.on')].map((el) => el.dataset.record)
+  if (centre().record !== 'obs-glucose-2006' || marked.length !== 1 || marked[0] !== 'obs-glucose-2006') {
+    fail({ step: 'same-day row', expected: 'obs-glucose-2006', marked })
   }
 }
 
