@@ -66,6 +66,11 @@ Rules that make it a loop and not a queue with extra steps:
    rebuilt on `main` after the merge, never only in a worktree — a build in `.worktrees/<card>/dist/`
    is a file the owner will never open.
 
+   A card that moves the surface also re-takes the product page's pictures: `node scripts/shots.mjs`
+   writes `docs/img/{app,graph,forecast,card,timeline}.jpg` from the fresh `dist/demo.html`. A
+   screenshot is a claim about how the page looked; nothing but looking keeps it true, and a stale
+   picture on the landing page is the same lie as a stale artifact.
+
    Opening it in the preview pane: pass a **bare path with no query string**, or a full `file://`
    URL. Never a path with `?v=…` bolted on as a cache-buster — the pane treats a path as a path (a
    `?` is a legal character in a macOS filename), so the query is percent-encoded into the name and

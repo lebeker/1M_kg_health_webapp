@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>health map · one invented record, twenty years, and what the document can price</title>
-<meta name="description" content="A kg/1-health document — 80 nodes, 87 edges, twenty years of an invented medical record — and the app that reads it: timeline, record, forecast, graph, medical card. What was checked, what it exposed.">
+<title>health map · twenty years of a record, the body it happened in, and the years it prices</title>
+<meta name="description" content="A kg/1-health document — 80 nodes, 87 edges, twenty years of an invented medical record — and the app that reads it: the record on one line, the forecast with its levers, and the body drawn in 3D.">
 <style>
 :root{
   --bg:#14161a; --fg:#e6e8ec; --muted:#8b93a1; --line:#2a2e36;
-  --surface-2:#1d2127; --text-2:#c7ccd6; --text-3:#93a0b4; --accent:#9dc0ff;
-  --good:#6fbf73; --warn:#f5a623; --bad:#b4544f;
+  --surface-2:#1d2127; --text-2:#c7ccd6; --accent:#9dc0ff;
+  --good:#6fbf73; --warn:#c9a04a; --bad:#b4544f;
   color-scheme: dark;
 }
 *{box-sizing:border-box}
@@ -17,20 +17,25 @@ html,body{margin:0;background:var(--bg);color:var(--fg);
   font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
-.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 72px}
+.wrap{max-width:1120px;margin:0 auto;padding:40px 24px 72px}
 .kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-h1{font-size:34px;line-height:1.15;margin:10px 0 8px;letter-spacing:-.01em}
+h1{font-size:38px;line-height:1.12;margin:10px 0 10px;letter-spacing:-.015em;max-width:26ch}
 h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
-  margin:44px 0 14px;font-weight:600}
-.lede{color:var(--text-2);max-width:66ch;margin:0 0 8px}
+  margin:52px 0 14px;font-weight:600}
+.lede{color:var(--text-2);max-width:70ch;margin:0 0 10px;font-size:16px}
 .ask{border-left:2px solid var(--line);padding:2px 0 2px 16px;color:var(--text-2);
-  max-width:68ch;margin:18px 0 0}
+  max-width:70ch;margin:18px 0 0}
+.shot{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:#0d0f13}
+.strip{border-radius:8px;border:1px solid var(--line);margin-top:4px}
+figure{margin:0}
+figcaption{color:var(--muted);font-size:12.5px;margin-top:8px;max-width:90ch}
+.media{display:grid;grid-template-columns:1.5fr .9fr;gap:26px;align-items:start;margin-top:8px}
+.media.narrow{grid-template-columns:1fr 1.15fr}
+@media (max-width:820px){.media,.media.narrow{grid-template-columns:1fr}}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
 .stat{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
 .stat span{color:var(--muted);font-size:12px}
-.frame{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0d0f13}
-.frame iframe{display:block;width:100%;height:700px;border:0;background:var(--bg)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
 .btn{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;
   background:var(--surface-2);color:var(--fg);font-size:13px}
@@ -45,23 +50,30 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
 .muted{color:var(--muted)}
 .note{border-top:1px solid var(--line);margin-top:56px;padding-top:18px;
   color:var(--muted);font-size:13px}
-.ok{color:var(--good)} .gap{color:var(--warn)}
-ul.tight{margin:6px 0 0;padding-left:18px;color:var(--text-2)}
-ul.tight li{margin:5px 0}
+ul.tight{margin:6px 0 0;padding-left:18px;color:var(--text-2);max-width:80ch}
+ul.tight li{margin:6px 0}
 .small{font-size:13px}
+.big{font-size:44px;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;color:var(--muted);letter-spacing:0;margin-left:8px}
+.promise{border:1px solid #3a5a8f;background:#161d2b;border-radius:12px;padding:16px 18px;margin:10px 0 0}
+.promise b{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
 
   <div class="kicker">health map · one case · an invented record</div>
-  <h1>Andrei, 65 — twenty years of a record that never happened</h1>
-  <p class="lede">One <code>kg/1-health</code> document: 80 nodes, 87 edges, 2006 to 2026. The
-  record is the prop. What the page does with it is the point — a timeline that answers
-  <em>what happened</em>, a centre column that answers <em>what was decided</em>, a forecast that
-  prices <em>what happens next</em> from the document's own edges, and a graph that shows the same
-  facts on a body. Nothing on the page is typed in by the view: every number is computed from the
-  file, and every claim keeps the record it came from.</p>
+  <h1>Twenty years of a record, the body it happened in, and the years it prices</h1>
+  <p class="lede">One <code>kg/1-health</code> document: 80 nodes, 87 edges, 2006 to 2026. The app
+  reads it four ways — a line you can stand on any date in, a record drawn in the layout its kind
+  owns, a forecast with every input on the surface, and a body you can rotate and open node by
+  node. Nothing is typed in by the view: every number, every link and every organ is computed from
+  the file.</p>
+  <figure>
+    <img class="shot strip" src="docs/img/timeline.jpg" alt="The ruler: every record of the case on one line, from the 1961 birth to 2066, with today's marker">
+    <figcaption>Every dot is a record on its day; the bright marker is today. Everything to its
+    right is a forecast, drawn dashed.</figcaption>
+  </figure>
 
   <h2>The ask</h2>
   <p class="ask">Read a twenty-year history the way a doctor reads it: not as a folder of PDFs, but
@@ -85,23 +97,103 @@ ul.tight li{margin:5px 0}
     <div class="stat"><b>18</b><span>source files</span></div>
   </div>
 
-  <h2>The app</h2>
-  <div class="frame">
-    <iframe src="case.html" title="health map — the invented record, drawn by the app"></iframe>
-  </div>
+  <h2>The record</h2>
+  <figure>
+    <img class="shot" src="docs/img/app.jpg" alt="The app on 2026-12-21: the ruler on top, the records list on the left, today's summary in the centre, the forecast and recommendations on the right">
+    <figcaption>The app on today's date. Left: every record, newest first. Centre: today's summary —
+    each advisory paired with what the record shows afterwards. Right: the forecast at this date,
+    with the advice in force and the seven entries that followed it.</figcaption>
+  </figure>
   <div class="bar">
-    <a class="btn primary" href="case.html">open full screen</a>
+    <a class="btn primary" href="case.html">open the app full screen</a>
     <a class="btn" href="kg_demo.json" download>download kg.json</a>
-    <a class="btn" href="docs/SOURCES.md">the paper trail</a>
     <a class="btn" href="docs/how-to/">every control, and why</a>
     <a class="btn" href="https://github.com/lebeker/1M_kg_health_webapp/releases/download/health-viewer-demo-v1/health-viewer-demo.html">the single file (offline)</a>
   </div>
-  <p class="muted small" style="margin-top:10px">In the app: the <b>ruler</b> at the top is the
-  spine — click a year and the record under it opens. The <b>left column</b> is every record, newest
-  first, with today's summary at its head. The <b>centre</b> is the selected record, drawn in the
-  layout its kind owns: a lab panel as a table, a diagnosis with its evidence, a visit with what was
-  decided. The <b>right column</b> prices the future at whatever date the ruler is standing on.
-  <b>Graph</b> is the same document on a body; <b>card</b> is the same document as a doctor reads it.</p>
+  <ul class="tight">
+    <li><b>The ruler is the spine.</b> Click anywhere on it and the nearest record opens; the
+    player steps event to event. A lab, a visit and the decision taken at it share one day, so the
+    date is the only address a record needs.</li>
+    <li><b>The centre answers “what happened and what was decided”.</b> Nine advisories, each paired
+    with what followed: <em>Amlodipine advised 2012-03-14, recorded 2012-04-02</em>;
+    <em>eGFR advised 2026-11-19, recorded 2026-11-12 — recorded before the advice, not
+    follow-up</em>. A lab panel is a table with the lab's own reference ranges; a visit is a
+    decision; a document is the paper itself.</li>
+    <li><b>A suspicion is drawn as a suspicion.</b> “Chronic kidney disease (what if)” is suspected
+    and never confirmed, so it appears as a lever with a yellow knob, not as a finding.</li>
+  </ul>
+
+  <h2>The forecast — the years left, and what moves them</h2>
+  <div class="promise">
+    <div class="big">74.5 <small>estimated age · 8.5 years remaining · Ukraine, male · UN WPP 2024</small></div>
+    <p style="margin:10px 0 0">The promise is not a prediction; it is a number you can argue with.
+    Each of the six factors the document asserts is priced by switching it off and re-reading the
+    same survival curve at the same age — and the panel says so, row by row, against your own
+    cohort's table.</p>
+  </div>
+  <div class="media narrow">
+    <figure>
+      <img class="shot" src="docs/img/forecast.jpg" alt="The forecast panel: 74.5 estimated age, 8.5 years remaining, the survival chart, and six levers with their effects in years">
+      <figcaption>The forecast at 2026-12-21. Green knobs are measured effects; the amber one rests
+      on an unconfirmed diagnosis. The chart is the curve the number was read from; the gap between
+      its two lines is what the included factors do.</figcaption>
+    </figure>
+    <div>
+      <table>
+        <thead><tr><th>what moves it</th><th class="num">years</th></tr></thead>
+        <tbody>
+          <tr><td>Background survival — Gompertz–Makeham, fitted to the cohort</td><td class="num">−1.6</td></tr>
+          <tr><td>Blood-pressure hazard ratio, ×1.12</td><td class="num">−0.6</td></tr>
+          <tr><td>LDL hazard ratio, ×1.08 — untreated</td><td class="num">−0.4</td></tr>
+          <tr><td>Diabetes hazard ratio, ×1.25</td><td class="num">−1.3</td></tr>
+          <tr><td>Post-polypectomy surveillance — 98.5 % cured</td><td class="num">+0.3</td></tr>
+          <tr><td>Kidney-disease hazard ratio, ×1.45 — if it is one</td><td class="num">−2.1</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small" style="margin-top:8px">All six off, the same reader reads 80.95. The
+      footer always measures the current reading against the full record, never against a
+      calibration that was switched off. Move the ruler to 2012 and the diabetes lever does not
+      exist yet: the forecast is read at a date, not about a person.</p>
+    </div>
+  </div>
+
+  <h2>The graph — the same document on a body</h2>
+  <figure>
+    <img class="shot" src="docs/img/graph.jpg" alt="The graph view: the 3D body with organs, record nodes around it, and the layers panel listing records, organs and the five relation kinds">
+    <figcaption>Every node and every edge of the document, in 3D. The layers panel carries the
+    record kinds with their counts and the five relations; each row has its own eye, and the
+    organs the records are about are the body itself.</figcaption>
+  </figure>
+  <ul class="tight">
+    <li><b>All 80 nodes, all 87 edges.</b> Organ links come from the document, never from the view:
+    kidney 8, cardio-vascular 7, pancreas 7, heart 6, liver 3, colon 1, blood 1. A node without a
+    body part — the hearing aid — stays a record with no organ rather than being forced onto one.</li>
+    <li><b>Every node opens somewhere.</b> A timeline row opens its date, a document its document
+    page with the file, a prognosis its prediction at the reader's date; the graph closes and the
+    date stays where it was.</li>
+    <li><b>The anatomy is a layer, and it asks first.</b> 16.6 MB of meshes; “not now” draws the
+    graph without a body and downloads nothing.</li>
+  </ul>
+  <div class="bar"><a class="btn primary" href="case.html">open the graph</a>
+    <a class="btn" href="docs/GRAPH-VIEW.md">how the graph is built</a></div>
+
+  <h2>The card — the record as a doctor reads it</h2>
+  <div class="media">
+    <figure>
+      <img class="shot" src="docs/img/card.jpg" alt="The medical card in the centre column: allergies, medication summary, problem list, diagnostic results, read-only">
+      <figcaption>The card, in the section order the regional pack fixes — allergies, medication,
+      problem list, results — with a flat-text download for printing. No forecast: a card is what
+      is known, not what is expected.</figcaption>
+    </figure>
+    <div>
+      <p>Same document, third reader. The card is what a clinician wants in the first minute: what
+      the person is allergic to, what they take and since when, what is active, and the most recent
+      results — each line still traceable to the record that carries it.</p>
+      <p class="muted small">It is read-only by construction. The page has no input, no editor and
+      no storage: the only writer to a <code>kg.json</code> is the skill that produced it.</p>
+      <a class="btn" href="case.html">open the card</a>
+    </div>
+  </div>
 
   <h2>What the document carries</h2>
   <table>
@@ -110,100 +202,58 @@ ul.tight li{margin:5px 0}
       <tr><td><code>document</code></td><td class="num">19</td><td>the paper behind a record — a lab report, a GP note, a discharge summary, a citation; carries who wrote it, when, and the file it came from</td></tr>
       <tr><td><code>observation</code></td><td class="num">27</td><td>a measured value with its unit and reference range, or a panel of several markers</td></tr>
       <tr><td><code>encounter</code></td><td class="num">10</td><td>a visit, with the clinic and the clinician who made it</td></tr>
-      <tr><td><code>condition</code></td><td class="num">6</td><td>a diagnosis or a suspicion — with <code>confirmed</code> stating which, and a generated note carrying a warning badge</td></tr>
+      <tr><td><code>condition</code></td><td class="num">6</td><td>a diagnosis or a suspicion — with <code>confirmed</code> stating which</td></tr>
       <tr><td><code>medication</code></td><td class="num">5</td><td>a drug, its dose and schedule, whether it was stopped</td></tr>
       <tr><td><code>procedure</code></td><td class="num">2</td><td>an intervention that happened on a day</td></tr>
       <tr><td><code>immunization</code></td><td class="num">3</td><td>a vaccine and its dose</td></tr>
       <tr><td><code>device</code></td><td class="num">1</td><td>a fitted device; the one node the organ vocabulary has no place for</td></tr>
       <tr><td><code>allergy</code></td><td class="num">1</td><td>an intolerance and its reaction</td></tr>
-      <tr><td><code>prognosis</code></td><td class="num">6</td><td>a factor the forecast can include or exclude — with its form, its source document and whether it rests on a confirmed diagnosis</td></tr>
+      <tr><td><code>prognosis</code></td><td class="num">6</td><td>a factor the forecast can include or exclude — its form, its source, and whether it rests on a confirmed diagnosis</td></tr>
     </tbody>
   </table>
   <p class="muted small">Relations, declared by the document rather than the app:
   <code>derived_from</code> 61, <code>tracks</code> 10, <code>advised</code> 9,
   <code>treated_by</code> 6, <code>hypothetical</code> 1. The forecast reads
-  <code>prognosis</code> nodes; the advice column reads <code>advised</code>; the graph reads
+  <code>prognosis</code>; the advice panel reads <code>advised</code>; the graph reads
   <code>derived_from</code>, <code>treated_by</code> and the organ fields. One file, three readers.</p>
-
-  <h2>What the page does with it</h2>
-  <table>
-    <thead><tr><th>the rule</th><th>what you see, from this record</th></tr></thead>
-    <tbody>
-      <tr>
-        <td>a decision is a record too, and the page checks it against what followed</td>
-        <td>nine advisories, each paired with what the record shows afterwards: <em>Amlodipine 5 mg
-        advised 2012-03-14, recorded 2012-04-02 — after the advice</em>; <em>Empagliflozin advised and
-        recorded the same day</em>; <em>eGFR advised 2026-11-19, recorded 2026-11-12 — recorded before
-        the advice, not follow-up</em>. Today's own line counts the other half: six measured tracks
-        moved since their previous reading, and every advised target has a dated record.</td>
-      </tr>
-      <tr>
-        <td>a suspicion is drawn as a suspicion, and priced as one</td>
-        <td>the kidney factor is a <code>prognosis</code> resting on “chronic kidney disease (what if),
-        suspected, not confirmed”. It sits in the forecast as a lever — <b>−2.1 years</b> — with its
-        status on the face of the page, not in a footnote.</td>
-      </tr>
-      <tr>
-        <td>every number is measured at the date you are standing on</td>
-        <td>2026-12-21: <b>74.5 estimated age · 8.5 years remaining</b>, from UN WPP 2024
-        (Ukraine, male, <code>e0 68.87 · e65 13.93</code>, both anchors fitted). Each of the six
-        factors is priced by turning it off and reading the same curve again: background −1.6,
-        hypertension −0.6, untreated lipids −0.4, diabetes −1.3, post-polypectomy surveillance +0.3,
-        kidney −2.1. All six off: 80.95. Move the ruler to 2012 and the diabetes lever does not
-        exist yet.</td>
-      </tr>
-      <tr>
-        <td>a claim without its paper is said to have none</td>
-        <td>the 2006 lipid panel opens its own report; the kidney lever opens the 2026 cardiology note
-        that asserts it; the WHO 2019 citation has no attachment in the record, so its page says so
-        instead of showing an empty link.</td>
-      </tr>
-      <tr>
-        <td>the page is a reader, not a file</td>
-        <td>nothing is editable or stored: the list is computed at launch, the page writes no key and
-        makes no request. Close it and the record is exactly where it was.</td>
-      </tr>
-    </tbody>
-  </table>
 
   <h2>Where this record is thin, and what the page does about it</h2>
   <ul class="tight">
-    <li><b>a diagnosis that never got confirmed</b> — “chronic kidney disease (what if)”, suspected;
-        carried as a hypothesis with a switch, never as a finding.</li>
-    <li><b>a drug that was stopped with no reason written down</b> — Ramipril 5 mg, stopped; the page
-        shows the stop and says the reason is not in the record.</li>
-    <li><b>advice that arrives after the test it advises</b> — eGFR advised on 19 November, recorded on
-        12 November; labelled “not follow-up” rather than counted as one.</li>
-    <li><b>a citation with no file</b> — WHO 2019, no attachment; the page names the source and its
-        absence instead of inventing a link.</li>
-    <li><b>a device with no body part in the vocabulary</b> — the hearing aid is a record with a date
-        and no organ; the graph keeps it as a record rather than forcing it somewhere.</li>
+    <li><b>a diagnosis that never got confirmed</b> — carried as a hypothesis with a switch, never as
+        a finding.</li>
+    <li><b>a drug that was stopped with no reason written down</b> — the page shows the stop and says
+        the reason is not in the record.</li>
+    <li><b>advice that arrives after the test it advises</b> — labelled “not follow-up” rather than
+        counted as one.</li>
+    <li><b>a citation with no file</b> — WHO 2019: the page names the source and its absence instead
+        of inventing a link.</li>
+    <li><b>a device with no body part in the vocabulary</b> — kept as a record, not forced onto a
+        body.</li>
   </ul>
 
-  <h2>Who it is for, and what it refuses to do</h2>
-  <p>For anyone whose history lives in twenty years of PDFs across four clinics: it puts that history
-  on one line, keeps every claim attached to the document that made it, shows which advice was
-  followed and which was not, and prices the years left with the inputs on the surface — so the
-  estimate can be argued with instead of trusted.</p>
-  <p class="muted small">It does not diagnose, prescribe, or edit the record. It does not keep an
-  account, and it does not send the record anywhere: the page has no write path. The case on this
-  page is invented, and every file behind it is a stamped fixture, not a medical document.</p>
+  <h2>Who it is for</h2>
+  <p>For anyone whose history lives in twenty years of PDFs across four clinics: one line you can
+  stand a date in, every claim attached to the document that made it, advice checked against what
+  followed, and the years left priced with the inputs on the surface.</p>
+  <p class="muted small">It does not diagnose, prescribe, or edit the record. It keeps no account
+  and sends nothing anywhere: the page has no write path. The case is invented, and every file
+  behind it is a stamped fixture, not a medical document.</p>
 
   <h2>What every button does</h2>
   <table>
     <thead><tr><th>control</th><th>what it does</th></tr></thead>
     <tbody>
-      <tr><td><code>graph</code></td><td>the same document on a body: records, analyses, organs; every node openable</td></tr>
-      <tr><td><code>card</code></td><td>the record as a doctor reads it — one page, read-only, no forecast</td></tr>
-      <tr><td><code>profile</code></td><td>who the record is about, taken from the document's own envelope</td></tr>
+      <tr><td><code>the page icon</code></td><td>the medical card: the same record as one read-only page</td></tr>
+      <tr><td><code>graph</code></td><td>the same document on a body; every node openable; read-only</td></tr>
+      <tr><td><code>profile</code></td><td>who the record is about, from the document's own envelope</td></tr>
+      <tr><td><code>3D layer</code></td><td>the anatomy: off until you agree to the download</td></tr>
       <tr><td>the ruler + player</td><td>the date everything is read at; the player steps event to event</td></tr>
-      <tr><td>the left column's fold</td><td>folds the list to a rail; the rail is the way back</td></tr>
-      <tr><td>the six knobs</td><td>one prognosis each: in the number, or out of it — the row shows what it costs</td></tr>
+      <tr><td>the folds</td><td>any column folds to a rail; the rail is the way back</td></tr>
+      <tr><td>the six knobs</td><td>one factor each: in the number or out of it — the row shows what it costs</td></tr>
     </tbody>
   </table>
-  <p class="muted small">A control-by-control walk-through of this page, with the app live on the
-  same screen to try each control on: <a href="docs/how-to/">Every control, and why it works that
-  way</a>. The long forms are in
+  <p class="muted small">A control-by-control walk-through, with the app live on the same screen:
+  <a href="docs/how-to/">Every control, and why it works that way</a>. The long forms are in
   <a href="docs/PRODUCT.md">PRODUCT</a>, <a href="docs/MAIN-VIEW.md">MAIN-VIEW</a>,
   <a href="docs/components/prognosis.md">prognosis</a> and
   <a href="docs/GRAPH-VIEW.md">GRAPH-VIEW</a>.</p>
@@ -215,8 +265,8 @@ ul.tight li{margin:5px 0}
     <a href="https://github.com/lebeker/1M_kg_health_webapp">the app</a> ·
     <a href="https://github.com/lebeker/1M_kg_skill">the skill</a> ·
     <a href="https://github.com/lebeker/1M_kg_health_webapp/releases/download/health-viewer-demo-v1/health-viewer-demo.html">the single file</a>
-    <br>The demo is self-contained: the whole document is inlined, so it opens over
-    <code>file://</code> with no server. This page is not the app; the app is one click away.
+    <br>Screenshots are taken from this build (<code>node scripts/shots.mjs</code>); the demo is
+    self-contained and opens over <code>file://</code>.
   </div>
 
 </div>

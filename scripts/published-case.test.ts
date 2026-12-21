@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { ARTIFACT, ROOT, TEMPLATE, buildDemo, serialize, unstamped } from './build-demo'
 import { ASSET_ROOT, BASE, PAGES, PUBLISHED, ROOT_PAGE, publishCase } from './build-case'
@@ -102,11 +102,27 @@ describe('the published case page is built from the template and the document', 
 })
 
 describe('the explainer at the root is the product explained, not the app again', () => {
-  test('it embeds the case and offers it full screen', () => {
-    expect(landing).toContain('<iframe src="case.html"')
+  test('it shows the app and offers it, its document and its guide', () => {
+    // pictures first: a product page for a visual app that opens on a wall of text is a page nobody
+    // scrolls. The shots are taken from this build by `node scripts/shots.mjs`.
+    expect(landing).toContain('src="docs/img/app.jpg"')
+    expect(landing).toContain('src="docs/img/graph.jpg"')
+    expect(landing).toContain('src="docs/img/forecast.jpg"')
+    expect(landing).toContain('src="docs/img/card.jpg"')
+    expect(landing).toContain('src="docs/img/timeline.jpg"')
     expect(landing).toContain('href="case.html"')
     expect(landing).toContain('href="kg_demo.json" download')
     expect(landing).toContain('href="docs/how-to/"')
+  })
+
+  test('the promise of the forecast is stated, with its number and its levers', () => {
+    expect(landing).toContain('74.5')
+    expect(landing).toContain('8.5 years remaining')
+    // the page sells an argument, not a prediction: the six priced factors are on it
+    for (const effect of ['−1.6', '−0.6', '−0.4', '−1.3', '+0.3', '−2.1']) {
+      expect(landing).toContain(effect)
+    }
+    expect(landing).toContain('80.95')
   })
 
   test('it states the document’s own numbers rather than a copy that can drift', () => {
@@ -133,11 +149,22 @@ describe('the explainer at the root is the product explained, not the app again'
   test('the prose is about the product, never about the build’s own repair history', () => {
     // a landing page is read by someone deciding whether the app is useful to them: a changelog of
     // the defects this repository fixed belongs in the commit log, not on the product page
-    expect(landing).toContain('What the page does with it')
-    expect(landing).toContain('Where this record is thin')
-    expect(landing).toContain('Who it is for')
+    for (const part of ['The record', 'The forecast', 'The graph', 'The card',
+      'Where this record is thin', 'Who it is for']) {
+      expect(landing).toContain(`<h2>${part}`)
+    }
     expect(landing).not.toContain('What it exposed')
     expect(landing).not.toMatch(/\b\d{3,4} tests\b/)
+  })
+
+  test('every screenshot it carries is a real file of a real size', () => {
+    const shots = [...landing.matchAll(/src="(docs\/img\/[^"]+)"/g)].map((m) => m[1])
+    expect(shots.length).toBeGreaterThanOrEqual(5)
+    for (const shot of shots) {
+      const path = join(ROOT, shot)
+      expect(existsSync(path)).toBe(true)
+      expect(statSync(path).size).toBeGreaterThan(20_000)
+    }
   })
 })
 
