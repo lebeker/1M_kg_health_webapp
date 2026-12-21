@@ -130,11 +130,14 @@ describe('the explainer at the root is the product explained, not the app again'
     }
   })
 
-  test('the prose names the checks it claims, and not the ones it does not', () => {
-    expect(landing).toContain('zero dead ends')
-    // a count that drifts with every new test is a claim, not a constant this file can own
-    expect(landing).toMatch(/\b\d{3} tests\b/)
-    expect(landing).toContain('What it exposed')
+  test('the prose is about the product, never about the build’s own repair history', () => {
+    // a landing page is read by someone deciding whether the app is useful to them: a changelog of
+    // the defects this repository fixed belongs in the commit log, not on the product page
+    expect(landing).toContain('What the page does with it')
+    expect(landing).toContain('Where this record is thin')
+    expect(landing).toContain('Who it is for')
+    expect(landing).not.toContain('What it exposed')
+    expect(landing).not.toMatch(/\b\d{3,4} tests\b/)
   })
 })
 

@@ -241,32 +241,31 @@ describe('every row carries the record’s own one line', () => {
   })
 })
 
-describe('the legend v11 draws under the list', () => {
-  test('its four lines are on the page, in the wireframe’s words', () => {
-    expect(page).toContain('id="stateNotes"')
-    const notes = ['future above, past below — dates are enough',
-                   'dashed edge = has not happened yet',
-                   'annual summary stamped 01-01',
-                   'list mixes analyses, diagnoses, summaries, decisions']
-    for (const line of notes) expect(page).toContain(line)
-    /* the wireframe is the source: every line is a line of it */
-    const svg = read('docs/wireframe-health-v11-analysis.svg')
-    expect(svg).toContain('NOTES')
+describe('the list explains itself; the four-line notes block is gone', () => {
+  test('no notes block, no caption of it, no hook reading it', () => {
+    // the wireframe drew it, the page shipped it, and it was four sentences telling the reader how
+    // to read a list of dates — the rows and the forecast already say it. Removed on the owner's
+    // instruction; a rule that comes back through the template fails here.
+    expect(page).not.toContain('id="stateNotes"')
+    expect(page).not.toContain('__stateNotes')
+    for (const line of ['future above, past below — dates are enough',
+      'dashed edge = has not happened yet',
+      'annual summary stamped 01-01',
+      'list mixes analyses, diagnoses, summaries, decisions']) {
+      expect(page).not.toContain(line)
+    }
+    expect(page).not.toMatch(/\.notes\s*\{/)
   })
 
-  test('the dashed marker the legend explains is on the rows above today', () => {
+  test('the dashed marker on the rows above today stays: it is the row, not the legend', () => {
     const rows = SL.rows(NODES, TODAY)
     expect(rows.filter((r) => r.future).map((r) => r.date)).toEqual(['2026-12-01'])
     expect(rows.find((r) => r.id === 'today')?.future).toBe(false)
     expect(page).toContain('.srow[data-future="1"] .dot')
   })
 
-  test('the legend is not a second list: no caption rows, no counts, nothing clickable', () => {
+  test('the list is not a second list: no caption rows, no counts', () => {
     expect(SL.rows(NODES, TODAY).every((r) => r.kind !== 'caption')).toBe(true)
-    const block = page.slice(page.indexOf('id="stateNotes"'))
-    const notes = block.slice(0, block.indexOf('</div>'))
-    expect(notes).not.toContain('<button')
-    expect(notes).not.toMatch(/\d+\s+moved/)
   })
 })
 

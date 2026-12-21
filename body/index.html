@@ -66,7 +66,7 @@
   .srow:hover { background:#18202b; }
   .srow .dot { grid-column:1; grid-row:1 / span 2; width:8px; height:8px; border-radius:50%;
     margin-top:5px; background:#dfe8f2; justify-self:center; }
-  /* a record that has not happened yet carries the dashed edge the notes block explains */
+  /* a record that has not happened yet carries a dashed edge, as the forecast's own key says */
   .srow[data-future="1"] .dot { background:transparent; border:1px dashed #93a4b5; }
   .srow .d { grid-column:2; grid-row:1; font-size:10px; letter-spacing:.04em; color:var(--mut); }
   .srow .t { grid-column:2; grid-row:2; font-size:12.5px; color:#cfe0f0; margin-top:1px;
@@ -77,10 +77,6 @@
   .srow.on .dot { background:#fff; }
   /* the list's own legend, where v11 draws it: a rule, then four lines. Explanatory text, never a
      widget — nothing here is a row, a count or a click. */
-  #state .notes { flex:0 0 auto; border-top:1px solid var(--line); padding:8px 10px 10px; }
-  #state .notes h6 { margin:0 0 5px; font-size:10px; letter-spacing:.09em; text-transform:uppercase;
-    color:var(--mut); font-weight:600; }
-  #state .notes p { margin:0; font-size:11px; line-height:1.5; color:#7d8d9e; }
   .legend { display:flex; flex-direction:column; flex:0 1 auto; min-height:0; max-height:38%;
     border-top:1px solid var(--line); overflow:hidden; }
   .legend .rows { min-height:0; overflow:auto; padding:6px; display:grid;
@@ -788,15 +784,6 @@
     <header><span>records</span><button class="cbtn" id="collapseLeft" title="collapse the list" aria-label="collapse the records list"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.6 2.2 4 6l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button></header>
     <div class="rows" id="stateRows"></div>
     <div class="rail" data-expand="left" title="expand this column"><button class="cbtn" id="expandLeft" title="expand the list" aria-label="expand the records list"><svg class="flip" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M7.6 2.2 4 6l3.6 3.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="v" id="railLeftDate"></div></div>
-    <!-- the legend v11 draws under the list, in its own words. Not a widget and not a second list:
-         four lines that say what the one list is doing, so a reader never needs a caption row. -->
-    <div class="notes" id="stateNotes">
-      <h6>notes</h6>
-      <p>future above, past below — dates are enough</p>
-      <p>dashed edge = has not happened yet</p>
-      <p>annual summary stamped 01-01</p>
-      <p>list mixes analyses, diagnoses, summaries, decisions</p>
-    </div>
   </aside>
 
   <aside class="legend" id="legend">
@@ -6859,12 +6846,6 @@ window.__tlAt = (clientX) => {          // the strip's own pointer path, for the
 window.__today = () => iso(new Date());
 window.__records = () => STATE_ROWS.map(r => ({ id: r.id, kind: r.kind, date: r.date,
                                                  note: r.note, stored: r.stored, future: r.future }));
-/* the list's legend as data, for the acceptance run: v11 draws it under the list, so a run can read
-   the four lines off the page instead of trusting the markup by eye. */
-window.__stateNotes = () => {
-  const box = document.getElementById("stateNotes");
-  return box ? [...box.querySelectorAll("p")].map(p => p.textContent) : [];
-};
 window.__selectRecord = id => {           // the row's own click path, for the acceptance run
   const el = [...document.querySelectorAll("#stateRows .srow")].find(x => x.dataset.record === id);
   if (!el) return null;

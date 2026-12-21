@@ -125,46 +125,68 @@ ul.tight li{margin:5px 0}
   <code>prognosis</code> nodes; the advice column reads <code>advised</code>; the graph reads
   <code>derived_from</code>, <code>treated_by</code> and the organ fields. One file, three readers.</p>
 
-  <h2>What was checked, not trusted</h2>
+  <h2>What the page does with it</h2>
+  <table>
+    <thead><tr><th>the rule</th><th>what you see, from this record</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>a decision is a record too, and the page checks it against what followed</td>
+        <td>nine advisories, each paired with what the record shows afterwards: <em>Amlodipine 5 mg
+        advised 2012-03-14, recorded 2012-04-02 — after the advice</em>; <em>Empagliflozin advised and
+        recorded the same day</em>; <em>eGFR advised 2026-11-19, recorded 2026-11-12 — recorded before
+        the advice, not follow-up</em>. Today's summary counts it: six moved, none ignored.</td>
+      </tr>
+      <tr>
+        <td>a suspicion is drawn as a suspicion, and priced as one</td>
+        <td>the kidney factor is a <code>prognosis</code> resting on “chronic kidney disease (what if),
+        suspected, not confirmed”. It sits in the forecast as a lever — <b>−2.1 years</b> — with its
+        status on the face of the page, not in a footnote.</td>
+      </tr>
+      <tr>
+        <td>every number is measured at the date you are standing on</td>
+        <td>2026-12-21: <b>74.5 estimated age · 8.5 years remaining</b>, from UN WPP 2024
+        (Ukraine, male, <code>e0 68.87 · e65 13.93</code>, both anchors fitted). Each of the six
+        factors is priced by turning it off and reading the same curve again: background −1.6,
+        hypertension −0.6, untreated lipids −0.4, diabetes −1.3, post-polypectomy surveillance +0.3,
+        kidney −2.1. All six off: 80.95. Move the ruler to 2012 and the diabetes lever does not
+        exist yet.</td>
+      </tr>
+      <tr>
+        <td>a claim without its paper is said to have none</td>
+        <td>the 2006 lipid panel opens its own report; the kidney lever opens the 2026 cardiology note
+        that asserts it; the WHO 2019 citation has no attachment in the record, so its page says so
+        instead of showing an empty link.</td>
+      </tr>
+      <tr>
+        <td>the page is a reader, not a file</td>
+        <td>nothing is editable or stored: the list is computed at launch, the page writes no key and
+        makes no request. Close it and the record is exactly where it was.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Where this record is thin, and what the page does about it</h2>
   <ul class="tight">
-    <li><span class="ok">verified</span> — the headline is one measurement, not a number typed in:
-        <b>74.5 estimated age</b> and <b>8.5 years remaining</b> at 2026-12-20 for a UA male, fitted
-        from UN WPP 2024 <code>{e0, e65}</code> (2019 estimates, medium variant). Each of the six
-        switches is priced by switching it off and re-reading the same curve at the same age:
-        background <b>−1.6</b>, hypertension <b>−0.6</b>, hyperlipidaemia <b>−0.4</b>, diabetes
-        <b>−1.3</b>, surveillance <b>+0.3</b>, kidney <b>−2.1</b> years. All six off: <b>80.95</b>.</li>
-    <li><span class="ok">verified</span> — every one of the 80 nodes opens somewhere: 55 timeline
-        rows, 19 document pages, 6 prediction pages, <b>zero dead ends</b>. A document opens the
-        document (title, date, publisher, what was taken from it, the file); a prognosis opens its
-        prediction at the reader's date; an unsupported kind moves nothing and says why.</li>
-    <li><span class="ok">verified</span> — 21 references in the document resolve to <b>18 generated
-        source files</b>, each stamped as an illustrative record and byte-compared on every build
-        (<code>check:demo</code>), from the demo and from the published page.</li>
-    <li><span class="ok">verified</span> — <b>808 tests</b>, no mock of the thing under test: the
-        prognosis, the record list, the card's units, the advice traversal, the navigation table, the
-        column fold, the source fixtures, the published page. A build that drifts fails the check
-        rather than the reader.</li>
-    <li><span class="ok">verified</span> — the records list is computed at launch and never stored;
-        the page writes nothing into storage. Someone else's labs appearing in your record is the one
-        failure this product cannot survive.</li>
+    <li><b>a diagnosis that never got confirmed</b> — “chronic kidney disease (what if)”, suspected;
+        carried as a hypothesis with a switch, never as a finding.</li>
+    <li><b>a drug that was stopped with no reason written down</b> — Ramipril 5 mg, stopped; the page
+        shows the stop and says the reason is not in the record.</li>
+    <li><b>advice that arrives after the test it advises</b> — eGFR advised on 19 November, recorded on
+        12 November; labelled “not follow-up” rather than counted as one.</li>
+    <li><b>a citation with no file</b> — WHO 2019, no attachment; the page names the source and its
+        absence instead of inventing a link.</li>
+    <li><b>a device with no body part in the vocabulary</b> — the hearing aid is a record with a date
+        and no organ; the graph keeps it as a record rather than forcing it somewhere.</li>
   </ul>
 
-  <h2>What it exposed</h2>
-  <ul class="tight">
-    <li><span class="gap">fixed</span> — the forecast's footer measured the reader's own row against
-        the calibration they had just switched off, so “with everything on” read 0.0 years and the
-        gap between two scenarios vanished. The reference is now the reader's own row.</li>
-    <li><span class="gap">fixed</span> — the centre summary said “nothing was planned in this
-        period” beside nine recommendations: it counted two node kinds and ignored
-        <code>advised</code> edges. One traversal now feeds the summary and the panel.</li>
-    <li><span class="gap">fixed</span> — every record named a source file that did not exist. The
-        build now generates 18 stamped fixtures from the document and refuses a page whose links do
-        not resolve.</li>
-    <li><span class="gap">fixed</span> — 25 of 80 nodes landed on “no record on this date”: the
-        graph's button sent documents and prognoses through a list that never contains them. One
-        table now resolves the destination first; the graph's column fold no longer travels back to
-        the dashboard with you.</li>
-  </ul>
+  <h2>Who it is for, and what it refuses to do</h2>
+  <p>For anyone whose history lives in twenty years of PDFs across four clinics: it puts that history
+  on one line, keeps every claim attached to the document that made it, shows which advice was
+  followed and which was not, and prices the years left with the inputs on the surface — so the
+  estimate can be argued with instead of trusted.</p>
+  <p class="muted small">It does not diagnose, prescribe, or edit the record. It does not keep an
+  account, and it does not send the record anywhere: the page has no write path. The case on this
+  page is invented, and every file behind it is a stamped fixture, not a medical document.</p>
 
   <h2>What every button does</h2>
   <table>
