@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-20T21:11:29Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-21T09:20:19Z">
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
     /* the three columns, from one place: the list is 236px, the centre takes what is left, and the
@@ -747,7 +747,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-20T21:11:29Z">My health story</b>
+  <b class="only-main" title="built 2026-12-21T09:20:19Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -1875,9 +1875,15 @@ function selectAnalysis(a) {
   const add = (text, fn) => {
     const b = document.createElement("button"); b.textContent = text; b.onclick = fn; acts.appendChild(b);
   };
-  add("point the ruler at this date", () => {
-    state.date = iso(a.at); paintFade(); buildTimeline(); refreshPick();
-  });
+  /* Committing an analysis is a date selection like any other: it clears the document or
+     prediction the reader had opened, so the graph's Back lands on the analysis they just asked
+     for instead of the page they came from. Writing `state.date` here left `state.nodeOpen`
+     standing, and renderMain reads that first — the old page won. */
+  /* Committing an analysis is a date selection like any other: it clears the document or
+     prediction the reader had opened, so the graph's Back lands on the analysis they just asked
+     for instead of the page they came from. Writing `state.date` here left `state.nodeOpen`
+     standing, and renderMain reads that first — the old page won. */
+  add("point the ruler at this date", () => { selectDate(a.at, a.id); });
   if (a.link) add("open the document", () => window.open(a.link, "_blank"));
 
   panel.hidden = false;
