@@ -11,13 +11,14 @@ not somebody's history.
 
 | | |
 |---|---|
-| **Live case** — the published page, nothing to install | <https://lebeker.github.io/1M_kg_health_webapp/> |
+| **The product page** — what the case asks, what it carries, what it exposed | <https://lebeker.github.io/1M_kg_health_webapp/> |
+| **Live case** — the app itself, nothing to install | <https://lebeker.github.io/1M_kg_health_webapp/case.html> |
 | **Single file** — the whole app in one HTML, offline | `bun run build:demo` → `dist/demo.html` (21 MB; the anatomy is inlined, so it opens from `file://`) |
 | **The graph view** — every node and edge of the document, in 3D | the **open graph** button, top left; `dist/graph.html` |
 
 ## Look at it first
 
-The published page opens on **today** with the latest record in the centre and nothing to click.
+The root page explains the app and embeds it; `case.html` is the app on its own. It opens on **today** with the latest record in the centre and nothing to click.
 Scrub the ruler at the top and all three columns follow the date: in 2012 the record is a
 blood-pressure diary and two clinic visits, and the forecast has not yet met diabetes.
 
@@ -87,30 +88,28 @@ carries the `#kg-graph` placeholder and nothing else. Open it over a local serve
 
 | command | output | why |
 |---|---|---|
-| `bun run build` | `dist/graph.html` (~2 MB) + `dist/demo.html` + `index.html` + `case.html` | what the skill ships, plus the case page |
+| `bun run build` | `dist/graph.html` (~2 MB) + `dist/demo.html` + `case.html` | what the skill ships, plus the case page |
 | `bun run build:demo` | `dist/demo.html` + `dist/lib/` + `dist/sources/` | the case page alone, from `kg_demo.json` |
-| `bun run build:case` | `index.html` and `case.html` at the root | the published page at both addresses |
+| `bun run build:case` | `case.html` at the root | the published case page; the root explainer is not generated |
 | `bun run build:multi` | `dist-multi/` | what a hosted app serves; 3D is fetched on demand |
 
-## The published page
+## The published site
 
-Pages serves this repository from `main` at its root, and never publishes `dist/`. So the page a
-reader opens without cloning anything is the root `index.html`, generated from `body/index.html`
-and `kg_demo.json` and committed: <https://lebeker.github.io/1M_kg_health_webapp/> is the bare
-address, the one you reach without knowing a filename, and
-<https://lebeker.github.io/1M_kg_health_webapp/case.html> is the same bytes under the name the docs
-have always used. Both are the artifact with one `<base href="body/">`, because the page addresses
-its assets relatively and they live there; opening either draws the case with no interaction and
-stores nothing.
+Pages serves this repository from `main` at its root, and never publishes `dist/`. There are two
+pages, and they are different things:
 
-The viewer's own entry document cannot live at `index.html` — one file cannot be both — so it is
-`graph.html`, emitted as `dist/graph.html`; on the dev server the graph is at `/graph.html`, while
-`/` is the case.
+- <https://lebeker.github.io/1M_kg_health_webapp/> — **the explainer**: what the case asks, what the
+  document carries, what was checked, what it exposed, what every control does, with the app
+  embedded in it and one click from full screen. Hand-written, never generated (`index.html`).
+- <https://lebeker.github.io/1M_kg_health_webapp/case.html> — **the case**: the artifact built from
+  `body/index.html` and `kg_demo.json`, with one `<base href="body/">` because it addresses its
+  assets relatively and they live there. It draws the case with no interaction and stores nothing.
 
-`bun run build:case` writes both pages, and `bun run check:case` fails on a stale copy of either.
-Both are wired into `bun run verify` and CI. The template stays empty: the case exists as one
-document (`kg_demo.json`) and one generated page, never as code in the template a reader's own
-document is rendered from.
+The science viewer's landing page is the model: a product page whose case is one part of it, not an
+app with a README as its only explanation. `bun run build:case` writes `case.html` and nothing else,
+and `bun run check:case` fails if it is stale. Both are wired into `bun run verify` and CI. The
+template stays empty: the case exists as one document (`kg_demo.json`) and one generated page —
+never as code in the template a reader's own document is rendered from.
 
 ## The graph view
 
@@ -178,7 +177,7 @@ scripts/         build, validators, tests, the source generator, bundling into a
 
 ## Tests pin the claims, not the pixels
 
-804 tests, no mock of the thing under test. The ones worth knowing about:
+808 tests, no mock of the thing under test. The ones worth knowing about:
 
 - `scripts/prognosis-effects.test.ts` — a row and the headline are one measurement (1e-6); the
   reference is the reader's own row whatever is switched off; a future factor cannot move an earlier

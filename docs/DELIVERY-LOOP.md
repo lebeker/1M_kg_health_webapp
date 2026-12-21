@@ -57,8 +57,8 @@ Rules that make it a loop and not a queue with extra steps:
    `DecompressionStream`. That is the only way the 3D layer works from `file://`, where a browser
    refuses to fetch a `.glb`. The cost is size — about 21 MB — and `data-sha` on that block so
    `bun scripts/build-demo.ts --check` fails when the models on disk changed under an old artifact.
-   The published copies (`index.html`, `case.html`) do not carry it: they live on an origin that
-   can serve the files.
+   The published copy (`case.html`) does not carry it: it lives on an origin that can serve the
+   files. (`index.html` is the explainer, not the app.)
 
    Then check the stamp moved (`grep -o 'kg-build" content="[^"]*"' dist/demo.html`) and that
    `dist/demo.html`'s size differs from what it was before. A stale artifact opens perfectly and reads

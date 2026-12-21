@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>health map · one invented record, twenty years, and what the document can price</title>
+<meta name="description" content="A kg/1-health document — 80 nodes, 87 edges, twenty years of an invented medical record — and the app that reads it: timeline, record, forecast, graph, medical card. What was checked, what it exposed.">
+<style>
+:root{
+  --bg:#14161a; --fg:#e6e8ec; --muted:#8b93a1; --line:#2a2e36;
+  --surface-2:#1d2127; --text-2:#c7ccd6; --text-3:#93a0b4; --accent:#9dc0ff;
+  --good:#6fbf73; --warn:#f5a623; --bad:#b4544f;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 24px 72px}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+h1{font-size:34px;line-height:1.15;margin:10px 0 8px;letter-spacing:-.01em}
+h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+  margin:44px 0 14px;font-weight:600}
+.lede{color:var(--text-2);max-width:66ch;margin:0 0 8px}
+.ask{border-left:2px solid var(--line);padding:2px 0 2px 16px;color:var(--text-2);
+  max-width:68ch;margin:18px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:24px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12px}
+.frame{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0d0f13}
+.frame iframe{display:block;width:100%;height:700px;border:0;background:var(--bg)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.btn{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:8px 12px;
+  background:var(--surface-2);color:var(--fg);font-size:13px}
+.btn:hover{border-color:#46536c;text-decoration:none}
+.btn.primary{border-color:#3a5a8f;background:#1b2942;color:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;
+  background:#1b1e24;border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.muted{color:var(--muted)}
+.note{border-top:1px solid var(--line);margin-top:56px;padding-top:18px;
+  color:var(--muted);font-size:13px}
+.ok{color:var(--good)} .gap{color:var(--warn)}
+ul.tight{margin:6px 0 0;padding-left:18px;color:var(--text-2)}
+ul.tight li{margin:5px 0}
+.small{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="kicker">health map · one case · an invented record</div>
+  <h1>Andrei, 65 — twenty years of a record that never happened</h1>
+  <p class="lede">One <code>kg/1-health</code> document: 80 nodes, 87 edges, 2006 to 2026. The
+  record is the prop. What the page does with it is the point — a timeline that answers
+  <em>what happened</em>, a centre column that answers <em>what was decided</em>, a forecast that
+  prices <em>what happens next</em> from the document's own edges, and a graph that shows the same
+  facts on a body. Nothing on the page is typed in by the view: every number is computed from the
+  file, and every claim keeps the record it came from.</p>
+
+  <h2>The ask</h2>
+  <p class="ask">Read a twenty-year history the way a doctor reads it: not as a folder of PDFs, but
+  as one life on one line. What happened, when; what was decided and whether the decision was
+  followed; and what the record implies for the years left — with every input, every switch and
+  every caveat visible, and nothing asserted that the record cannot support.</p>
+  <p class="muted small">The case is invented on purpose. It carries the shapes a real record has —
+  a lab panel with four markers, a diagnosis that is suspected and never confirmed, a drug that was
+  stopped, a device with no body part to attach to, a citation with no attachment — so the reader
+  meets the awkward cases in the demo, not in their own data.</p>
+
+  <h2>The result</h2>
+  <div class="grid">
+    <div class="stat"><b>80</b><span>nodes</span></div>
+    <div class="stat"><b>87</b><span>edges</span></div>
+    <div class="stat"><b>19</b><span>documents</span></div>
+    <div class="stat"><b>27</b><span>analyses</span></div>
+    <div class="stat"><b>10</b><span>visits</span></div>
+    <div class="stat"><b>6</b><span>conditions</span></div>
+    <div class="stat"><b>6</b><span>prognoses</span></div>
+    <div class="stat"><b>18</b><span>source files</span></div>
+  </div>
+
+  <h2>The app</h2>
+  <div class="frame">
+    <iframe src="case.html" title="health map — the invented record, drawn by the app"></iframe>
+  </div>
+  <div class="bar">
+    <a class="btn primary" href="case.html">open full screen</a>
+    <a class="btn" href="kg_demo.json" download>download kg.json</a>
+    <a class="btn" href="docs/SOURCES.md">the paper trail</a>
+    <a class="btn" href="docs/how-to/">what every button does</a>
+    <a class="btn" href="dist/demo.html">the single file (offline)</a>
+  </div>
+  <p class="muted small" style="margin-top:10px">In the app: the <b>ruler</b> at the top is the
+  spine — click a year and the record under it opens. The <b>left column</b> is every record, newest
+  first, with today's summary at its head. The <b>centre</b> is the selected record, drawn in the
+  layout its kind owns: a lab panel as a table, a diagnosis with its evidence, a visit with what was
+  decided. The <b>right column</b> prices the future at whatever date the ruler is standing on.
+  <b>Graph</b> is the same document on a body; <b>card</b> is the same document as a doctor reads it.</p>
+
+  <h2>What the document carries</h2>
+  <table>
+    <thead><tr><th>kind</th><th class="num">nodes</th><th>what a node means here</th></tr></thead>
+    <tbody>
+      <tr><td><code>document</code></td><td class="num">19</td><td>the paper behind a record — a lab report, a GP note, a discharge summary, a citation; carries who wrote it, when, and the file it came from</td></tr>
+      <tr><td><code>observation</code></td><td class="num">27</td><td>a measured value with its unit and reference range, or a panel of several markers</td></tr>
+      <tr><td><code>encounter</code></td><td class="num">10</td><td>a visit, with the clinic and the clinician who made it</td></tr>
+      <tr><td><code>condition</code></td><td class="num">6</td><td>a diagnosis or a suspicion — with <code>confirmed</code> stating which, and a generated note carrying a warning badge</td></tr>
+      <tr><td><code>medication</code></td><td class="num">5</td><td>a drug, its dose and schedule, whether it was stopped</td></tr>
+      <tr><td><code>procedure</code></td><td class="num">2</td><td>an intervention that happened on a day</td></tr>
+      <tr><td><code>immunization</code></td><td class="num">3</td><td>a vaccine and its dose</td></tr>
+      <tr><td><code>device</code></td><td class="num">1</td><td>a fitted device; the one node the organ vocabulary has no place for</td></tr>
+      <tr><td><code>allergy</code></td><td class="num">1</td><td>an intolerance and its reaction</td></tr>
+      <tr><td><code>prognosis</code></td><td class="num">6</td><td>a factor the forecast can include or exclude — with its form, its source document and whether it rests on a confirmed diagnosis</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">Relations, declared by the document rather than the app:
+  <code>derived_from</code> 61, <code>tracks</code> 10, <code>advised</code> 9,
+  <code>treated_by</code> 6, <code>hypothetical</code> 1. The forecast reads
+  <code>prognosis</code> nodes; the advice column reads <code>advised</code>; the graph reads
+  <code>derived_from</code>, <code>treated_by</code> and the organ fields. One file, three readers.</p>
+
+  <h2>What was checked, not trusted</h2>
+  <ul class="tight">
+    <li><span class="ok">verified</span> — the headline is one measurement, not a number typed in:
+        <b>74.5 estimated age</b> and <b>8.5 years remaining</b> at 2026-12-20 for a UA male, fitted
+        from UN WPP 2024 <code>{e0, e65}</code> (2019 estimates, medium variant). Each of the six
+        switches is priced by switching it off and re-reading the same curve at the same age:
+        background <b>−1.6</b>, hypertension <b>−0.6</b>, hyperlipidaemia <b>−0.4</b>, diabetes
+        <b>−1.3</b>, surveillance <b>+0.3</b>, kidney <b>−2.1</b> years. All six off: <b>80.95</b>.</li>
+    <li><span class="ok">verified</span> — every one of the 80 nodes opens somewhere: 55 timeline
+        rows, 19 document pages, 6 prediction pages, <b>zero dead ends</b>. A document opens the
+        document (title, date, publisher, what was taken from it, the file); a prognosis opens its
+        prediction at the reader's date; an unsupported kind moves nothing and says why.</li>
+    <li><span class="ok">verified</span> — 21 references in the document resolve to <b>18 generated
+        source files</b>, each stamped as an illustrative record and byte-compared on every build
+        (<code>check:demo</code>), from the demo and from the published page.</li>
+    <li><span class="ok">verified</span> — <b>808 tests</b>, no mock of the thing under test: the
+        prognosis, the record list, the card's units, the advice traversal, the navigation table, the
+        column fold, the source fixtures, the published page. A build that drifts fails the check
+        rather than the reader.</li>
+    <li><span class="ok">verified</span> — the records list is computed at launch and never stored;
+        the page writes nothing into storage. Someone else's labs appearing in your record is the one
+        failure this product cannot survive.</li>
+  </ul>
+
+  <h2>What it exposed</h2>
+  <ul class="tight">
+    <li><span class="gap">fixed</span> — the forecast's footer measured the reader's own row against
+        the calibration they had just switched off, so “with everything on” read 0.0 years and the
+        gap between two scenarios vanished. The reference is now the reader's own row.</li>
+    <li><span class="gap">fixed</span> — the centre summary said “nothing was planned in this
+        period” beside nine recommendations: it counted two node kinds and ignored
+        <code>advised</code> edges. One traversal now feeds the summary and the panel.</li>
+    <li><span class="gap">fixed</span> — every record named a source file that did not exist. The
+        build now generates 18 stamped fixtures from the document and refuses a page whose links do
+        not resolve.</li>
+    <li><span class="gap">fixed</span> — 25 of 80 nodes landed on “no record on this date”: the
+        graph's button sent documents and prognoses through a list that never contains them. One
+        table now resolves the destination first; the graph's column fold no longer travels back to
+        the dashboard with you.</li>
+  </ul>
+
+  <h2>What every button does</h2>
+  <table>
+    <thead><tr><th>control</th><th>what it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>graph</code></td><td>the same document on a body: records, analyses, organs; every node openable</td></tr>
+      <tr><td><code>card</code></td><td>the record as a doctor reads it — one page, read-only, no forecast</td></tr>
+      <tr><td><code>profile</code></td><td>who the record is about, taken from the document's own envelope</td></tr>
+      <tr><td>the ruler + player</td><td>the date everything is read at; the player steps event to event</td></tr>
+      <tr><td>the left column's fold</td><td>folds the list to a rail; the rail is the way back</td></tr>
+      <tr><td>the six knobs</td><td>one prognosis each: in the number, or out of it — the row shows what it costs</td></tr>
+    </tbody>
+  </table>
+  <p class="muted small">A control-by-control walk-through, with a live map to try it on:
+  <a href="docs/how-to/">How to read a kg page</a>. The long forms are in
+  <a href="docs/PRODUCT.md">PRODUCT</a>, <a href="docs/MAIN-VIEW.md">MAIN-VIEW</a>,
+  <a href="docs/components/prognosis.md">prognosis</a> and
+  <a href="docs/GRAPH-VIEW.md">GRAPH-VIEW</a>.</p>
+
+  <div class="note">
+    One case, invented and marked as such; every source file is a stamped fixture, not a medical
+    document. Rendered by the <code>health-viewer</code> app from a <code>kg/1-health</code>
+    document; the app is the template half of the <code>kg</code> skill.
+    <a href="https://github.com/lebeker/1M_kg_health_webapp">the app</a> ·
+    <a href="https://github.com/lebeker/1M_kg_skill">the skill</a> ·
+    <a href="https://github.com/lebeker/1M_kg_health_webapp/releases/download/health-viewer-demo-v1/health-viewer-demo.html">the single file</a>
+    <br>The demo is self-contained: the whole document is inlined, so it opens over
+    <code>file://</code> with no server. This page is not the app; the app is one click away.
+  </div>
+
+</div>
+</body>
+</html>
