@@ -6695,6 +6695,22 @@ buildStateList();       // today's summary is made here, at launch, and never st
 openLatest();           // the page opens on its latest item: today's summary, the first row
 buildTimeline();        // the ruler is the product's: it no longer waits for the graph's models
 refreshPick();          // ends in markStateRow + renderMain — the main flow stands on its own
+// Landing-page entry points. Keep the default timeline for unknown fragments.
+function openEntryPoint() {
+  const fragment = location.hash.slice(1);
+  if (fragment === "graph") {
+    setGraphView(true);
+    if (!state.anatomy3d) document.getElementById("layer3d").click();
+  } else if (fragment === "card") {
+    setCardView(true);
+  } else if (fragment === "forecast") {
+    state.movesSect = true;
+    renderRightPanel();
+  } else if (fragment.startsWith("record=")) {
+    openNodeRecord(fragment.slice(7));
+  }
+}
+openEntryPoint();
 tick();
 
 window.addEventListener("resize", () => { if (bodyBox) { buildTimeline(); refreshPick(); } });

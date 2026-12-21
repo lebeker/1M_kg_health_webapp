@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><base href="body/">
-<title>My health story</title><meta name="kg-build" content="2026-12-21T14:15:35Z">
+<title>My health story</title><meta name="kg-build" content="2026-12-21T19:46:37Z">
 <link rel="icon" href="data:,">   <!-- a page with no icon asks for /favicon.ico and logs a 404 that is not the app's -->
 <style>
   :root { color-scheme: dark; --bg:#0c0f13; --fg:#e6edf3; --mut:#93a4b5; --line:#25303c; --panel:#131922;
@@ -744,7 +744,7 @@
       <path d="M4 1.8h5.2L12.6 5v9.2H4z"/><path d="M9 1.9v3.3h3.4"/><path d="M5.8 8h5M5.8 10.2h5M5.8 12.4h3.2"/>
     </svg>
   </button>
-  <b class="only-main" title="built 2026-12-21T14:15:35Z">My health story</b>
+  <b class="only-main" title="built 2026-12-21T19:46:37Z">My health story</b>
 
   <!-- the graph view's own chrome: back to the product, and what the view does and does not do -->
   <button id="graphBack" class="only-graph" title="back — returns to the selected date">← back</button>
@@ -6695,6 +6695,22 @@ buildStateList();       // today's summary is made here, at launch, and never st
 openLatest();           // the page opens on its latest item: today's summary, the first row
 buildTimeline();        // the ruler is the product's: it no longer waits for the graph's models
 refreshPick();          // ends in markStateRow + renderMain — the main flow stands on its own
+// Landing-page entry points. Keep the default timeline for unknown fragments.
+function openEntryPoint() {
+  const fragment = location.hash.slice(1);
+  if (fragment === "graph") {
+    setGraphView(true);
+    if (!state.anatomy3d) document.getElementById("layer3d").click();
+  } else if (fragment === "card") {
+    setCardView(true);
+  } else if (fragment === "forecast") {
+    state.movesSect = true;
+    renderRightPanel();
+  } else if (fragment.startsWith("record=")) {
+    openNodeRecord(fragment.slice(7));
+  }
+}
+openEntryPoint();
 tick();
 
 window.addEventListener("resize", () => { if (bodyBox) { buildTimeline(); refreshPick(); } });

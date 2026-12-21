@@ -115,6 +115,17 @@ describe('the explainer at the root is the product explained, not the app again'
     expect(landing).toContain('href="docs/how-to/"')
   })
 
+  test('the guided case links to four distinct records and the three dedicated views', () => {
+    const tour = readFileSync(join(ROOT, 'docs/tour/tour.js'), 'utf8')
+    const ids = [...(landing + tour).matchAll(/case\.html#record=([a-z0-9-]+)/g)].map(m => m[1])
+    const nodes = (doc as { nodes: Array<{ id: string }> }).nodes
+    expect(new Set(ids).size).toBe(4)
+    for (const id of ids) expect(nodes.some(n => n.id === id)).toBe(true)
+    for (const name of ['graph', 'card', 'forecast']) {
+      expect(landing).toContain(`href="case.html#${name}"`)
+    }
+  })
+
   test('the promise of the forecast is stated, with its number and its levers', () => {
     expect(landing).toContain('74.5')
     expect(landing).toContain('8.5 years remaining')
@@ -142,7 +153,7 @@ describe('the explainer at the root is the product explained, not the app again'
       // Pages publishes the repository root and never `dist/`: a link into it is a 404 with a
       // local file behind it, which is exactly the kind of dead end a disk check cannot see
       expect(url.startsWith('dist/')).toBe(false)
-      expect(existsSync(join(ROOT, url))).toBe(true)
+      expect(existsSync(join(ROOT, url.split('#')[0]))).toBe(true)
     }
   })
 
